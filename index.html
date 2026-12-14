@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cổng TTPC – Khung chung</title>
+<meta name="claude:search" content="Bản thử cổng web chung của một công ty sản xuất và thương mại: đăng nhập một lần, trang chủ chia theo từng mảng (cơ sở 1, cơ sở 2, thương mại, nhân sự, ban giám đốc), bảng phân quyền gộp theo vai trò và danh mục dùng chung khách hàng, nhân viên, vật tư, nhà cung cấp. Giống một cổng ERP nội bộ với menu thẻ màu và ma trận quyền.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0d1117);--card:light-dark(#ffffff,#161b22);--ink:light-dark(#1d2330,#e6edf3);--mute:light-dark(#6b7280,#9da7b3);--zone:light-dark(#f3f4f6,#1c2129);--line:light-dark(#e5e7eb,#30363d);--co:#1f6feb;--co2:light-dark(#1f6feb,#79a8ff);--pri2:light-dark(#e8f0fe,#1c2a45);--good:light-dark(#15803d,#4ade80);--bad:light-dark(#b91c1c,#f87171);--warn:light-dark(#b45309,#fbbf24);--gold:#f2c46d;
+--c1:#1f6feb;--c2:#d9480f;--c3:#0d7680;--c4:#990f3d;--c5:#374151}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.2}
+h2{font-size:22px;margin-bottom:6px}h3{font-size:17px;margin:18px 0 8px}
+p{margin:6px 0}
+.band{padding:16px max(2vw,12px)}
+.wrap{max-width:1500px;margin:0 auto}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px max(2vw,12px)}
+header h1{font-size:16px;white-space:nowrap;display:flex;align-items:center;gap:10px}
+header h1 img{height:30px;width:auto}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;padding:8px 12px;border-radius:8px;color:var(--mute);font-weight:500;min-height:40px}
+nav button[aria-current=true]{background:var(--pri2);color:var(--co2);font-weight:600}
+.me{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}.me b{color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:12px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .l{font-size:13px;color:var(--mute)}.kpi .v{font-size:30px;font-weight:650;line-height:1.15;font-variant-numeric:tabular-nums}.kpi .s{font-size:13px;color:var(--mute)}.kpi .v.bad{color:var(--bad)}
+.bdg{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;font-size:12px;background:light-dark(#fee2e2,#3d1d1d);color:var(--bad);font-weight:600}
+.sample{background:light-dark(#fff7e6,#2b2111);color:light-dark(#7a4b00,#f2c46d);border-bottom:1px solid #f2c46d;font-size:13px;padding:6px max(2vw,12px);text-align:center}
+button,.btn{font:600 15px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:42px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.pri,.btn.pri{background:var(--co);border-color:var(--co);color:#fff}
+button,.btn{background:var(--card)}input,select{background:var(--card)}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{font:16px Inter,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;min-height:42px}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+.mute{color:var(--mute)}.sm{font-size:14px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--zone);border:1px solid var(--line);margin:2px 4px 2px 0;white-space:nowrap}
+.tag.bad{color:var(--bad);border-color:currentColor;background:none}.tag.good{color:var(--good);border-color:currentColor;background:none}.tag.warn{color:var(--warn);border-color:currentColor;background:none}
+.note{border-left:4px solid var(--gold);background:var(--zone);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--zone);font-weight:600;position:sticky;top:0;font-size:12px}
+table{background:var(--card)}
+pre,.scroll{overflow-x:auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+.sub button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* login */
+.login{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px;align-items:start}
+@media(max-width:860px){.login{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}
+/* map diagram */
+.map{display:grid;gap:8px}
+.map .top,.map .bot{border-radius:10px;padding:12px 14px;font-weight:600}
+.map .top{background:var(--co);color:#fff}
+.map .bot{background:var(--gold);color:#1a1400}
+.map .bot span{font-weight:400}
+.cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media(max-width:640px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.col{border-radius:10px;color:#fff;padding:12px;min-height:120px;font-size:14px}
+.col b{display:block;font-size:16px;margin-bottom:6px}
+.col ul{margin:0;padding-left:16px}
+/* area cards */
+.area{border-radius:12px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column;background:var(--card)}
+.area .hd{padding:12px 16px 10px;border-top:5px solid;border-bottom:1px solid var(--line)}
+.area .hd b{display:block;font-size:18px}
+.area .hd span{font-size:13px;color:var(--mute)}
+.area .bd{padding:12px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.area .bd .row{margin-top:auto}
+.grp{margin:22px 0 8px;font-weight:700;font-size:16px;display:flex;gap:10px;align-items:center}
+.grp i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.mx td,.mx th{text-align:center;padding:5px}.mx td:first-child,.mx th:first-child{text-align:left;position:sticky;left:0;background:var(--card);min-width:200px}
+.mx th:first-child{background:var(--zone)}
+.mx input{width:20px;height:20px;min-height:0}
+.ok{color:var(--good);font-weight:700}.no{color:var(--mute)}
+.big{font-weight:650;font-size:28px;display:block;line-height:1.1;color:var(--ink)}
+.stats{display:flex;flex-wrap:wrap;gap:10px 34px;margin:10px 0}
+.stats div{font-size:14px;color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:12px;max-width:min(560px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.steps{display:grid;gap:8px;counter-reset:s}
+.steps div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:10px}
+.steps div::before{counter-increment:s;content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--co);color:#fff;display:grid;place-items:center;font-weight:700}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:20;font-size:15px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header><div class="wrap"><h1><img src="logo-ttpc.png" alt="TTPC">CỔNG CÔNG TY TTPC</h1><nav id="navw" hidden></nav><div class="me" id="me"></div></div><div class="sample">Bản chạy thử trên máy chủ: chỉ mục Quản trị và Danh mục đã nối dữ liệu thật. Các mảng sản xuất nối dần.</div></header>
+<main class="band"><div class="wrap" id="main"></div></main>
+<dialog id="dlg"></dialog>
+
+<script src="supabase.js"></script>
+<script>{
+/* ---------- Các mảng (lấy đúng vai trò và tab con của từng bản thử đã làm) ---------- */
+const CS1_TABS=[['toi','Việc của tôi'],['yc','Yêu cầu & báo giá'],['bc','Báo cáo GĐ'],['board','Bảng đơn hàng'],['o_tq','Đơn · Tổng quan'],['o_bg','Đơn · Chi tiết & bản vẽ'],['o_gia','Đơn · Giá vốn, giá bán, lãi'],['o_lsx','Đơn · Lệnh sản xuất'],['o_qc','Đơn · QC'],['o_gh','Đơn · Giao hàng & thanh toán'],['o_ll','Đơn · Lãi lỗ'],['may','Kế hoạch máy'],['qc','QC'],['gh','Giao hàng & công nợ'],['ct','Chi tiết theo mã bản vẽ'],['kpi','KPI · của tôi'],['kpi_bd','KPI · Bảng điểm cả xưởng'],['kpi_dl','KPI · Dữ liệu tháng'],['kpi_xet','KPI · Xét điều kiện'],['kpi_yt','KPI · Phiếu ý thức'],['kpi_cd','KPI · Cài đặt công thức'],['kho_dao','Kho · Dao cụ'],['kv_tp','Kho · Thành phẩm'],['kv_ton','Kho VL · Tồn kho & phôi dư'],['kv_yc','Kho VL · Phiếu yêu cầu cấp'],['kv_cap','Kho VL · Cấp & xuất'],['kv_nhap','Kho VL · Nhập kho'],['kv_mua','Kho VL · Đề nghị mua'],['kv_gia','Kho VL · Danh mục & giá'],['kv_bc','Kho VL · Báo cáo NXT & kiểm kê'],['fw','Giờ máy Faceworks'],['flow','Quy trình'],['perm','Phân quyền & cài đặt']];
+const cs1all=CS1_TABS.map(t=>t[0]);
+const TDH_TABS=[['toi','Việc của tôi'],['yc','Yêu cầu khách hàng'],['bc','Báo cáo tiến độ'],['board','Bảng dự án'],['tq','Máy · Tổng quan'],['ks','Máy · Khảo sát & thiết kế concept'],['bg','Máy · Dự toán & báo giá'],['bom','Máy · BOM & mua hàng'],['cv','Máy · Công việc & giờ công'],['ll','Máy · Thanh toán & lãi lỗ'],['cat','Danh mục vật tư'],['mua','Mua hàng'],['kho','Kho TĐH · xem tab'],['kho_ton','Kho · Tồn kho'],['kho_nhap','Kho · Nhập kho'],['kho_xuat','Kho · Xuất kho cho máy'],['kho_the','Kho · Thẻ kho'],['kho_kk','Kho · Kiểm kê'],['kpi','Giờ công & doanh số'],['flow','Quy trình'],['perm','Phân quyền & cài đặt']];
+const tdhall=TDH_TABS.map(t=>t[0]);
+const NS_TABS=[['toi','Của tôi'],['tq','Tổng quan'],['nl','Nhân lực hằng ngày'],['hs','Hồ sơ nhân viên'],['sd','Sơ đồ tổ chức'],['hd','Hợp đồng & thử việc'],['tc','Tăng ca'],['np','Nghỉ & phép'],['lv','Level & đánh giá'],['td','Tuyển dụng'],['dt','Đào tạo & tay nghề'],['at','An toàn LĐ & sức khỏe'],['gt','Giấy tờ hồ sơ'],['nv','Nghỉ việc'],['tts','Thực tập sinh'],['cb','Việc cần làm & cảnh báo'],['bc','Báo cáo LĐ 6 tháng'],['db','Danh bạ & mô tả CV'],['bh','BHXH & chế độ'],['bhld','Bảo hộ LĐ & tài sản'],['kt','Khen thưởng & kỷ luật'],['dbn','Định biên'],['mau','In mẫu văn bản'],['luong','Lương & thâm niên'],['nhap','Nhập file Excel'],['cd','Cài đặt & phân quyền']];
+const nsall=NS_TABS.map(t=>t[0]).filter(a=>a!=='luong');
+const CS2_TABS=[['tq','Tổng quan'],['dh','Đơn hàng'],['bg','Báo giá'],['gh','Giao hàng & công nợ'],['kho','Kho vật tư CS2'],['bc','Báo cáo doanh thu'],['ds','Doanh số sale'],['cd','Cài đặt dấu, người phụ trách']];
+const BGD_TABS=[['tq','Tổng quan 3 mảng'],['dt','Doanh thu theo tháng'],['don','Đơn đang chạy & trễ hạn'],['cn','Công nợ phải thu'],['kho','Tồn kho các nơi'],['kpi','KPI & nhân lực'],['duyet','Việc chờ GĐ duyệt'],['lai','Lãi lỗ theo đơn, theo máy']];
+
+const AREAS=[
+ {id:'cnc',g:'CS1',name:'Gia công CNC',sub:'Phay, tiện, cắt dây, nguội · kho phôi · KPI',c:'--c1',url:'https://claude.ai/artifact/KQU56jcUFjKJY3CGsY4wxZ',extra:[['Kho dao cụ (phần mềm đang dùng)','https://kho-dao-ttpc-moi.pages.dev']],
+  roles:[['gd','GĐ'],['gdsx','GĐ sản xuất'],['tlgd','Trợ lý GĐ'],['sale','Sale'],['cam','Lập trình CAM'],['tho','Thợ CNC (phay, tiện, cắt dây)'],['ng','Thợ mài, nguội, cưa'],['qc','QC'],['mh','Mua hàng'],['kho','Thủ kho'],['kt','Kế toán']],tabs:CS1_TABS,
+  def:{gd:cs1all,gdsx:cs1all.filter(a=>a!=='perm'),tlgd:['toi','bc','board','o_tq','kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd','fw','flow'],sale:['toi','kpi','kv_ton','kv_tp','yc','board','o_tq','o_bg','o_gia','o_gh','gh','ct','flow'],cam:['toi','kpi','kho_dao','kv_ton','kv_yc','yc','board','o_tq','o_bg','o_lsx','may','ct','flow'],tho:['toi','kpi','kho_dao','kv_ton','kv_yc','o_tq','may','flow'],ng:['toi','kpi','kho_dao','kv_ton','kv_yc','o_tq','may','flow'],qc:['toi','kpi','kv_tp','board','o_tq','o_bg','o_qc','qc','flow'],mh:['toi','kpi','kho_dao','kv_ton','kv_nhap','kv_mua','kv_gia','board','o_tq','o_lsx','flow'],kt:['toi','kpi','kpi_bd','kv_tp','kv_ton','kv_gia','kv_bc','board','o_tq','o_gh','o_ll','gh','flow'],kho:['toi','kpi','kho_dao','kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_mua','kv_gia','kv_bc','flow']}},
+ {id:'tdh',g:'CS1',name:'Tự động hóa',sub:'Dự án máy · khảo sát, báo giá, BOM, lắp ráp · kho TĐH',c:'--c1',url:'https://claude.ai/artifact/3abDcXGiHBkcj1bFb79TSB',
+  roles:[['sep','GĐ'],['pho','Phó GĐ'],['tp','Trưởng phòng TĐH'],['sale','Sale'],['tk','Thiết kế'],['lt','Lập trình điện'],['lr','Lắp ráp'],['mh','Mua hàng']],tabs:TDH_TABS,
+  def:{sep:tdhall,pho:tdhall.filter(a=>a!=='perm'),tp:tdhall.filter(a=>a!=='perm'),tk:['toi','board','tq','ks','bg','bom','cv','cat','flow','bc','yc','kho','kho_ton','kho_xuat','kho_the'],lt:['toi','board','tq','ks','bom','cv','cat','flow','kho','kho_ton','kho_xuat','kho_the'],lr:['toi','board','tq','cv','flow','kho','kho_ton','kho_xuat'],mh:['toi','board','tq','bom','cat','mua','flow','kho','kho_ton','kho_nhap','kho_xuat','kho_the','kho_kk'],sale:['toi','yc','flow']}},
+ {id:'cs2',g:'CS2',name:'Sản xuất CS2',sub:'Laser, chấn gấp, hàn, sơn · báo giá, đơn, kho, doanh thu',c:'--c2',url:'https://claude.ai/artifact/6DaT32VApM5dBw8busTpAT',
+  roles:[['gd','GĐ / Phó GĐ'],['ql','Quản lý SX CS2'],['sale','Sale'],['kho','Thủ kho CS2'],['kt','Kế toán']],tabs:CS2_TABS,
+  def:{gd:CS2_TABS.map(t=>t[0]),ql:['tq','dh','bg','gh','kho','bc','ds','cd'],sale:['tq','dh','bg','gh','ds'],kho:['tq','dh','kho'],kt:['tq','dh','gh','bc','ds']}},
+ {id:'tv',g:'TV',name:'Bán hàng TTVINA',sub:'Phần mềm bán hàng đang dùng, giữ nguyên, chỉ gắn nút vào',c:'--c3',url:'https://ttvn-ban-hang.github.io/',
+  roles:[['vao','Được vào phần mềm']],tabs:[['app','Phần mềm bán hàng TTVINA (quyền bên trong do phần mềm tự quản)']],def:{vao:['app']}},
+ {id:'ns',g:'VP',name:'Nhân sự',sub:'Hồ sơ, hợp đồng, nhân lực hằng ngày, tăng ca, nghỉ phép, level',c:'--c4',url:'https://claude.ai/artifact/EsohDRAw2V57hreqsUaSfK',
+  roles:[['gd','GĐ / Phó GĐ'],['gdsx','GĐ sản xuất'],['hcns','Nhân sự (HCNS)'],['tbp','Trưởng bộ phận'],['nv','Nhân viên']],tabs:NS_TABS,
+  def:{gd:nsall.filter(a=>!['cd','nhap'].includes(a)),hcns:nsall.filter(a=>a!=='cd'),gdsx:['toi','tq','nl','hs','sd','tc','np','lv','td','dt','at','tts','db','kt','dbn','bhld'],tbp:['toi','nl','hs','sd','tc','np','td','dt','db','kt','bhld'],nv:['toi','sd','tc','np','db']}},
+ {id:'bgd',g:'BGD',name:'Bảng điều khiển BGĐ',sub:'Doanh thu, đơn trễ, công nợ, nhân lực trên một màn hình',c:'--c5',url:'',
+  roles:[['gd','GĐ / Phó GĐ'],['tl','Trợ lý GĐ']],tabs:BGD_TABS,def:{gd:BGD_TABS.map(t=>t[0]),tl:['tq','don','kho','kpi','duyet']}}
+];
+const AR=Object.fromEntries(AREAS.map(a=>[a.id,a]));
+const GROUPS=[['CS1','Cơ sở 1 · Hà Nội','--c1'],['CS2','Cơ sở 2 · Hưng Yên','--c2'],['TV','Thương mại · TTVINA','--c3'],['VP','Văn phòng','--c4'],['BGD','Ban giám đốc','--c5']];
+
+
+
+/* ---------- Kết nối máy chủ (khóa công khai, giống web TTVINA; dữ liệu được bảo vệ bằng quy tắc trên máy chủ) ---------- */
+const SB_URL='https://cpeidiipzmletxgnmfxl.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwZWlkaWlwem1sZXR4Z25tZnhsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NDQwNzcsImV4cCI6MjExMjMyMDA3N30.mOaG7sT4w-3PfhmsmB_fzMRnGBH6fLGTJFtCrX-mN88';
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:'ttpc-khung-auth'}});
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\b(cty|cong ty|tnhh|co\.?,? ?ltd|mr\.?|ms\.?|anh|chi|chu)\b/g,'').replace(/[^a-z0-9]/g,'');
+const emailOf=ma=>ma.trim().toLowerCase()+'.khung@ttpc.app';
+const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2800)};
+const THEME='khung-chung-theme';
+const setTheme=t=>{if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};
+try{setTheme(localStorage.getItem(THEME)||'')}catch(e){}
+const UI={view:'home',sub:{}};
+try{Object.assign(UI,JSON.parse(localStorage.getItem('ttpc-khung-ui')||'{}'))}catch(e){}
+const saveUI=()=>{try{localStorage.setItem('ttpc-khung-ui',JSON.stringify(UI))}catch(e){}};
+
+let D=null,ME=null;
+async function q(p){const{data,error}=await p;if(error)throw new Error(error.message);return data}
+async function load(){
+ const [staff,ar,rt,sale,kh,ka,vt,ncc]=await Promise.all([
+  q(sb.from('khung_staff').select('*').order('ma_hs')),q(sb.from('khung_area_role').select('*')),q(sb.from('khung_role_tab').select('*')),
+  q(sb.from('khung_sale').select('*')),q(sb.from('khung_customer').select('*').order('ma')),q(sb.from('khung_customer_alias').select('*')),
+  q(sb.from('khung_material').select('*').order('ma')),q(sb.from('khung_supplier').select('*').order('ma'))]);
+ D={staff,ar,rt,sale,kh,ka,vt,ncc,log:[]};
+}
+async function logIt(viec){try{await sb.from('khung_log').insert({ma_hs:ME,viec})}catch(e){}}
+const P=id=>D.staff.find(p=>p.ma_hs===id);
+const isAdmin=id=>{const p=P(id);return!!(p&&p.is_admin&&p.dang_lam&&!p.khoa)};
+const roleRaw=(id,a)=>(D.ar.find(r=>r.ma_hs===id&&r.area===a)||{}).role||'';
+const isSale=(id,a)=>D.sale.some(s=>s.area===a&&s.ma_hs===id);
+const roleOf=(id,a)=>{const p=P(id);if(!p||!p.dang_lam||p.khoa)return'';if(isAdmin(id))return'admin';return roleRaw(id,a)||(isSale(id,a)?'sale':'')};
+const permOf=(a,r)=>D.rt.filter(x=>x.area===a&&x.role===r).map(x=>x.tab);
+const tabsOf=(a,r)=>r==='admin'?AR[a].tabs.map(t=>t[0]):permOf(a,r);
+const tabsFor=(id,a)=>{const r=roleOf(id,a),t=tabsOf(a,r);return isSale(id,a)&&r!=='admin'?[...new Set([...t,...permOf(a,'sale')])]:t};
+const rname=(a,r)=>r==='admin'?'Admin (quản trị web)':(AR[a].roles.find(x=>x[0]===r)||[,''])[1];
+const rlabel=(id,a)=>{const r=roleOf(id,a);return rname(a,r)+(isSale(id,a)&&r!=='sale'?' + Sale':'')};
+const canEditKh=id=>{const p=P(id);return isAdmin(id)||!!(p&&p.dang_lam&&!p.khoa&&(p.bo_phan==='Kinh doanh'||['cnc','tdh','cs2'].some(a=>isSale(id,a)||roleRaw(id,a)==='sale')))};
+const areaTag=a=>AR[a]?`<span class="tag" style="border-color:var(${AR[a].c})">${esc(AR[a].name)}</span>`:'';
+const fn=async body=>{const{data,error}=await sb.functions.invoke('khung-admin',{body});if(error){let m=error.message;try{const j=await error.context.json();if(j?.error)m=j.error}catch(_){}throw new Error(m)}if(data?.error)throw new Error(data.error);return data};
+
+/* ---------- Khởi động ---------- */
+async function boot(){
+ const{data:{session}}=await sb.auth.getSession();
+ if(!session){ME=null;return renderLogin()}
+ $('#main').innerHTML='<p class="mute">Đang tải dữ liệu…</p>';
+ try{const{data}=await sb.rpc('khung_me');ME=data;if(!ME){$('#main').innerHTML=`<div class="card"><h2>Tài khoản chưa được cấp quyền</h2><p class="mute">Tài khoản này không gắn với nhân viên đang làm, hoặc đã bị khóa. Báo Admin kiểm tra.</p><button id="o2">Đăng xuất</button></div>`;$('#o2').onclick=logout;return}
+  await load();render()}catch(e){$('#main').innerHTML=`<div class="card"><h2>Không tải được dữ liệu</h2><p class="mute">${esc(e.message)}</p><button onclick="location.reload()">Thử lại</button></div>`}
+}
+async function logout(){await sb.auth.signOut();ME=null;D=null;$('#me').innerHTML='';$('#navw').hidden=true;renderLogin()}
+
+/* ---------- Đăng nhập ---------- */
+function renderLogin(){
+ $('#navw').hidden=true;$('#me').innerHTML='';
+ $('#main').innerHTML=`<div class="login"><div class="card"><h2>Đăng nhập</h2>
+ <form id="lf"><label for="lu">Mã HS (ví dụ HS002)</label><input id="lu" autocomplete="username" required>
+ <label for="lp" style="margin-top:10px">Mật khẩu</label><input id="lp" type="password" autocomplete="current-password" required>
+ <p id="le" class="sm" style="color:var(--bad);min-height:20px"></p><button class="pri" type="submit">Đăng nhập</button></form>
+ <p class="sm mute">Quên mật khẩu: báo Admin đặt lại. Người đã nghỉ việc bên Nhân sự thì không đăng nhập được.</p>
+ <details style="margin-top:14px"><summary class="sm">Tạo tài khoản Admin lần đầu</summary>
+ <form id="bf"><p class="sm mute">Chỉ dùng một lần, khi web chưa có Admin nào. Cần mã cài đặt chị đã đặt trên máy chủ.</p>
+ <label for="bc">Mã cài đặt</label><input id="bc" type="password" required>
+ <label for="bm" style="margin-top:8px">Mã HS của Admin</label><input id="bm" value="HS002" required>
+ <label for="bp1" style="margin-top:8px">Mật khẩu (ít nhất 8 ký tự)</label><input id="bp1" type="password" autocomplete="new-password" required>
+ <label for="bp2" style="margin-top:8px">Nhập lại mật khẩu</label><input id="bp2" type="password" autocomplete="new-password" required>
+ <p id="be" class="sm" style="color:var(--bad);min-height:20px"></p><button type="submit">Tạo tài khoản Admin</button></form></details></div>
+ <div><h2>Web tổng công ty</h2>${mapV()}</div></div>`;
+ $('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='';const u=$('#lu').value.trim();if(!/^hs\d{3,4}$/i.test(u)){$('#le').textContent='Mã HS dạng HS + số, ví dụ HS002';return}
+  const{error}=await sb.auth.signInWithPassword({email:emailOf(u),password:$('#lp').value});
+  if(error){$('#le').textContent=/invalid/i.test(error.message)?'Sai Mã HS hoặc mật khẩu':/banned/i.test(error.message)?'Tài khoản đã bị khóa':error.message;return}
+  boot().then(()=>logIt('Đăng nhập'))};
+ $('#bf').onsubmit=async e=>{e.preventDefault();$('#be').textContent='';const p1=$('#bp1').value;
+  if(p1.length<8){$('#be').textContent='Mật khẩu cần ít nhất 8 ký tự';return}if(p1!==$('#bp2').value){$('#be').textContent='Hai mật khẩu không giống nhau';return}
+  try{await fn({action:'bootstrap',setup_code:$('#bc').value,ma_hs:$('#bm').value.trim().toUpperCase(),password:p1});$('#lu').value=$('#bm').value.trim().toUpperCase();$('#lp').value=p1;toast('Đã tạo tài khoản Admin. Đang đăng nhập…');$('#lf').requestSubmit()}catch(x){$('#be').textContent=x.message}};
+}
+function mapV(){
+ return `<div class="map"><div class="top">Đăng nhập một lần · mỗi người một tài khoản theo Mã HS</div>
+ <div class="cols">${GROUPS.map(g=>{const as=AREAS.filter(a=>a.g===g[0]);return`<div class="col" style="background:var(${g[2]})"><b>${g[1]}</b><ul>${as.map(a=>`<li>${esc(a.name)}</li>`).join('')}</ul></div>`}).join('')}</div>
+ <div class="bot">Danh mục dùng chung phía sau: <span>Khách hàng · Nhân viên · Mã vật tư · Nhà cung cấp</span></div></div>`;
+}
+
+/* ---------- Khung trang ---------- */
+const VIEWS=[['home','Trang chủ'],['dm','Danh mục dùng chung'],['qt','Quản trị']];
+function render(){
+ const p=P(ME);
+ $('#me').innerHTML=`<span><b>${esc(p.ho_ten)}</b> · ${esc(p.vi_tri||'')} · ${esc(p.chi_nhanh||'')}${isAdmin(ME)?' · Admin':''}</span><button id="th" style="min-height:34px;padding:5px 10px">${document.documentElement.dataset.theme==='dark'?'Nền sáng':'Nền tối'}</button><button id="pw2" style="min-height:34px;padding:5px 10px">Đổi mật khẩu</button><button id="out" style="min-height:34px;padding:5px 10px">Đăng xuất</button>`;
+ $('#out').onclick=async()=>{await logIt('Đăng xuất');logout()};
+ $('#th').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';setTheme(t);try{localStorage.setItem(THEME,t)}catch(e){}render()};
+ $('#pw2').onclick=pwDialog;
+ const vs=VIEWS.filter(v=>v[0]!=='qt'||isAdmin(ME));if(!vs.some(v=>v[0]===UI.view))UI.view='home';
+ $('#navw').hidden=false;
+ $('#navw').innerHTML=vs.map(v=>`<button data-v="${v[0]}" aria-current="${UI.view===v[0]}">${v[1]}</button>`).join('');
+ document.querySelectorAll('#navw button').forEach(b=>b.onclick=()=>{UI.view=b.dataset.v;saveUI();render();scrollTo(0,0)});
+ $('#main').innerHTML={home:homeV,dm:dmV,qt:qtV}[UI.view]();
+ ({home:()=>{},dm:bindDm,qt:bindQt})[UI.view]();
+}
+const subNav=(v,list)=>{const cur=UI.sub[v]&&list.some(x=>x[0]===UI.sub[v])?UI.sub[v]:list[0][0];UI.sub[v]=cur;return[cur,`<div class="sub">${list.map(x=>`<button data-s="${v}:${x[0]}" aria-current="${x[0]===cur}">${x[1]}</button>`).join('')}</div>`]};
+const bindSub=()=>document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const[v,s]=b.dataset.s.split(':');UI.sub[v]=s;saveUI();render()});
+function pwDialog(){const d=$('#dlg');d.innerHTML=`<h3>Đổi mật khẩu</h3><label for="n1">Mật khẩu mới (ít nhất 8 ký tự)</label><input id="n1" type="password" autocomplete="new-password"><label for="n2" style="margin-top:8px">Nhập lại</label><input id="n2" type="password" autocomplete="new-password"><p id="ne" class="sm" style="color:var(--bad);min-height:20px"></p><div class="row"><button class="pri" id="ns">Lưu</button><button id="nc">Hủy</button></div>`;d.showModal();
+ $('#nc').onclick=()=>d.close();$('#ns').onclick=async()=>{const a=$('#n1').value;if(a.length<8){$('#ne').textContent='Cần ít nhất 8 ký tự';return}if(a!==$('#n2').value){$('#ne').textContent='Hai mật khẩu không giống nhau';return}
+  const{error}=await sb.auth.updateUser({password:a});if(error){$('#ne').textContent=error.message;return}await logIt('Đổi mật khẩu của mình');d.close();toast('Đã đổi mật khẩu')}}
+
+/* ---------- Trang chủ ---------- */
+function homeV(){
+ const me=ME,p=P(me),mine=AREAS.filter(a=>roleOf(me,a.id)),nT=mine.reduce((n,a)=>n+tabsFor(me,a.id).length,0);
+ const act=D.staff.filter(x=>x.dang_lam),acc=act.filter(x=>x.user_id&&!x.khoa);
+ const tiles=[['Mảng được vào',mine.length,'trên '+AREAS.length+' mảng'],['Mục được xem',nT,'cộng tất cả các mảng']];
+ if(isAdmin(me))tiles.push(['Đã có tài khoản',acc.length,'trên '+act.length+' người đang làm'],['Khách hàng chung',D.kh.length,'mã dùng cho mọi mảng'],['Mã vật tư chung',D.vt.length,'mỗi kho giữ tồn riêng']);
+ let h=`<h2>Chào ${esc(p.ho_ten.split(' ').pop())}</h2><div class="kpis">${tiles.map(t=>`<div class="kpi"><div class="l">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]}</div></div>`).join('')}</div>`;
+ GROUPS.forEach(g=>{const as=mine.filter(a=>a.g===g[0]);if(!as.length)return;
+  h+=`<div class="grp"><i style="background:var(${g[2]})"></i>${g[1]}</div><div class="grid">${as.map(a=>{const t=tabsFor(me,a.id);
+   return `<div class="area"><div class="hd" style="border-top-color:var(${a.c})"><b>${esc(a.name)}</b><span>${esc(a.sub)}</span></div><div class="bd">
+   <div class="sm">Vai trò: <b>${esc(rlabel(me,a.id))}</b></div><div class="sm mute">Thấy ${t.length}/${a.tabs.length} mục: ${esc(a.tabs.filter(x=>t.includes(x[0])).slice(0,6).map(x=>x[1]).join(', '))}${t.length>6?'…':''}</div>
+   <div class="row">${a.url?`<a class="btn pri" href="${a.url}" target="_blank" rel="noopener">Vào ${esc(a.name)}</a>`:'<span class="tag">Đang làm</span>'}${(a.extra||[]).filter(()=>t.includes('kho_dao')).map(x=>`<a class="btn" href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join('')}</div></div></div>`}).join('')}</div>`});
+ if(!mine.length)h+=`<div class="note">Bạn chưa được giao mảng nào. Báo Admin để được cấp quyền.</div>`;
+ h+=`<div class="note">Giai đoạn chạy thử: các mảng CNC, Tự động hóa, CS2, Nhân sự vẫn mở bản thử ở thẻ mới. Kho dao cụ và TTVINA mở đúng web đang dùng, không đổi gì.</div>`;
+ return h;
+}
+
+/* ---------- Danh mục ---------- */
+function dupOf(name,skip){const n=norm(name);if(n.length<2)return[];return D.kh.filter(x=>x.ma!==skip&&[x.ten,...D.ka.filter(a=>a.ma_kh===x.ma).map(a=>a.ten)].some(t=>{const m=norm(t);return m&&(m===n||m.includes(n)||n.includes(m))}))}
+function dmV(){
+ const[cur,nav]=subNav('dm',[['kh','Khách hàng'],['nv','Nhân viên'],['vt','Mã vật tư'],['ncc','Nhà cung cấp']]);
+ const ed=canEditKh(ME);
+ let h=`<h2>Danh mục dùng chung</h2><p class="mute">Cả công ty dùng chung một bản. Mọi mảng chọn từ đây thay vì tự gõ.</p>${nav}`;
+ if(cur==='kh')h+=`<div class="row"><div style="flex:1 1 240px"><label for="kq">Tìm khách</label><input id="kq" placeholder="Tên, mã, tên gọi khác"></div>${ed?'<button class="pri" id="kadd">+ Thêm khách</button>':''}</div>
+  <div class="note">Chỉ Admin và Sale được thêm, sửa khách. Kế toán và các bộ phận khác chỉ chọn khách từ danh sách.</div>
+  <div class="scroll"><table class="stack" id="kt"><thead><tr><th>Mã</th><th>Tên chuẩn</th><th>Loại</th><th>Dùng ở</th><th>Tên đang gõ ở các mảng</th><th>Thanh toán</th>${ed?'<th></th>':''}</tr></thead><tbody></tbody></table></div>`;
+ if(cur==='nv')h+=`<div class="note">Danh sách nhân viên chỉ sửa ở tab Nhân sự. Ở đây chỉ đọc.</div>
+  <div class="row"><div style="flex:1 1 240px"><label for="nq">Tìm</label><input id="nq" placeholder="Tên, Mã HS, bộ phận"></div><div><label for="nf">Trạng thái</label><select id="nf"><option value="1">Đang làm</option><option value="0">Đã nghỉ</option><option value="">Tất cả</option></select></div></div>
+  <div class="scroll"><table class="stack" id="nt"><thead><tr><th>Mã HS</th><th>Mã chấm công</th><th>Họ tên</th><th>Chi nhánh</th><th>Bộ phận</th><th>Vị trí</th><th>Tài khoản web</th></tr></thead><tbody></tbody></table></div>`;
+ if(cur==='vt')h+=`<div class="note"><b>Mã chung, kho riêng.</b> Một mã vật tư dùng cho mọi kho, mỗi kho giữ tồn, nhập, xuất riêng.</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Mã chung</th><th>Tên</th><th>Nhóm</th><th>Đơn vị</th><th>Có ở kho</th><th>Mã cũ / ghi chú</th></tr></thead><tbody>${D.vt.map(v=>`<tr><td><b>${esc(v.ma)}</b></td><td>${esc(v.ten)}</td><td>${esc(v.nhom)}</td><td>${esc(v.dvt)}</td><td>${(v.kho||[]).map(areaTag).join('')}</td><td>${esc(v.ma_cu)}</td></tr>`).join('')}</tbody></table></div>`;
+ if(cur==='ncc')h+=`<div class="scroll"><table class="stack"><thead><tr><th>Mã</th><th>Tên chuẩn</th><th>Tên đang gõ</th><th>Dùng ở</th></tr></thead><tbody>${D.ncc.map(n=>`<tr><td>${esc(n.ma)}</td><td><b>${esc(n.ten)}</b></td><td>${(n.alias||[]).map(a=>`<span class="tag">${esc(a)}</span>`).join('')}</td><td>${(n.dung||[]).map(areaTag).join('')}</td></tr>`).join('')}</tbody></table></div>`;
+ return h;
+}
+function bindDm(){
+ bindSub();
+ const kt=$('#kt');
+ if(kt){const ed=!!$('#kadd');const draw=()=>{const q=norm($('#kq').value);
+  kt.tBodies[0].innerHTML=D.kh.filter(k=>!q||norm(k.ma+k.ten+D.ka.filter(a=>a.ma_kh===k.ma).map(a=>a.ten).join('')).includes(q)).map(k=>`<tr><td><b>${esc(k.ma)}</b></td><td>${esc(k.ten)}</td><td>${esc(k.loai)}</td><td>${(k.dung||[]).map(areaTag).join('')}</td><td>${D.ka.filter(a=>a.ma_kh===k.ma).map(a=>`<span class="tag">${esc(AR[a.area]?.name||a.area)}: ${esc(a.ten)}</span>`).join('')}</td><td>${esc(k.thanh_toan)}</td>${ed?`<td><button data-ke="${esc(k.ma)}">Sửa</button></td>`:''}</tr>`).join('');
+  document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>khForm(D.kh.find(k=>k.ma===b.dataset.ke)))};
+  $('#kq').oninput=draw;draw();if($('#kadd'))$('#kadd').onclick=()=>khForm(null)}
+ const nt=$('#nt');
+ if(nt){const draw=()=>{const q=norm($('#nq').value),f=$('#nf').value;
+  nt.tBodies[0].innerHTML=D.staff.filter(p=>(f===''||String(+p.dang_lam)===f)&&(!q||norm([p.ma_hs,p.ma_cc,p.ho_ten,p.chi_nhanh,p.bo_phan,p.vi_tri].join(' ')).includes(q))).map(p=>`<tr><td>${esc(p.ma_hs)}</td><td>${esc(p.ma_cc)}</td><td><b>${esc(p.ho_ten)}</b></td><td>${esc(p.chi_nhanh)}</td><td>${esc(p.bo_phan)}</td><td>${esc(p.vi_tri)}</td><td>${accTag(p)}</td></tr>`).join('')};
+  $('#nq').oninput=draw;$('#nf').onchange=draw;draw()}
+}
+const accTag=p=>!p.dang_lam?'<span class="tag bad">Đã nghỉ, tự khóa</span>':p.khoa?'<span class="tag bad">Đang khóa</span>':p.user_id?'<span class="tag good">Có tài khoản</span>':'<span class="tag">Chưa có tài khoản</span>';
+function khForm(k){
+ const d=$('#dlg'),isNew=!k;k=k||{ma:'',ten:'',loai:'Công ty',thanh_toan:'',dung:[]};
+ d.innerHTML=`<h3>${isNew?'Thêm khách hàng':'Sửa '+esc(k.ma)}</h3>
+ <label for="f1">Tên chuẩn</label><input id="f1" value="${esc(k.ten)}"><div id="dup" class="sm" style="color:var(--warn);min-height:20px"></div>
+ <label for="f2">Mã khách</label><input id="f2" value="${esc(k.ma)}" ${isNew?'':'disabled'} placeholder="KH-...">
+ <label for="f3">Loại</label><select id="f3">${['Công ty','Khách lẻ','Nội bộ'].map(x=>`<option ${x===k.loai?'selected':''}>${x}</option>`).join('')}</select>
+ <label for="f4">Thanh toán</label><input id="f4" value="${esc(k.thanh_toan)}" placeholder="vd: 30 ngày sau giao">
+ <label>Dùng ở</label><div class="row">${['cnc','tdh','cs2','tv'].map(a=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" value="${a}" class="fd" style="width:20px;min-height:0" ${(k.dung||[]).includes(a)?'checked':''}>${esc(AR[a].name)}</label>`).join('')}</div>
+ <div class="row" style="margin-top:14px"><button class="pri" id="fs">Lưu</button><button id="fc">Hủy</button></div>`;
+ d.showModal();
+ const chk=()=>{const ds=dupOf($('#f1').value,isNew?null:k.ma);$('#dup').textContent=ds.length?'Có thể trùng với: '+ds.map(x=>x.ma+' '+x.ten).join(', ')+'. Kiểm tra trước khi lưu.':''};
+ $('#f1').oninput=()=>{chk();if(isNew&&!$('#f2').dataset.t)$('#f2').value='KH-'+norm($('#f1').value).toUpperCase().slice(0,4)};$('#f2').oninput=()=>$('#f2').dataset.t=1;chk();
+ $('#fc').onclick=()=>d.close();
+ $('#fs').onclick=async()=>{const ten=$('#f1').value.trim(),ma=$('#f2').value.trim().toUpperCase();if(!ten||!ma){$('#dup').textContent='Cần tên và mã.';return}
+  if(isNew&&D.kh.some(x=>x.ma===ma)){$('#dup').textContent='Mã '+ma+' đã có.';return}
+  const row={ma,ten,loai:$('#f3').value,thanh_toan:$('#f4').value.trim()||null,dung:[...document.querySelectorAll('.fd:checked')].map(x=>x.value),updated_at:new Date().toISOString()};
+  try{if(isNew)await q(sb.from('khung_customer').insert(row));else await q(sb.from('khung_customer').update(row).eq('ma',ma));
+   await logIt((isNew?'Thêm khách ':'Sửa khách ')+ma);D.kh=await q(sb.from('khung_customer').select('*').order('ma'));d.close();render();toast('Đã lưu '+ma)}catch(e){$('#dup').textContent='Không lưu được: '+e.message}};
+}
+
+/* ---------- Quản trị ---------- */
+function qtV(){
+ const[cur,nav]=subNav('qt',[['tk','Tài khoản & vai trò'],['sale','Sale sản xuất'],['vt','Quyền xem từng mục'],['nk','Nhật ký'],['sl','Sao lưu']]);
+ let h=`<h2>Quản trị chung</h2><p class="mute">Chỉ Admin thấy mục này. Mọi thay đổi lưu ngay lên máy chủ và ghi vào nhật ký.</p>${nav}`;
+ if(cur==='tk')h+=`<div class="note">Bước 1: bấm <b>Tạo tài khoản</b> cho người cần dùng thử và đặt mật khẩu ban đầu (báo riêng cho người đó, họ tự đổi sau). Bước 2: chọn vai trò ở từng mảng. Đăng nhập bằng Mã HS.</div>
+  <div class="row"><div style="flex:1 1 220px"><label for="aq">Tìm người</label><input id="aq" placeholder="Tên, Mã HS, bộ phận"></div><div><label for="af">Chi nhánh</label><select id="af"><option value="">Tất cả</option><option>CS1</option><option>CS2</option></select></div><div><label for="ah">Tài khoản</label><select id="ah"><option value="">Tất cả</option><option value="co">Đã có</option><option value="chua">Chưa có</option></select></div></div>
+  <div class="scroll" style="margin-top:10px"><table id="at"><thead><tr><th>Người</th><th>Tài khoản</th><th>Admin</th>${AREAS.map(a=>`<th style="border-top:4px solid var(${a.c})">${esc(a.name)}</th>`).join('')}</tr></thead><tbody></tbody></table></div>`;
+ if(cur==='sale'){
+  const opt=D.staff.filter(p=>p.dang_lam).map(p=>`<option value="${p.ma_hs}">${esc(p.ho_ten)} · ${esc(p.vi_tri)} · ${esc(p.chi_nhanh)}</option>`).join('');
+  h+=`<div class="note">Người có tên ở đây được <b>thêm</b> các mục bán hàng của mảng đó, vai trò cũ giữ nguyên.</div><div class="grid">${[['cnc','Sale Gia công CNC','--c1'],['tdh','Sale Tự động hóa','--c1'],['cs2','Sale sản xuất CS2','--c2']].map(c=>`<div class="card" style="border-top:5px solid var(${c[2]})"><b>${c[1]}</b>
+  ${D.sale.filter(s=>s.area===c[0]).map(s=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span><b>${esc(P(s.ma_hs)?.ho_ten)}</b> <span class="sm mute">${esc(P(s.ma_hs)?.vi_tri)}</span></span><button data-sx="${c[0]}|${s.ma_hs}">Bỏ</button></div>`).join('')||'<p class="mute sm">Chưa có ai.</p>'}
+  <label for="sa-${c[0]}" style="margin-top:10px">Thêm sale</label><div class="row"><select id="sa-${c[0]}" style="flex:1 1 200px"><option value="">Chọn người…</option>${opt}</select><button class="pri" data-sa="${c[0]}">Thêm</button></div></div>`).join('')}</div>`;
+ }
+ if(cur==='vt'){
+  const a=AR[UI.sub.qa]||AREAS[0];UI.sub.qa=a.id;
+  h+=`<div class="row">${AREAS.map(x=>`<button data-qa="${x.id}" ${x.id===a.id?'class="pri"':''}>${esc(x.name)}</button>`).join('')}</div>
+  <p class="sm mute" style="margin-top:10px">Tích là vai trò đó được xem mục đó. Admin luôn thấy hết.</p>
+  <div class="scroll" style="max-height:70vh"><table class="mx"><thead><tr><th>Mục (tab con)</th>${a.roles.map(r=>`<th>${esc(r[1])}</th>`).join('')}</tr></thead><tbody>
+  ${a.tabs.map(t=>`<tr><td>${esc(t[1])}</td>${a.roles.map(r=>a.id==='ns'&&t[0]==='luong'?'<td class="no">chỉ Admin</td>':`<td><input type="checkbox" data-mx="${a.id}|${r[0]}|${t[0]}" ${permOf(a.id,r[0]).includes(t[0])?'checked':''} aria-label="${esc(r[1])}: ${esc(t[1])}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ }
+ if(cur==='nk')h+=`<div class="scroll"><table class="stack" id="lt"><thead><tr><th>Lúc</th><th>Ai</th><th>Việc</th></tr></thead><tbody><tr><td colspan="3">Đang tải…</td></tr></tbody></table></div>`;
+ if(cur==='sl')h+=`<div class="note">Bản chạy thử: bấm để chép toàn bộ tài khoản, vai trò và danh mục thành bảng, dán vào Excel lưu lại. Khi mua gói Pro, máy chủ tự sao lưu hằng ngày và web tự xuất file Excel lên Google Drive.</div><button class="pri" id="bcp">Chép bảng sao lưu</button>`;
+ return h;
+}
+function bindQt(){
+ bindSub();
+ const at=$('#at');
+ if(at){const draw=()=>{const qq=norm($('#aq').value),f=$('#af').value,hh=$('#ah').value;
+  at.tBodies[0].innerHTML=D.staff.filter(p=>p.dang_lam&&(!f||p.chi_nhanh===f)&&(!hh||(hh==='co')===!!p.user_id)&&(!qq||norm([p.ma_hs,p.ho_ten,p.bo_phan,p.vi_tri].join(' ')).includes(qq))).map(p=>{const ad=p.is_admin;return`<tr><td><b>${esc(p.ho_ten)}</b><br><span class="sm mute">${esc(p.ma_hs)} · ${esc(p.bo_phan)} · ${esc(p.chi_nhanh)}</span></td>
+  <td>${accTag(p)}<br>${p.user_id?`<button data-pw="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">Đặt lại MK</button> <button data-lk="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">${p.khoa?'Mở khóa':'Khóa'}</button>`:`<button class="pri" data-mk="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">Tạo tài khoản</button>`}</td>
+  <td><input type="checkbox" data-ad="${p.ma_hs}" ${ad?'checked':''} style="width:20px;min-height:0" aria-label="Admin"></td>${AREAS.map(a=>ad?'<td class="sm ok">Tất cả</td>':`<td><select data-ro="${p.ma_hs}|${a.id}" style="min-width:130px;font-size:14px;min-height:36px;padding:4px"><option value="">Không vào</option>${a.roles.map(r=>`<option value="${r[0]}" ${roleRaw(p.ma_hs,a.id)===r[0]?'selected':''}>${esc(r[1])}</option>`).join('')}</select></td>`).join('')}</tr>`}).join('');
+  at.querySelectorAll('[data-ro]').forEach(s=>s.onchange=async()=>{const[id,a]=s.dataset.ro.split('|');try{
+   if(s.value)await q(sb.from('khung_area_role').upsert({ma_hs:id,area:a,role:s.value}));else await q(sb.from('khung_area_role').delete().eq('ma_hs',id).eq('area',a));
+   D.ar=D.ar.filter(r=>!(r.ma_hs===id&&r.area===a));if(s.value)D.ar.push({ma_hs:id,area:a,role:s.value});
+   await logIt(`Đổi quyền ${P(id).ho_ten} ở ${AR[a].name}: ${s.value?rname(a,s.value):'Không vào'}`);toast('Đã lưu')}catch(e){toast('Không lưu được: '+e.message);draw()}});
+  at.querySelectorAll('[data-ad]').forEach(c=>c.onchange=async()=>{const id=c.dataset.ad;const n=D.staff.filter(p=>p.is_admin&&p.dang_lam).length;
+   if(!c.checked&&(n<=1||id===ME)){c.checked=true;toast(id===ME?'Không tự bỏ quyền Admin của mình':'Phải còn ít nhất 1 Admin');return}
+   try{await q(sb.from('khung_staff').update({is_admin:c.checked}).eq('ma_hs',id));P(id).is_admin=c.checked;await logIt((c.checked?'Cấp':'Bỏ')+' Admin cho '+P(id).ho_ten);draw()}catch(e){toast('Không lưu được: '+e.message);c.checked=!c.checked}});
+  at.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>accDialog(b.dataset.mk,'create',draw));
+  at.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>accDialog(b.dataset.pw,'reset',draw));
+  at.querySelectorAll('[data-lk]').forEach(b=>b.onclick=async()=>{const p=P(b.dataset.lk);try{await fn({action:'lock',ma_hs:p.ma_hs,lock:!p.khoa});p.khoa=!p.khoa;toast(p.khoa?'Đã khóa':'Đã mở khóa');draw()}catch(e){toast(e.message)}});
+ };['#aq','#af','#ah'].forEach(s=>$(s)[s==='#aq'?'oninput':'onchange']=draw);draw()}
+ document.querySelectorAll('[data-sa]').forEach(b=>b.onclick=async()=>{const c=b.dataset.sa,id=$('#sa-'+c).value;if(!id)return;if(isSale(id,c)){toast('Đã có trong danh sách');return}
+  try{await q(sb.from('khung_sale').insert({area:c,ma_hs:id}));D.sale.push({area:c,ma_hs:id});await logIt(`Thêm ${P(id).ho_ten} làm sale ${AR[c].name}`);render();toast('Đã thêm')}catch(e){toast(e.message)}});
+ document.querySelectorAll('[data-sx]').forEach(b=>b.onclick=async()=>{const[c,id]=b.dataset.sx.split('|');try{await q(sb.from('khung_sale').delete().eq('area',c).eq('ma_hs',id));D.sale=D.sale.filter(s=>!(s.area===c&&s.ma_hs===id));await logIt(`Bỏ ${P(id).ho_ten} khỏi sale ${AR[c].name}`);render()}catch(e){toast(e.message)}});
+ document.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{UI.sub.qa=b.dataset.qa;saveUI();render()});
+ document.querySelectorAll('[data-mx]').forEach(c=>c.onchange=async()=>{const[a,r,t]=c.dataset.mx.split('|');try{
+  if(c.checked){await q(sb.from('khung_role_tab').insert({area:a,role:r,tab:t}));D.rt.push({area:a,role:r,tab:t})}else{await q(sb.from('khung_role_tab').delete().eq('area',a).eq('role',r).eq('tab',t));D.rt=D.rt.filter(x=>!(x.area===a&&x.role===r&&x.tab===t))}
+  await logIt(`${c.checked?'Cho':'Bỏ'} ${rname(a,r)} (${AR[a].name}) xem "${AR[a].tabs.find(x=>x[0]===t)[1]}"`)}catch(e){toast('Không lưu được: '+e.message);c.checked=!c.checked}});
+ if($('#lt'))q(sb.from('khung_log').select('*').order('id',{ascending:false}).limit(300)).then(l=>{$('#lt').tBodies[0].innerHTML=l.map(x=>`<tr><td>${esc(new Date(x.at).toLocaleString('vi-VN'))}</td><td>${esc(P(x.ma_hs)?.ho_ten||'Hệ thống')}</td><td>${esc(x.viec)}</td></tr>`).join('')||'<tr><td colspan="3">Chưa có.</td></tr>'}).catch(e=>toast(e.message));
+ if($('#bcp'))$('#bcp').onclick=async()=>{const rows=[['Mã HS','Họ tên','Chi nhánh','Bộ phận','Tài khoản','Admin',...AREAS.map(a=>a.name)],...D.staff.filter(p=>p.dang_lam).map(p=>[p.ma_hs,p.ho_ten,p.chi_nhanh,p.bo_phan,p.user_id?(p.khoa?'Khóa':'Có'):'Chưa',p.is_admin?'Có':'',...AREAS.map(a=>{const r=roleOf(p.ma_hs,a.id);return r?rname(a.id,r):''})]),[],['Mã KH','Tên chuẩn','Loại','Dùng ở','Thanh toán'],...D.kh.map(k=>[k.ma,k.ten,k.loai,(k.dung||[]).map(a=>AR[a]?.name).join(', '),k.thanh_toan||'']),[],['Mã vật tư','Tên','Nhóm','Đơn vị'],...D.vt.map(v=>[v.ma,v.ten,v.nhom,v.dvt])];
+  try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));await logIt('Chép bảng sao lưu');toast('Đã chép. Dán vào Excel là ra bảng.')}catch(e){toast('Máy không cho chép')}};
+}
+function accDialog(id,mode,after){
+ const p=P(id),d=$('#dlg');
+ d.innerHTML=`<h3>${mode==='create'?'Tạo tài khoản':'Đặt lại mật khẩu'}: ${esc(p.ho_ten)}</h3><p class="sm mute">Tên đăng nhập: <b>${esc(p.ma_hs)}</b>. Mật khẩu ít nhất 8 ký tự. Báo riêng cho người đó và nhắc họ bấm "Đổi mật khẩu" sau lần đăng nhập đầu.</p>
+ <label for="a1">Mật khẩu</label><input id="a1" type="password" autocomplete="new-password"><label for="a2" style="margin-top:8px">Nhập lại</label><input id="a2" type="password" autocomplete="new-password">
+ <p id="ae" class="sm" style="color:var(--bad);min-height:20px"></p><div class="row"><button class="pri" id="as">${mode==='create'?'Tạo tài khoản':'Lưu mật khẩu mới'}</button><button id="ac">Hủy</button></div>`;
+ d.showModal();$('#ac').onclick=()=>d.close();
+ $('#as').onclick=async()=>{const a=$('#a1').value;if(a.length<8){$('#ae').textContent='Cần ít nhất 8 ký tự';return}if(a!==$('#a2').value){$('#ae').textContent='Hai mật khẩu không giống nhau';return}
+  $('#as').disabled=true;try{await fn({action:mode,ma_hs:id,password:a});if(mode==='create'){D.staff=await q(sb.from('khung_staff').select('*').order('ma_hs'))}d.close();toast(mode==='create'?'Đã tạo tài khoản cho '+p.ho_ten:'Đã đặt lại mật khẩu');after()}catch(e){$('#ae').textContent=e.message;$('#as').disabled=false}};
+}
+
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){ME=null}});
+boot();
+}
+</script>
+</body>
+</html>
