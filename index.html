@@ -139,7 +139,7 @@ const nsall=NS_TABS.map(t=>t[0]).filter(a=>a!=='luong');
 const CS2_TABS=[['tq','Tổng quan'],['dh','Đơn hàng'],['bg','Báo giá'],['gh','Giao hàng & công nợ'],['kho','Kho vật tư CS2'],['bc','Báo cáo doanh thu'],['ds','Doanh số sale'],['cd','Cài đặt dấu, người phụ trách']];
 const BGD_TABS=[['tq','Tổng quan 3 mảng'],['dt','Doanh thu theo tháng'],['don','Đơn đang chạy & trễ hạn'],['cn','Công nợ phải thu'],['kho','Tồn kho các nơi'],['kpi','KPI & nhân lực'],['duyet','Việc chờ GĐ duyệt'],['lai','Lãi lỗ theo đơn, theo máy']];
 
-const KTC_TABS=[['hd_cho','Chờ xuất hóa đơn'],['hd_da','Đã xuất hóa đơn'],['hd_khong','Không lấy hóa đơn'],['hd_vao','Hóa đơn đầu vào'],['cn_kh','Công nợ khách'],['cn_ncc','Công nợ nhà cung cấp']];
+const KTC_TABS=[['hd_cho','Chờ xuất hóa đơn'],['hd_da','Đã xuất hóa đơn'],['hd_khong','Không lấy hóa đơn'],['hd_vao','Hóa đơn đầu vào'],['cn_kh','Công nợ khách'],['cn_ncc','Công nợ nhà cung cấp'],['hop_dong','Theo dõi hợp đồng']];
 const AREAS=[
  {id:'cnc',g:'CS1',name:'Gia công CNC',sub:'Phay, tiện, cắt dây, nguội · kho phôi · KPI',c:'--c1',url:'https://claude.ai/artifact/KQU56jcUFjKJY3CGsY4wxZ',extra:[['Kho dao cụ (phần mềm đang dùng)','https://kho-dao-ttpc-moi.pages.dev']],
   roles:[['gd','GĐ'],['gdsx','GĐ sản xuất'],['qlsx','Quản lý sản xuất'],['tlgd','Trợ lý GĐ'],['sale','Sale'],['cam','Lập trình CAM'],['tho','Thợ CNC (phay, tiện, cắt dây)'],['ng','Thợ mài, nguội, cưa'],['qc','QC'],['mh','Mua hàng'],['kho','Thủ kho'],['kt','Kế toán']],tabs:CS1_TABS,
@@ -155,7 +155,7 @@ const AREAS=[
  {id:'ns',g:'VP',name:'Nhân sự',sub:'Hồ sơ, hợp đồng, nhân lực hằng ngày, tăng ca, nghỉ phép, level',c:'--c4',url:'https://claude.ai/artifact/EsohDRAw2V57hreqsUaSfK',
   roles:[['gd','GĐ / Phó GĐ'],['gdsx','GĐ sản xuất'],['hcns','Nhân sự (HCNS)'],['tbp','Trưởng bộ phận'],['nv','Nhân viên']],tabs:NS_TABS,
   def:{gd:nsall.filter(a=>!['cd','nhap'].includes(a)),hcns:nsall.filter(a=>a!=='cd'),gdsx:['toi','tq','nl','hs','sd','tc','np','lv','td','dt','at','tts','db','kt','dbn','bhld'],tbp:['toi','nl','hs','sd','tc','np','td','dt','db','kt','bhld'],nv:['toi','sd','tc','np','db']}},
- {id:'ktc',g:'VP',name:'Kế toán TTPC',sub:'Hóa đơn, công nợ khách và nhà cung cấp · chung CS1 và CS2, lọc theo cơ sở',c:'--c4',url:'',
+ {id:'ktc',g:'VP',name:'Kế toán TTPC',sub:'Hóa đơn, công nợ khách và nhà cung cấp, hợp đồng · chung CS1 và CS2, lọc theo cơ sở',c:'--c4',url:'https://claude.ai/artifact/TpbnPLgjh6evs3DUDth7cr',
   roles:[['kt','Kế toán'],['gd','GĐ / Phó GĐ'],['xem','Chỉ xem công nợ']],tabs:KTC_TABS,
   def:{kt:KTC_TABS.map(t=>t[0]),gd:KTC_TABS.map(t=>t[0]),xem:['cn_kh']}},
  {id:'bgd',g:'BGD',name:'Bảng điều khiển BGĐ',sub:'Doanh thu, đơn trễ, công nợ, nhân lực trên một màn hình',c:'--c5',url:'',
