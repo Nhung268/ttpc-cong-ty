@@ -156,7 +156,7 @@ const AREAS=[
  {id:'ns',g:'VP',name:'Nhân sự',sub:'Hồ sơ, hợp đồng, nhân lực hằng ngày, tăng ca, nghỉ phép, level',c:'--c4',url:'https://claude.ai/artifact/EsohDRAw2V57hreqsUaSfK',
   roles:[['gd','Tổng giám đốc'],['gdsx','GĐ sản xuất'],['hcns','Nhân sự (HCNS)'],['hcns2','HCNS cơ sở 2 (chỉ người CS2)'],['tbp','Trưởng bộ phận'],['nv','Nhân viên']],tabs:NS_TABS,
   def:{gd:nsall.filter(a=>!['cd','nhap'].includes(a)),hcns:nsall.filter(a=>a!=='cd'),gdsx:['tq','lv','tc','np','nl'],hcns2:['nl','tc','np','cc','le','vr'],tbp:['toi','nl','hs','sd','tc','np','td','dt','db','kt','bhld'],nv:['toi','sd','tc','np','db']}},
- {id:'ktc',g:'VP',name:'Kế toán TTPC',sub:'Hóa đơn, công nợ khách và nhà cung cấp, hợp đồng · chung CS1 và CS2, lọc theo cơ sở',c:'--c4',url:'https://claude.ai/artifact/TpbnPLgjh6evs3DUDth7cr',
+ {id:'ktc',g:'VP',name:'Kế toán TTPC',sub:'Hóa đơn, công nợ khách và nhà cung cấp, hợp đồng · chung CS1 và CS2, lọc theo cơ sở',c:'--c4',url:'ktc/',
   roles:[['kt','Kế toán'],['gd','Tổng giám đốc'],['xem','Chỉ xem công nợ']],tabs:KTC_TABS,
   def:{kt:KTC_TABS.map(t=>t[0]),gd:KTC_TABS.map(t=>t[0]),xem:['cn_kh']}},
  {id:'mh',g:'VP',name:'Mua hàng chung',sub:'Phiếu đề xuất, duyệt, đặt hàng, nhận kho, thanh toán NCC · TTPC, CS2, TTA',c:'--c4',url:'mua-hang/',
