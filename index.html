@@ -220,7 +220,7 @@ async function logout(){await sb.auth.signOut();ME=null;D=null;$('#me').innerHTM
 function renderLogin(){
  $('#navw').hidden=true;$('#side').hidden=true;document.body.classList.remove('hasside','sideopen');$('#me').innerHTML='';
  $('#main').innerHTML=`<div class="login"><div class="card"><h2>Đăng nhập</h2>
- <form id="lf"><label for="lu">Mã HS (ví dụ HS002)</label><input id="lu" autocomplete="username" required>
+ <form id="lf"><label for="lu">Tên đăng nhập hoặc Mã HS</label><input id="lu" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="ví dụ: hai hoặc HS003" required>
  <label for="lp" style="margin-top:10px">Mật khẩu</label><input id="lp" type="password" autocomplete="current-password" required>
  <p id="le" class="sm" style="color:var(--bad);min-height:20px"></p><button class="pri" type="submit">Đăng nhập</button></form>
  <p class="sm mute">Quên mật khẩu: báo Admin đặt lại. Người đã nghỉ việc bên Nhân sự thì không đăng nhập được.</p>
@@ -232,10 +232,10 @@ function renderLogin(){
  <label for="bp2" style="margin-top:8px">Nhập lại mật khẩu</label><input id="bp2" type="password" autocomplete="new-password" required>
  <p id="be" class="sm" style="color:var(--bad);min-height:20px"></p><button type="submit">Tạo tài khoản Admin</button></form></details></div>
  <div><h2>Web tổng công ty</h2>${mapV()}</div></div>`;
- $('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='';const u=$('#lu').value.trim();if(!/^hs\d{3,4}$/i.test(u)){$('#le').textContent='Mã HS dạng HS + số, ví dụ HS002';return}
+ $('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='';let u=$('#lu').value.trim();if(!/^hs\d{3,4}$/i.test(u)){const{data:m}=await sb.rpc('khung_ma_dang_nhap',{p:u});if(!m){$('#le').textContent='Sai tên đăng nhập hoặc mật khẩu';return}u=m}
   const{error}=await sb.auth.signInWithPassword({email:emailOf(u),password:$('#lp').value});
-  if(error){$('#le').textContent=/invalid/i.test(error.message)?'Sai Mã HS hoặc mật khẩu':/banned/i.test(error.message)?'Tài khoản đã bị khóa':error.message;return}
-  boot().then(()=>logIt('Đăng nhập'))};
+  if(error){$('#le').textContent=/invalid/i.test(error.message)?'Sai tên đăng nhập hoặc mật khẩu':/banned/i.test(error.message)?'Tài khoản đã bị khóa':error.message;return}
+  boot().then(()=>{logIt('Đăng nhập');const nx=new URLSearchParams(location.search).get('next');if(nx&&/^[a-z0-9-]+\/$/.test(nx))location.href=nx})};
  $('#bf').onsubmit=async e=>{e.preventDefault();$('#be').textContent='';const p1=$('#bp1').value;
   if(p1.length<8){$('#be').textContent='Mật khẩu cần ít nhất 8 ký tự';return}if(p1!==$('#bp2').value){$('#be').textContent='Hai mật khẩu không giống nhau';return}
   try{await fn({action:'bootstrap',setup_code:$('#bc').value,ma_hs:$('#bm').value.trim().toUpperCase(),password:p1});$('#lu').value=$('#bm').value.trim().toUpperCase();$('#lp').value=p1;toast('Đã tạo tài khoản Admin. Đang đăng nhập…');$('#lf').requestSubmit()}catch(x){$('#be').textContent=x.message}};
@@ -433,8 +433,12 @@ function bindQt(){
  const at=$('#at');
  if(at){const draw=()=>{const qq=norm($('#aq').value),f=$('#af').value,hh=$('#ah').value;
   at.tBodies[0].innerHTML=D.staff.filter(p=>p.dang_lam&&(!f||p.chi_nhanh===f)&&(!hh||(hh==='co')===!!p.user_id)&&(!qq||norm([p.ma_hs,p.ho_ten,p.bo_phan,p.vi_tri].join(' ')).includes(qq))).map(p=>{const ad=p.is_admin;return`<tr><td><b>${esc(p.ho_ten)}</b><br><span class="sm mute">${esc(p.ma_hs)} · ${esc(p.bo_phan)} · ${esc(p.chi_nhanh)}</span></td>
-  <td>${accTag(p)}<br>${p.user_id?`<button data-pw="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">Đặt lại MK</button> <button data-lk="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">${p.khoa?'Mở khóa':'Khóa'}</button>`:`<button class="pri" data-mk="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">Tạo tài khoản</button>`}</td>
+  <td><span class="sm">Tên đăng nhập: <b>${esc(p.ten_dn||'')}</b> <button data-tdn="${p.ma_hs}" style="min-height:30px;padding:2px 8px">Sửa</button></span><br>${accTag(p)}<br>${p.user_id?`<button data-pw="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">Đặt lại MK</button> <button data-lk="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">${p.khoa?'Mở khóa':'Khóa'}</button>`:`<button class="pri" data-mk="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">Tạo tài khoản</button>`}</td>
   <td><input type="checkbox" data-ad="${p.ma_hs}" ${ad?'checked':''} style="width:20px;min-height:0" aria-label="Admin"></td>${AREAS.map(a=>ad?'<td class="sm ok">Tất cả</td>':`<td><select data-ro="${p.ma_hs}|${a.id}" style="min-width:130px;font-size:14px;min-height:36px;padding:4px"><option value="">Không vào</option>${a.roles.map(r=>`<option value="${r[0]}" ${roleRaw(p.ma_hs,a.id)===r[0]?'selected':''}>${esc(r[1])}</option>`).join('')}</select></td>`).join('')}</tr>`}).join('');
+  at.querySelectorAll('[data-tdn]').forEach(b=>b.onclick=async()=>{const id=b.dataset.tdn,p=P(id);const v=prompt('Tên đăng nhập mới cho '+p.ho_ten+' (chữ thường không dấu và số, viết liền, 2–30 ký tự):',p.ten_dn||'');if(v==null)return;
+   const t=String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,'');if(!/^[a-z0-9]{2,30}$/.test(t)){toast('Tên đăng nhập chỉ gồm chữ không dấu và số, 2–30 ký tự');return}
+   if(D.staff.some(x=>x.ten_dn===t&&x.ma_hs!==id)){toast('Tên "'+t+'" đã có người dùng');return}
+   try{await q(sb.from('khung_staff').update({ten_dn:t}).eq('ma_hs',id));await logIt(`Đổi tên đăng nhập ${p.ho_ten}: ${p.ten_dn||''} → ${t}`);p.ten_dn=t;toast('Đã lưu');draw()}catch(e){toast('Không lưu được: '+e.message)}});
   at.querySelectorAll('[data-ro]').forEach(s=>s.onchange=async()=>{const[id,a]=s.dataset.ro.split('|');try{
    if(s.value)await q(sb.from('khung_area_role').upsert({ma_hs:id,area:a,role:s.value}));else await q(sb.from('khung_area_role').delete().eq('ma_hs',id).eq('area',a));
    D.ar=D.ar.filter(r=>!(r.ma_hs===id&&r.area===a));if(s.value)D.ar.push({ma_hs:id,area:a,role:s.value});
@@ -454,12 +458,12 @@ function bindQt(){
   if(c.checked){await q(sb.from('khung_role_tab').insert({area:a,role:r,tab:t}));D.rt.push({area:a,role:r,tab:t})}else{await q(sb.from('khung_role_tab').delete().eq('area',a).eq('role',r).eq('tab',t));D.rt=D.rt.filter(x=>!(x.area===a&&x.role===r&&x.tab===t))}
   await logIt(`${c.checked?'Cho':'Bỏ'} ${rname(a,r)} (${AR[a].name}) xem "${AR[a].tabs.find(x=>x[0]===t)[1]}"`)}catch(e){toast('Không lưu được: '+e.message);c.checked=!c.checked}});
  if($('#lt'))q(sb.from('khung_log').select('*').order('id',{ascending:false}).limit(300)).then(l=>{$('#lt').tBodies[0].innerHTML=l.map(x=>`<tr><td>${esc(new Date(x.at).toLocaleString('vi-VN'))}</td><td>${esc(P(x.ma_hs)?.ho_ten||'Hệ thống')}</td><td>${esc(x.viec)}</td></tr>`).join('')||'<tr><td colspan="3">Chưa có.</td></tr>'}).catch(e=>toast(e.message));
- if($('#bcp'))$('#bcp').onclick=async()=>{const rows=[['Mã HS','Họ tên','Chi nhánh','Bộ phận','Tài khoản','Admin',...AREAS.map(a=>a.name)],...D.staff.filter(p=>p.dang_lam).map(p=>[p.ma_hs,p.ho_ten,p.chi_nhanh,p.bo_phan,p.user_id?(p.khoa?'Khóa':'Có'):'Chưa',p.is_admin?'Có':'',...AREAS.map(a=>{const r=roleOf(p.ma_hs,a.id);return r?rname(a.id,r):''})]),[],['Mã KH','Tên chuẩn','Loại','Dùng ở','Thanh toán'],...D.kh.map(k=>[k.ma,k.ten,k.loai,(k.dung||[]).map(a=>AR[a]?.name).join(', '),k.thanh_toan||'']),[],['Mã vật tư','Tên','Nhóm','Đơn vị'],...D.vt.map(v=>[v.ma,v.ten,v.nhom,v.dvt])];
+ if($('#bcp'))$('#bcp').onclick=async()=>{const rows=[['Mã HS','Tên đăng nhập','Họ tên','Chi nhánh','Bộ phận','Tài khoản','Admin',...AREAS.map(a=>a.name)],...D.staff.filter(p=>p.dang_lam).map(p=>[p.ma_hs,p.ten_dn||'',p.ho_ten,p.chi_nhanh,p.bo_phan,p.user_id?(p.khoa?'Khóa':'Có'):'Chưa',p.is_admin?'Có':'',...AREAS.map(a=>{const r=roleOf(p.ma_hs,a.id);return r?rname(a.id,r):''})]),[],['Mã KH','Tên chuẩn','Loại','Dùng ở','Thanh toán'],...D.kh.map(k=>[k.ma,k.ten,k.loai,(k.dung||[]).map(a=>AR[a]?.name).join(', '),k.thanh_toan||'']),[],['Mã vật tư','Tên','Nhóm','Đơn vị'],...D.vt.map(v=>[v.ma,v.ten,v.nhom,v.dvt])];
   try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));await logIt('Chép bảng sao lưu');toast('Đã chép. Dán vào Excel là ra bảng.')}catch(e){toast('Máy không cho chép')}};
 }
 function accDialog(id,mode,after){
  const p=P(id),d=$('#dlg');
- d.innerHTML=`<h3>${mode==='create'?'Tạo tài khoản':'Đặt lại mật khẩu'}: ${esc(p.ho_ten)}</h3><p class="sm mute">Tên đăng nhập: <b>${esc(p.ma_hs)}</b>. Mật khẩu ít nhất 8 ký tự. Báo riêng cho người đó và nhắc họ bấm "Đổi mật khẩu" sau lần đăng nhập đầu.</p>
+ d.innerHTML=`<h3>${mode==='create'?'Tạo tài khoản':'Đặt lại mật khẩu'}: ${esc(p.ho_ten)}</h3><p class="sm mute">Tên đăng nhập: <b>${esc(p.ten_dn||p.ma_hs)}</b> (hoặc ${esc(p.ma_hs)}). Mật khẩu ít nhất 8 ký tự. Báo riêng cho người đó và nhắc họ bấm "Đổi mật khẩu" sau lần đăng nhập đầu.</p>
  <label for="a1">Mật khẩu</label><input id="a1" type="password" autocomplete="new-password"><label for="a2" style="margin-top:8px">Nhập lại</label><input id="a2" type="password" autocomplete="new-password">
  <p id="ae" class="sm" style="color:var(--bad);min-height:20px"></p><div class="row"><button class="pri" id="as">${mode==='create'?'Tạo tài khoản':'Lưu mật khẩu mới'}</button><button id="ac">Hủy</button></div>`;
  d.showModal();$('#ac').onclick=()=>d.close();
