@@ -3083,6 +3083,8 @@ async function pull(){if(busy||document.hidden)return;
  (tb||[]).forEach(t=>{if(!S.notif.some(n=>n.sid===t.id)){S.notif.push({id:'tb'+t.id,sid:t.id,to:S.me,txt:t.txt,link:t.link||'toi',t:new Date(t.at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}),read:false});ch=1}});
  if(ch&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea,select'))rerender();else if(ch)head()}
 setInterval(pull,30000);document.addEventListener('visibilitychange',pull);
+/* vai trò chưa có mục nào trong đợt 1 (vd kế toán): báo rõ thay vì trang trống */
+if(!TABS.some(t=>can(t[0]))&&!['toi','tm','dt'].some(can)){route=function(){const m=document.querySelector('main');if(m)m.innerHTML=`<div class="wrap"><div class="panel" style="margin-top:20px"><h2>Đợt 1 chưa có mục cho vai trò này</h2><p>Trang CS1 đợt chạy thật đầu tiên (01/01/2027) có báo giá, đơn hàng và giao hàng. Các mục cho vai trò của chị/anh sẽ mở ở đợt sau. Kế toán xem hóa đơn, công nợ ở trang Kế toán TTPC.</p><p><a href="../">Về trang chủ web tổng</a></p></div></div>`}}
 window.__CS1={flush,pull,snap,ev:x=>eval(x)};
 }
 addEventListener('hashchange',route);
