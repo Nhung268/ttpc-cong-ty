@@ -1,0 +1,38 @@
+/* khung-core.js — dùng chung cho mọi trang con của web tổng (cs1/, cs2/, ...).
+   Trang con nạp:  <script src="../supabase.js"></script><script src="../khung-core.js"></script>
+   rồi:            KHUNG.ready('cs2').then(ME => { ... })
+   - Dùng chung phiên đăng nhập với trang chủ (cùng tên miền, cùng storageKey).
+   - Chưa đăng nhập -> chuyển về trang chủ, đăng nhập xong tự quay lại trang con.
+   - ME = { ma_hs, ho_ten, chi_nhanh, bo_phan, vi_tri, is_admin, ten_dn,
+            role,      // vai trò ở khu này: 'admin' | mã vai trò trong khung_area_role | 'sale' (chỉ có tên trong danh sách sale) | ''
+            sale,      // true nếu có tên trong danh sách Sale sản xuất của khu này (cộng thêm mục bán hàng)
+            tabs,      // mảng mã tab con được xem (Admin = null nghĩa là tất cả)
+            can(tab) } // được xem tab con này không
+   - Không vào được khu này (role rỗng) -> hiện thông báo, không gọi callback. */
+(function(){
+ const SB_URL='https://cpeidiipzmletxgnmfxl.supabase.co';
+ const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwZWlkaWlwem1sZXR4Z25tZnhsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NDQwNzcsImV4cCI6MjExMjMyMDA3N30.mOaG7sT4w-3PfhmsmB_fzMRnGBH6fLGTJFtCrX-mN88';
+ const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:'ttpc-khung-auth'}});
+ const q=async p=>{const{data,error}=await p;if(error)throw new Error(error.message);return data};
+ const home=()=>{const seg=location.pathname.replace(/\/[^/]*$/,'/').split('/').filter(Boolean);return'../?next='+encodeURIComponent((seg.pop()||'')+'/')};
+ const block=(t,m)=>{document.body.innerHTML=`<div style="max-width:520px;margin:60px auto;font:16px system-ui;padding:20px;background:#fff;border:1px solid #ddd;border-radius:10px"><h2>${t}</h2><p>${m}</p><p><a href="../">Về trang chủ web tổng</a></p></div>`};
+ async function ready(area){
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session){location.href=home();return new Promise(()=>{})}
+  const ma=await q(sb.rpc('khung_me'));
+  if(!ma){block('Tài khoản chưa được cấp quyền','Tài khoản không gắn với nhân viên đang làm, hoặc đã bị khóa. Báo Admin kiểm tra.');return new Promise(()=>{})}
+  const[p]=await q(sb.from('khung_staff').select('ma_hs,ho_ten,chi_nhanh,bo_phan,vi_tri,is_admin,ten_dn').eq('ma_hs',ma));
+  const ar=await q(sb.from('khung_area_role').select('role').eq('ma_hs',ma).eq('area',area));
+  const sale=(await q(sb.from('khung_sale').select('ma_hs').eq('ma_hs',ma).eq('area',area))).length>0;
+  const raw=ar[0]?.role||'';
+  const role=p.is_admin?'admin':(raw||(sale?'sale':''));
+  if(!role){block('Không có quyền vào khu này','Báo Admin cấp vai trò cho chị/anh trong Quản trị › Tài khoản & vai trò.');return new Promise(()=>{})}
+  let tabs=null;
+  if(role!=='admin'){const rs=[role];if(sale&&role!=='sale')rs.push('sale');
+   tabs=[...new Set((await q(sb.from('khung_role_tab').select('tab').eq('area',area).in('role',rs))).map(x=>x.tab))]}
+  return Object.assign({},p,{role,sale,tabs,can:t=>tabs===null||tabs.includes(t)});
+ }
+ async function logout(){await sb.auth.signOut();location.href='../'}
+ async function log(viec){try{const ma=await q(sb.rpc('khung_me'));await sb.from('khung_log').insert({ma_hs:ma,viec})}catch(e){}}
+ window.KHUNG={sb,ready,logout,log};
+})();
