@@ -4,9 +4,9 @@
    - Dùng chung phiên đăng nhập với trang chủ (cùng tên miền, cùng storageKey).
    - Chưa đăng nhập -> chuyển về trang chủ, đăng nhập xong tự quay lại trang con.
    - ME = { ma_hs, ho_ten, chi_nhanh, bo_phan, vi_tri, is_admin, ten_dn,
-            role,      // vai trò ở khu này: 'admin' | mã vai trò trong khung_area_role | 'sale' (chỉ có tên trong danh sách sale) | ''
+            role,      // vai trò ở khu này: 'admin' | mã vai trò trong khung_area_role | 'sale' (chỉ có tên trong danh sách sale) | 'rieng' (chỉ có quyền tích riêng) | ''
             sale,      // true nếu có tên trong danh sách Sale sản xuất của khu này (cộng thêm mục bán hàng)
-            tabs,      // mảng mã tab con được xem (Admin = null nghĩa là tất cả)
+            tabs,      // mảng mã tab con được xem = mẫu vai trò (+ sale) ± chỉnh riêng khung_user_tab (Admin = null nghĩa là tất cả)
             can(tab) } // được xem tab con này không
    - Không vào được khu này (role rỗng) -> hiện thông báo, không gọi callback. */
 (function(){
@@ -25,11 +25,13 @@
   const ar=await q(sb.from('khung_area_role').select('role').eq('ma_hs',ma).eq('area',area));
   const sale=(await q(sb.from('khung_sale').select('ma_hs').eq('ma_hs',ma).eq('area',area))).length>0;
   const raw=ar[0]?.role||'';
-  const role=p.is_admin?'admin':(raw||(sale?'sale':''));
+  const ut=await q(sb.from('khung_user_tab').select('tab,cho').eq('ma_hs',ma).eq('area',area)); // chỉnh quyền riêng từng người
+  const role=p.is_admin?'admin':(raw||(sale?'sale':'')||(ut.some(x=>x.cho)?'rieng':''));
   if(!role){block('Không có quyền vào khu này','Báo Admin cấp vai trò cho chị/anh trong Quản trị › Tài khoản & vai trò.');return new Promise(()=>{})}
   let tabs=null;
   if(role!=='admin'){const rs=[role];if(sale&&role!=='sale')rs.push('sale');
-   tabs=[...new Set((await q(sb.from('khung_role_tab').select('tab').eq('area',area).in('role',rs))).map(x=>x.tab))]}
+   const st=new Set((await q(sb.from('khung_role_tab').select('tab').eq('area',area).in('role',rs))).map(x=>x.tab));
+   ut.forEach(x=>x.cho?st.add(x.tab):st.delete(x.tab));tabs=[...st]}
   return Object.assign({},p,{role,sale,tabs,can:t=>tabs===null||tabs.includes(t)});
  }
  async function logout(){await sb.auth.signOut();location.href='../'}

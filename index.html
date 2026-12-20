@@ -146,7 +146,7 @@ const AREAS=[
   def:{gd:cs1all.filter(a=>a!=='flow'),gdsx:cs1all.filter(a=>!['perm','dt','o_ll','tm','tm_all'].includes(a)),qlsx:['board','o_tq','o_bg','kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kho_dao','kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_bc','fw','flow'],tlgd:['bc','board','o_tq','kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd','fw','flow'],sale:['kpi','kv_ton','kv_tp','yc','board','o_tq','o_bg','o_gia','o_gh','ct'],cam:['kpi'],tho:['kpi'],ng:['kpi'],qc:['kpi'],mh:['kpi','kho_dao','kv_ton','kv_nhap','kv_mua','kv_gia','board','o_tq'],kt:['kt'],kho:['kho_dao','kv_gnhap','kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_mua','kv_gia','kv_bc']}},
  {id:'tdh',g:'CS1',name:'Tự động hóa',sub:'Dự án máy · khảo sát, báo giá, BOM, lắp ráp · kho TĐH',c:'--c1',url:'https://claude.ai/artifact/3abDcXGiHBkcj1bFb79TSB',
   roles:[['sep','GĐ'],['pho','Phó GĐ'],['tp','Trưởng phòng TĐH'],['sale','Sale'],['tk','Thiết kế'],['lt','Lập trình điện'],['lr','Lắp ráp'],['mh','Mua hàng']],tabs:TDH_TABS,
-  def:{sep:tdhall,pho:tdhall.filter(a=>a!=='perm'),tp:tdhall.filter(a=>a!=='perm'),tk:['toi','board','tq','ks','bg','bom','cv','cat','flow','bc','yc','kho','kho_ton','kho_xuat','kho_the'],lt:['toi','board','tq','ks','bom','cv','cat','flow','kho','kho_ton','kho_xuat','kho_the'],lr:['toi','board','tq','cv','flow','kho','kho_ton','kho_xuat'],mh:['toi','board','tq','bom','cat','mua','flow','kho','kho_ton','kho_nhap','kho_xuat','kho_the','kho_kk'],sale:['toi','yc','flow']}},
+  def:{sep:tdhall.filter(a=>a!=='flow'),pho:tdhall.filter(a=>!['perm','ll','kpi','flow'].includes(a)),tp:tdhall.filter(a=>!['perm','ll','kpi','flow'].includes(a)),tk:['toi','board','tq','ks','bg','bom','cv','cat','bc','yc','kho','kho_ton','kho_xuat','kho_the'],lt:['toi','board','tq','ks','bom','cv','cat','kho','kho_ton','kho_xuat','kho_the'],lr:['toi','board','tq','cv','kho','kho_ton','kho_xuat'],mh:['toi','board','tq','bom','cat','mua','kho','kho_ton','kho_nhap','kho_xuat','kho_the','kho_kk'],sale:['toi','yc']}},
  {id:'cs2',g:'CS2',name:'Sản xuất CS2',sub:'Laser, chấn gấp, hàn, sơn · báo giá, đơn, kho, doanh thu',c:'--c2',url:'https://claude.ai/artifact/6DaT32VApM5dBw8busTpAT',
   roles:[['gd','Tổng giám đốc'],['ql','Quản lý SX CS2'],['sale','Sale'],['kho','Thủ kho CS2'],['kt','Kế toán']],tabs:CS2_TABS,
   def:{gd:CS2_TABS.map(t=>t[0]),ql:['tq','dh','bg','gh','kho','bc','ds','cd'],sale:['tq','dh','bg','gh','ds'],kho:['tq','dh','kho'],kt:['tq','dh','gh','bc','ds']}},
@@ -154,7 +154,7 @@ const AREAS=[
   roles:[['vao','Được vào phần mềm']],tabs:[['app','Phần mềm bán hàng TTVINA (quyền bên trong do phần mềm tự quản)']],def:{vao:['app']}},
  {id:'ns',g:'VP',name:'Nhân sự',sub:'Hồ sơ, hợp đồng, nhân lực hằng ngày, tăng ca, nghỉ phép, level',c:'--c4',url:'https://claude.ai/artifact/EsohDRAw2V57hreqsUaSfK',
   roles:[['gd','Tổng giám đốc'],['gdsx','GĐ sản xuất'],['hcns','Nhân sự (HCNS)'],['hcns2','HCNS cơ sở 2 (chỉ người CS2)'],['tbp','Trưởng bộ phận'],['nv','Nhân viên']],tabs:NS_TABS,
-  def:{gd:nsall.filter(a=>!['cd','nhap'].includes(a)),hcns:nsall.filter(a=>a!=='cd'),gdsx:['tq','lv','tc','np'],hcns2:['nl','tc','np','cc','le','vr'],tbp:['toi','nl','hs','sd','tc','np','td','dt','db','kt','bhld'],nv:['toi','sd','tc','np','db']}},
+  def:{gd:nsall.filter(a=>!['cd','nhap'].includes(a)),hcns:nsall.filter(a=>a!=='cd'),gdsx:['tq','lv','tc','np','nl'],hcns2:['nl','tc','np','cc','le','vr'],tbp:['toi','nl','hs','sd','tc','np','td','dt','db','kt','bhld'],nv:['toi','sd','tc','np','db']}},
  {id:'ktc',g:'VP',name:'Kế toán TTPC',sub:'Hóa đơn, công nợ khách và nhà cung cấp, hợp đồng · chung CS1 và CS2, lọc theo cơ sở',c:'--c4',url:'https://claude.ai/artifact/TpbnPLgjh6evs3DUDth7cr',
   roles:[['kt','Kế toán'],['gd','Tổng giám đốc'],['xem','Chỉ xem công nợ']],tabs:KTC_TABS,
   def:{kt:KTC_TABS.map(t=>t[0]),gd:KTC_TABS.map(t=>t[0]),xem:['cn_kh']}},
@@ -185,22 +185,24 @@ const saveUI=()=>{try{localStorage.setItem('ttpc-khung-ui',JSON.stringify(UI))}c
 let D=null,ME=null;
 async function q(p){const{data,error}=await p;if(error)throw new Error(error.message);return data}
 async function load(){
- const [staff,ar,rt,sale,kh,ka,vt,ncc]=await Promise.all([
+ const [staff,ar,rt,sale,kh,ka,vt,ncc,ut]=await Promise.all([
   q(sb.from('khung_staff').select('*').order('ma_hs')),q(sb.from('khung_area_role').select('*')),q(sb.from('khung_role_tab').select('*')),
   q(sb.from('khung_sale').select('*')),q(sb.from('khung_customer').select('*').order('ma')),q(sb.from('khung_customer_alias').select('*')),
-  q(sb.from('khung_material').select('*').order('ma')),q(sb.from('khung_supplier').select('*').order('ma'))]);
- D={staff,ar,rt,sale,kh,ka,vt,ncc,log:[]};
+  q(sb.from('khung_material').select('*').order('ma')),q(sb.from('khung_supplier').select('*').order('ma')),q(sb.from('khung_user_tab').select('*'))]);
+ D={staff,ar,rt,sale,kh,ka,vt,ncc,ut,log:[]};
 }
 async function logIt(viec){try{await sb.from('khung_log').insert({ma_hs:ME,viec})}catch(e){}}
 const P=id=>D.staff.find(p=>p.ma_hs===id);
 const isAdmin=id=>{const p=P(id);return!!(p&&p.is_admin&&p.dang_lam&&!p.khoa)};
 const roleRaw=(id,a)=>(D.ar.find(r=>r.ma_hs===id&&r.area===a)||{}).role||'';
 const isSale=(id,a)=>D.sale.some(s=>s.area===a&&s.ma_hs===id);
-const roleOf=(id,a)=>{const p=P(id);if(!p||!p.dang_lam||p.khoa)return'';if(isAdmin(id))return'admin';return roleRaw(id,a)||(isSale(id,a)?'sale':'')};
+const utOf=(id,a)=>(D.ut||[]).filter(x=>x.ma_hs===id&&x.area===a);
+const roleOf=(id,a)=>{const p=P(id);if(!p||!p.dang_lam||p.khoa)return'';if(isAdmin(id))return'admin';return roleRaw(id,a)||(isSale(id,a)?'sale':'')||(utOf(id,a).some(x=>x.cho)?'rieng':'')};
 const permOf=(a,r)=>D.rt.filter(x=>x.area===a&&x.role===r).map(x=>x.tab);
 const tabsOf=(a,r)=>r==='admin'?AR[a].tabs.map(t=>t[0]):permOf(a,r);
-const tabsFor=(id,a)=>{const r=roleOf(id,a),t=tabsOf(a,r);return isSale(id,a)&&r!=='admin'?[...new Set([...t,...permOf(a,'sale')])]:t};
-const rname=(a,r)=>r==='admin'?'Admin (quản trị web)':(AR[a].roles.find(x=>x[0]===r)||[,''])[1];
+const tabsBase=(id,a)=>{const r=roleOf(id,a),t=tabsOf(a,r);return isSale(id,a)&&r!=='admin'?[...new Set([...t,...permOf(a,'sale')])]:t};
+const tabsFor=(id,a)=>{if(roleOf(id,a)==='admin')return tabsBase(id,a);const s=new Set(tabsBase(id,a));utOf(id,a).forEach(x=>x.cho?s.add(x.tab):s.delete(x.tab));return AR[a].tabs.map(t=>t[0]).filter(t=>s.has(t))};
+const rname=(a,r)=>r==='admin'?'Admin (quản trị web)':r==='rieng'?'Quyền riêng':(AR[a].roles.find(x=>x[0]===r)||[,''])[1];
 const rlabel=(id,a)=>{const r=roleOf(id,a);return rname(a,r)+(isSale(id,a)&&r!=='sale'?' + Sale':'')};
 const canEditKh=id=>{const p=P(id);return isAdmin(id)||!!(p&&p.dang_lam&&!p.khoa&&(p.bo_phan==='Kinh doanh'||['cnc','tdh','cs2'].some(a=>isSale(id,a)||roleRaw(id,a)==='sale')))};
 const areaTag=a=>AR[a]?`<span class="tag" style="border-color:var(${AR[a].c})">${esc(AR[a].name)}</span>`:'';
@@ -406,7 +408,7 @@ function khForm(k){
 
 /* ---------- Quản trị ---------- */
 function qtV(){
- const[cur,nav]=subNav('qt',[['tk','Tài khoản & vai trò'],['sale','Sale sản xuất'],['vt','Quyền xem từng mục'],['nk','Nhật ký'],['sl','Sao lưu']]);
+ const[cur,nav]=subNav('qt',[['tk','Tài khoản & vai trò'],['ng','Quyền từng người'],['sale','Sale sản xuất'],['vt','Quyền theo vai trò'],['nk','Nhật ký'],['sl','Sao lưu']]);
  let h=`<h2>Quản trị chung</h2><p class="mute">Chỉ Admin thấy mục này. Mọi thay đổi lưu ngay lên máy chủ và ghi vào nhật ký.</p>${nav}`;
  if(cur==='tk')h+=`<div class="note">Bước 1: bấm <b>Tạo tài khoản</b> cho người cần dùng thử và đặt mật khẩu ban đầu (báo riêng cho người đó, họ tự đổi sau). Bước 2: chọn vai trò ở từng mảng. Đăng nhập bằng Mã HS.</div>
   <div class="row"><div style="flex:1 1 220px"><label for="aq">Tìm người</label><input id="aq" placeholder="Tên, Mã HS, bộ phận"></div><div><label for="af">Chi nhánh</label><select id="af"><option value="">Tất cả</option><option>CS1</option><option>CS2</option></select></div><div><label for="ah">Tài khoản</label><select id="ah"><option value="">Tất cả</option><option value="co">Đã có</option><option value="chua">Chưa có</option></select></div></div>
@@ -416,6 +418,16 @@ function qtV(){
   h+=`<div class="note">Người có tên ở đây được <b>thêm</b> các mục bán hàng của mảng đó, vai trò cũ giữ nguyên.</div><div class="grid">${[['cnc','Sale Gia công CNC','--c1'],['tdh','Sale Tự động hóa','--c1'],['cs2','Sale sản xuất CS2','--c2']].map(c=>`<div class="card" style="border-top:5px solid var(${c[2]})"><b>${c[1]}</b>
   ${D.sale.filter(s=>s.area===c[0]).map(s=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span><b>${esc(P(s.ma_hs)?.ho_ten)}</b> <span class="sm mute">${esc(P(s.ma_hs)?.vi_tri)}</span></span><button data-sx="${c[0]}|${s.ma_hs}">Bỏ</button></div>`).join('')||'<p class="mute sm">Chưa có ai.</p>'}
   <label for="sa-${c[0]}" style="margin-top:10px">Thêm sale</label><div class="row"><select id="sa-${c[0]}" style="flex:1 1 200px"><option value="">Chọn người…</option>${opt}</select><button class="pri" data-sa="${c[0]}">Thêm</button></div></div>`).join('')}</div>`;
+ }
+ if(cur==='ng'){
+  const act=D.staff.filter(p=>p.dang_lam);const id=UI.sub.qn&&P(UI.sub.qn)?UI.sub.qn:(act[0]||{}).ma_hs;UI.sub.qn=id;const p=P(id);
+  h+=`<div class="note">Chọn một người. Ô đã tích sẵn theo vai trò của người đó (mẫu quyền). Tích thêm hoặc bỏ bớt riêng cho người này, ví dụ khi một người kiêm nhiều việc. Ô <b style="background:#fff3c4;padding:0 4px">tô vàng</b> là chỉnh riêng, khác với mẫu. Bấm "Về theo vai trò" để bỏ hết chỉnh riêng của mảng đó.</div>
+  <div class="row"><div style="flex:1 1 280px"><label for="qn">Người</label><select id="qn">${act.map(x=>`<option value="${x.ma_hs}" ${x.ma_hs===id?'selected':''}>${esc(x.ho_ten)} · ${esc(x.ten_dn||x.ma_hs)} · ${esc(x.bo_phan)} · ${esc(x.chi_nhanh)}</option>`).join('')}</select></div></div>`;
+  if(p&&isAdmin(id))h+=`<p class="ok" style="margin-top:10px">${esc(p.ho_ten)} là Admin: thấy tất cả các mục.</p>`;
+  else if(p)h+=`<div class="grid" style="margin-top:10px">${AREAS.map(a=>{const base=new Set(tabsBase(id,a.id)),eff=new Set(tabsFor(id,a.id)),ov=utOf(id,a.id).length;
+   return`<div class="card" style="border-top:5px solid var(${a.c})"><div class="row" style="justify-content:space-between"><b>${esc(a.name)}</b>${ov?`<button data-ngr="${a.id}" style="min-height:30px;padding:2px 8px">Về theo vai trò</button>`:''}</div>
+   <label for="ngro-${a.id}" class="sm">Vai trò (mẫu quyền)</label><select id="ngro-${a.id}" data-ngro="${a.id}" style="min-height:36px;font-size:14px"><option value="">Không vào</option>${a.roles.map(r=>`<option value="${r[0]}" ${roleRaw(id,a.id)===r[0]?'selected':''}>${esc(r[1])}</option>`).join('')}</select>${isSale(id,a.id)?'<p class="sm mute">+ có tên trong danh sách Sale</p>':''}
+   <div style="margin-top:8px">${a.tabs.map(t=>{const on=eff.has(t[0]),dif=on!==base.has(t[0]);return a.id==='ns'&&t[0]==='luong'?'':`<label class="sm" style="display:flex;gap:8px;align-items:center;padding:3px 4px;${dif?'background:#fff3c4;':''}"><input type="checkbox" data-ng="${a.id}|${t[0]}" ${on?'checked':''} style="width:18px;min-height:0">${esc(t[1])}</label>`}).join('')}</div></div>`}).join('')}</div>`;
  }
  if(cur==='vt'){
   const a=AR[UI.sub.qa]||AREAS[0];UI.sub.qa=a.id;
@@ -430,6 +442,17 @@ function qtV(){
 }
 function bindQt(){
  bindSub();
+ if($('#qn')){const id=UI.sub.qn;
+  $('#qn').onchange=()=>{UI.sub.qn=$('#qn').value;saveUI();render()};
+  document.querySelectorAll('[data-ng]').forEach(c=>c.onchange=async()=>{const[a,t]=c.dataset.ng.split('|');const base=tabsBase(id,a).includes(t);try{
+   await q(sb.from('khung_user_tab').delete().eq('ma_hs',id).eq('area',a).eq('tab',t));D.ut=D.ut.filter(x=>!(x.ma_hs===id&&x.area===a&&x.tab===t));
+   if(c.checked!==base){await q(sb.from('khung_user_tab').insert({ma_hs:id,area:a,tab:t,cho:c.checked}));D.ut.push({ma_hs:id,area:a,tab:t,cho:c.checked})}
+   await logIt(`${c.checked?'Cho':'Bỏ'} ${P(id).ho_ten} xem "${AR[a].tabs.find(x=>x[0]===t)[1]}" (${AR[a].name})`);render()}catch(e){toast('Không lưu được: '+e.message);c.checked=!c.checked}});
+  document.querySelectorAll('[data-ngr]').forEach(b=>b.onclick=async()=>{const a=b.dataset.ngr;try{await q(sb.from('khung_user_tab').delete().eq('ma_hs',id).eq('area',a));D.ut=D.ut.filter(x=>!(x.ma_hs===id&&x.area===a));await logIt(`Đưa quyền ${P(id).ho_ten} ở ${AR[a].name} về theo vai trò`);render()}catch(e){toast('Không lưu được: '+e.message)}});
+  document.querySelectorAll('[data-ngro]').forEach(s=>s.onchange=async()=>{const a=s.dataset.ngro;try{
+   if(s.value)await q(sb.from('khung_area_role').upsert({ma_hs:id,area:a,role:s.value}));else await q(sb.from('khung_area_role').delete().eq('ma_hs',id).eq('area',a));
+   D.ar=D.ar.filter(r=>!(r.ma_hs===id&&r.area===a));if(s.value)D.ar.push({ma_hs:id,area:a,role:s.value});
+   await logIt(`Đổi quyền ${P(id).ho_ten} ở ${AR[a].name}: ${s.value?rname(a,s.value):'Không vào'}`);render()}catch(e){toast('Không lưu được: '+e.message)}});}
  const at=$('#at');
  if(at){const draw=()=>{const qq=norm($('#aq').value),f=$('#af').value,hh=$('#ah').value;
   at.tBodies[0].innerHTML=D.staff.filter(p=>p.dang_lam&&(!f||p.chi_nhanh===f)&&(!hh||(hh==='co')===!!p.user_id)&&(!qq||norm([p.ma_hs,p.ho_ten,p.bo_phan,p.vi_tri].join(' ')).includes(qq))).map(p=>{const ad=p.is_admin;return`<tr><td><b>${esc(p.ho_ten)}</b><br><span class="sm mute">${esc(p.ma_hs)} · ${esc(p.bo_phan)} · ${esc(p.chi_nhanh)}</span></td>
