@@ -262,8 +262,8 @@ function route(){const h=location.hash.slice(1);
  if(view==='o'&&!can('o_tq'))view=TABS.map(t=>t[0]).find(can)||'flow';
  $('tabs').innerHTML=TABS.filter(t=>can(t[0])).map(t=>`<button data-a="go" data-v="${t[0]}" aria-current="${view===t[0]}">${t[1]}</button>`).join('')+(view==='o'?`<button aria-current="true">${esc(cur.oc||cur.code)}</button>`:'');
  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+view);
- head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm()})[view]()}
-function rerender(){head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm()})[view]()}
+ head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa()})[view]()}
+function rerender(){head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa()})[view]()}
 function head(){const run=S.O.filter(o=>o.st==='run'&&stage(o)!=='xong');
  $('kpi').innerHTML=isMgr()?[[S.O.filter(o=>['yc','bg','ch'].includes(o.st)).length,'báo giá đang mở'],[run.length,'đơn đang làm'],[run.filter(late).length,'đơn trễ hạn'],[fmT(S.O.reduce((a,o)=>a+debt(o),0)),'khách còn nợ']].map(k=>`<div><b>${k[0]}</b>${k[1]}</div>`).join(''):'';
  const n=S.notif.filter(x=>x.to===S.me&&!x.read).length;$('bell').textContent='Thông báo'+(n?' · '+n:'');$('bell').style.background=n?'#ffd84a':'#fff';$('bell').style.borderColor=n?'#ffd84a':'#fff';
@@ -319,13 +319,13 @@ function sTq(o){const s=stage(o),c=calcO(o),cu=CU(o.cust),ed=['yc','bg'].include
 const lastH=(dwg,c)=>S.hist.filter(h=>h.dwg===dwg).sort((a,b)=>a.d<b.d?1:-1);
 function newSame(o){return isCom()&&!CU(o.cust).int||isCom()?`<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="sm" data-a="onew" data-o="${o.id}" title="Chép thông tin khách sang đơn mới, chưa có mã bản vẽ">+ Đơn mới cùng khách ${esc(o.cust)}</button></div>`:''}
 function sBg(o){const ed=['yc','bg'].includes(o.st)&&isCom(),edT=['yc','bg','qt'].includes(o.st)&&isMgr(),gia=can('o_gia'),dis=ed?'':'disabled',disT=edT?'':'disabled',edO=edT||(['yc','bg'].includes(o.st)&&isCom()),disO=edO?'':'disabled',c=calcO(o);
- const pc=(p,i)=>{const r=calcP(o,p),hs=lastH(p.dwg),I=(f,l,w,t)=>`<div style="${w?'flex:0 0 '+w:''}"><label>${l}</label><input data-c="pf" data-o="${o.id}" data-p="${p.id}" data-f="${f}" value="${esc(p[f]??'')}" ${t?'inputmode="decimal"':''} ${f==='qty'?dis:f==='name'?(ed||edT?'':'disabled'):disT}></div>`;
+ const pc=(p,i)=>{const r=calcP(o,p),hs=lastH(p.dwgKh||p.dwg),I=(f,l,w,t)=>`<div style="${w?'flex:0 0 '+w:''}"><label>${l}</label><input data-c="pf" data-o="${o.id}" data-p="${p.id}" data-f="${f}" value="${esc(p[f]??'')}" ${t?'inputmode="decimal"':''} ${f==='qty'?dis:f==='name'?(ed||edT?'':'disabled'):disT}></div>`;
   return `<div class="panel" style="background:var(--bg)"><div class="row sp"><h3 style="font-size:17px">${i+1}. ${pName(o,p)}</h3>${ed?`<button class="x" data-a="pdel" data-o="${o.id}" data-p="${p.id}">Xóa chi tiết</button>`:''}</div>
   ${hs.length?`<p class="hint" style="background:var(--zone);padding:6px 10px;margin:6px 0">Mã này đã có ${hs.length} lần giá: ${hs.slice(0,3).map(h=>`<b>${fm(h.price)}</b> (${dvn(h.d)}, ${esc(h.src)})`).join(' · ')}${gia&&r.unit&&hs[0]&&r.unit>hs[0].price?' · <span class="bad">giá lần này cao hơn lần trước</span>':''}</p>`:''}
   ${typeof tpStock==='function'&&p.dwg&&tpStock(p.dwg)?(()=>{const tk=tpStock(p.dwg),n=+p.qty||0;return `<p style="background:#e8f5e9;padding:6px 10px;margin:6px 0;border-left:4px solid var(--good,#2e7d32)"><b>Kho thành phẩm còn ${tk} chiếc ${esc(p.dwg)}.</b> ${tk>=n?`Đủ cho ${n} chiếc của đơn này, <b>không cần làm</b>: khi khách chốt chọn lấy từ tồn.`:`Lấy ${tk} chiếc từ tồn, <b>cần làm bổ sung ${n-tk} chiếc</b>.`} <small>Giá vốn tồn ${fm(S.kv.tp.lots.filter(l=>l.dwg===p.dwg&&l.sl>0)[0].gia)} đ/chiếc.</small></p>`})():''}
   ${typeof phoiHtml==='function'&&['yc','bg','ch'].includes(o.st)?phoiHtml(o,p):''}${typeof partDocsHtml==='function'?partDocsHtml(o,p,true):''}
   ${typeof dwgHint==='function'?dwgHint(o,p):''}
-  <div class="row" style="align-items:flex-end">${I('dwg','Mã bản vẽ','150px')}${I('rev','Rev','70px')}${I('name','Tên chi tiết')}${I('qty','Số lượng','90px',1)}
+  <div class="row" style="align-items:flex-end">${I('dwg',p.maAuto?'Mã hàng (tự sinh)':o.oc?'Mã hàng':'Mã bản vẽ khách (không bắt buộc)','150px')}${I('rev','Rev','70px')}${I('name','Tên chi tiết')}${I('qty','Số lượng','90px',1)}
    <div style="flex:0 0 150px"><label>Vật liệu</label><select data-c="pf" data-o="${o.id}" data-p="${p.id}" data-f="mat" ${disT}>${S.cfg.mat.map(m=>`<option ${m.k===p.mat?'selected':''}>${esc(m.k)}</option>`).join('')}</select></div>${I('hrc','Độ cứng','110px')}</div>
   <div class="row" style="align-items:flex-end;margin-top:6px"><div style="flex:0 0 130px"><label>Hình phôi</label><select data-c="pf" data-o="${o.id}" data-p="${p.id}" data-f="shape" ${disT}><option value="tam">Tấm, khối</option><option value="tron" ${p.shape==='tron'?'selected':''}>Trục tròn</option></select></div>
    ${p.shape==='tron'?I('a','Đường kính (mm)','110px',1)+I('b','Dài (mm)','100px',1):I('a','Dài (mm)','100px',1)+I('b','Rộng (mm)','100px',1)+I('c','Dày (mm)','100px',1)}${I('add','Lượng dư (mm)','110px',1)}
@@ -2235,7 +2235,7 @@ Act.disave=()=>{if(meRk()!=='admin'){toast('Chỉ Admin nhập đơn cũ');retur
    pNB:0,pKH:0,imp:{f:DI.file,d:today,by:S.me},need:[x0.kh?'Khách cuối: '+x0.kh:'',...xs.map(x=>x.gc)].filter(Boolean).join(' · ')||'Đơn cũ nhập từ Excel',hd:cu.noHD?'Không xuất hóa đơn':'Có VAT',ttoan:cu.int?'Nội bộ, không thanh toán':'Công nợ theo hạn của khách',
    parts:[],docs:[],jobs:[],qc:[],ships:[],pays:[],qWho:[],note:''};
   const SH={};let dues=[];
-  xs.forEach(x=>{const short=/^\d{1,3}$/.test(x.bv);const p={id:uid('p'),dwg:(short||!x.bv?x.mh:x.bv)||'',name:x.ten,mat:x.vl,dvt:x.dvt,qty:x.sl,price:x.dg,shape:'tam',a:0,b:0,c:0,add:0,ops:[],src:'nha',impK:x.key,tkL:diTkL(x.tk),tkTxt:x.tk||''};
+  xs.forEach(x=>{const short=/^\d{1,3}$/.test(x.bv);const p={id:uid('p'),dwg:(x.mh&&/^[A-Z]+\d{4}-/.test(x.mh)?x.mh:(short||!x.bv?x.mh:x.bv))||'',dwgKh:short?'':x.bv,name:x.ten,mat:x.vl,dvt:x.dvt,qty:x.sl,price:x.dg,shape:'tam',a:0,b:0,c:0,add:0,ops:[],src:'nha',impK:x.key,tkL:diTkL(x.tk),tkTxt:x.tk||''};
    if(x.hd&&/đã xuất|da xuat/i.test(x.hd))p.inv={d:x.hdD||x.thuc||nh,no:'',vat:cu.vat??10,bx:'',by:'Nhập đơn cũ'};
    o.parts.push(p);nP++;
    const sh=x.sh.ships.length?x.sh.ships:x.thuc?[{d:x.thuc,q:x.sl}]:[];sh.forEach(z=>{(SH[z.d]=SH[z.d]||[]).push({pid:p.id,q:Math.min(z.q,x.sl)})});
@@ -3090,6 +3090,97 @@ Chg.hiq=(d,v)=>{const q=hNorm(v),o=cur;if(q.length<3){$('hiR').innerHTML='';retu
 const _rBc22=rBc;rBc=function(){_rBc22.apply(this,arguments);const el=$('v-bc');if(!el||bcSub!=='tq'||!['admin','gd'].includes(meRk())||$('hiBc'))return;
  const T={},ys=new Set();S.hist.filter(h=>h.old&&h.d).forEach(h=>{const y=h.d.slice(0,4);ys.add(y);(T[h.c]=T[h.c]||{})[y]=(T[h.c][y]||0)+(+h.tien||h.price*h.qty)});if(!ys.size)return;const Y=[...ys].sort();
  el.insertAdjacentHTML('beforeend',`<div class="panel" id="hiBc"><h2>Doanh thu các năm trước (theo file tổng hợp cũ)</h2><p class="hint" style="margin-top:0">Chỉ để so sánh, tách riêng khỏi số liệu bán hàng trên web.</p><div class="scroll"><table class="lines"><thead><tr><th>Khách</th>${Y.map(y=>`<th class="n">${y}</th>`).join('')}</tr></thead><tbody>${Object.entries(T).map(([c,m])=>`<tr><td>${esc(c)}</td>${Y.map(y=>`<td class="n">${m[y]?fm(m[y]):''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`)};
+/* ===== 2026-12-21 Mã hàng (mã bản vẽ sản xuất) tự sinh theo quy ước TTPC =====
+   Cấu trúc: MãKH viết tắt + YY + MM nhận đơn - 3 ký tự cuối PO (chưa PO: CP) + chữ đầu tên người order + T/J (chỉ khách có chi nhánh nước ngoài) - số 4 chữ số
+   Số chạy theo từng khách, quay về 0001 mỗi năm. Chi tiết nhỏ kèm theo: đuôi -001, -002…
+   Sinh lúc báo giá thành đơn hàng (hàm start). Mã bản vẽ của khách ở báo giá chuyển sang p.dwgKh (không bắt buộc, chỉ Sale/quản lý thấy).
+   Khách đặt lại hàng cũ vẫn sinh mã mới (owner 21/12). Đơn chưa PO sau có PO: giữ nguyên mã. */
+const MA_RE=/^([A-Z]+)(\d{2})(\d{2})-([A-Z0-9]*)-(\d{1,5})(?:-(\d{3}))?$/;
+const maKd=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D');
+const MK0={CRE:'CN',TDH:'TTA',LG:'LG'};
+const maMk=cu=>cu?(cu.mk||MK0[cu.k]||(cu.int?'TTA':'')):'';
+function maOrdL(n){let s=maKd(n).trim().replace(/^(mr|mrs|ms|miss)\.?\s*/i,'').replace(/^(anh|chi|em|a\.|c\.)\s*/i,'').trim();const m=s.match(/[A-Za-z]/);return m?m[0].toUpperCase():''}
+function maPo3(o){const p=String(o.po||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return o.noPO||!p?'CP':p.slice(-3)}
+const maL=o=>(o.mOrd||maOrdL(o.kOrder||o.ct)||'').toUpperCase().slice(0,1);
+function maPrefix(o,d){const cu=CU(o.cust),dd=d||today;return maMk(cu)+dd.slice(2,4)+dd.slice(5,7)+'-'+maPo3(o)+maL(o)+(cu&&cu.nn?(o.tj||''):'')}
+/* số lớn nhất đã dùng của khách trong năm (gồm cả mã nhập từ Excel cũ) */
+function maMax(mk,yy){let m=0;S.O.forEach(o=>o.parts.forEach(p=>{const r=MA_RE.exec(p.dwg||'');if(r&&r[1]===mk&&r[2]===yy)m=Math.max(m,+r[5])}));return m}
+const maIsAuto=p=>!!p.maAuto;
+function maAssign(o){const cu=CU(o.cust),mk=maMk(cu);if(!mk)return 0;let n=0;
+ o.parts.forEach(p=>{if(p.maAuto)return;const pre=maPrefix(o),yy=pre.slice(mk.length,mk.length+2),k=maMax(mk,yy)+1;
+  if(p.dwgKh==null)p.dwgKh=p.dwg||'';p.dwg=pre+'-'+String(k).padStart(4,'0');p.rev='';p.maAuto={d:today,by:S.me,mk,yy,tmp:1};n++});
+ return n}
+const _start23=start;start=function(o,why){_start23(o,why);if(maAssign(o))notify(appr(),'Đơn '+o.oc+': đã sinh '+o.parts.length+' mã hàng, thiết kế xem ở tab Mã hàng','ma')};
+const _convMiss23=convMiss;convMiss=function(o){const m=_convMiss23(o),cu=CU(o.cust);if(cu&&!maMk(cu))m.push('Mã KH viết tắt (dùng trong mã hàng)');if(cu&&!cu.int&&!maL(o))m.push('Chữ người order trên mã hàng');return m};
+/* form chuyển đơn: phần mã hàng */
+function maConvBox(o){const cu=CU(o.cust);if(!cu)return '';const ed=isCom(),pre=maPrefix(o),mk=maMk(cu);
+ let k=mk?maMax(mk,today.slice(2,4)):0;
+ return `<div class="panel" style="background:var(--zone);margin-top:8px"><b>Mã hàng sẽ tự sinh khi lưu đơn</b>
+ <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:6px">
+ <div><label>Mã KH viết tắt ${mk?'':'<b class="bad">thiếu</b>'}</label><input data-c="mkf" data-o="${o.id}" data-f="mk" value="${esc(cu.mk||mk)}" style="width:80px;${mk?'':'border:2px solid #c62828'}" ${ed&&canKh()?'':'disabled'} placeholder="vd CN"></div>
+ ${cu.int?'':`<div><label>Chữ người order</label><input data-c="mkf" data-o="${o.id}" data-f="mOrd" value="${esc(maL(o))}" style="width:60px" maxlength="1" ${ed?'':'disabled'}></div>`}
+ ${cu.nn?`<div><label>Trong nước / nước ngoài</label><select data-c="mkf" data-o="${o.id}" data-f="tj" ${ed?'':'disabled'}><option value="" ${!o.tj?'selected':''}>Không ghi</option><option value="T" ${o.tj==='T'?'selected':''}>T · Trong nước</option><option value="J" ${o.tj==='J'?'selected':''}>J · Nước ngoài</option></select></div>`:''}
+ </div><p style="margin:6px 0 0">${mk?o.parts.map((p,i)=>`<span class="code">${esc(pre+'-'+String(k+i+1).padStart(4,'0'))}</span> ${esc(p.name||p.dwg||'')}`).join('<br>'):'<span class="bad">Điền mã KH viết tắt để web sinh mã.</span>'}</p>
+ <small class="mute">${o.noPO||!o.po?'Chưa có PO nên mã ghi CP. Sau này có PO vẫn giữ nguyên mã.':'Lấy 3 ký tự cuối của số PO.'} Số chạy theo khách, mỗi năm bắt đầu lại từ 0001. Số cuối cùng có thể nhảy nếu người khác vừa lưu đơn cùng khách.</small></div>`}
+const _convForm23=convForm;convForm=function(o){const h=_convForm23(o);if(!['ch','bg','yc'].includes(o.st)||o.oc)return h;return h.replace(/(<div class="grid">[\s\S]*?<\/div>)/,'$1'+maConvBox(o))};
+Chg.mkf=(d,v)=>{const o=OB(d.o),cu=CU(o.cust);v=String(v||'');
+ if(d.f==='mk'){if(!canKh())return;const nk=maKd(v).toUpperCase().replace(/[^A-Z]/g,'').slice(0,6);if(nk&&S.cust.some(c=>c!==cu&&c.mk===nk)){toast('Mã viết tắt '+nk+' đã dùng cho khách khác');rerender();return}cu.mk=nk}
+ else if(d.f==='mOrd')o.mOrd=maKd(v).toUpperCase().replace(/[^A-Z]/g,'').slice(0,1);else o.tj=v;save();rerender()};
+/* danh mục khách: ô mã viết tắt + có chi nhánh nước ngoài */
+const _khCard23=khCard;khCard=function(c){const i=S.cust.indexOf(c),dis=canKh()?'':'disabled';
+ return _khCard23(c).replace('<div class="row" style="gap:16px;margin-top:8px">',`<div class="row" style="gap:16px;margin-top:8px;align-items:flex-end"><div><label>Mã KH viết tắt (trong mã hàng)</label><input data-c="khf" data-i="${i}" data-f="mk" value="${esc(c.mk||maMk(c))}" style="width:90px" placeholder="vd CN" ${dis}></div><label style="font-weight:400"><input type="checkbox" data-c="khf" data-i="${i}" data-f="nn" ${c.nn?'checked':''} ${dis}> Có mua cả trong nước và chi nhánh nước ngoài (mã hàng ghi T/J)</label></div><div class="row" style="gap:16px;margin-top:8px">`)};
+const _khf23=Chg.khf;Chg.khf=(d,v)=>{const c=S.cust[+d.i];if(!c||!canKh())return;
+ if(d.f==='mk'){const nk=maKd(v).toUpperCase().replace(/[^A-Z]/g,'').slice(0,6);if(nk&&S.cust.some(x=>x!==c&&x.mk===nk)){toast('Mã viết tắt '+nk+' đã dùng cho khách khác');rerender();return}c.mk=nk;save();rerender();return}
+ if(d.f==='nn'){c.nn=document.querySelector(`[data-c=khf][data-i="${d.i}"][data-f="nn"]`).checked?1:0;save();rerender();return}
+ _khf23(d,v)};
+/* mã viết tắt có sẵn cho khách cũ (Admin kiểm lại trong danh mục khách) */
+if(!S.maV1){S.maV1=1;
+ ['admin','gd','gdsx','qlsx','sale','cam','tlgd'].forEach(r=>{S.perm[r]=S.perm[r]||[];if(!S.perm[r].includes('ma'))S.perm[r].push('ma')})}
+/* ô mã trên chi tiết: trước khi thành đơn là mã bản vẽ khách (không bắt buộc); thành đơn rồi là mã hàng tự sinh, không sửa */
+const _pf23=Chg.pf;Chg.pf=(d,v)=>{const o=OB(d.o),p=o&&PB(o,d.p);if(p&&d.f==='dwg'&&p.maAuto){toast('Mã hàng tự sinh theo quy ước, không sửa tay');rerender();return}_pf23(d,v)};
+const maSeeKh=()=>isCom()||isMgr()||can('o_gia');
+const _dwgHint23=dwgHint;dwgHint=function(o,p){if(!p.maAuto&&!o.oc)return `<p class="hint" style="margin:4px 0">Ô mã ở đây là <b>mã bản vẽ của khách</b>, không bắt buộc. Mã hàng đưa xuống sản xuất web tự sinh khi khách chốt đơn.</p>`+_dwgHint23(o,p);
+ if(!p.maAuto)return _dwgHint23(o,p);const ed=can('ma'),subs=p.subs||[];
+ return `<div style="margin:6px 0;padding:8px 10px;background:#eef6ee;border-left:4px solid #2e7d32"><b>Mã hàng:</b> <span class="code">${esc(p.dwg)}</span> <small class="mute">tự sinh ${dvn(p.maAuto.d)}</small>${maSeeKh()&&p.dwgKh?` · <small>Mã bản vẽ khách: <b>${esc(p.dwgKh)}</b> (không đưa xuống xưởng)</small>`:''}
+ ${subs.length?`<div style="margin-top:4px">${subs.map(s=>`<span class="code">${esc(s.ma)}</span> ${esc(s.n)} × ${s.q}`).join('<br>')}</div>`:''}
+ ${ed?`<div class="row" style="gap:6px;margin-top:6px;align-items:flex-end"><input id="msN_${p.id}" placeholder="Tên chi tiết con kèm theo" style="min-width:200px"><input id="msQ_${p.id}" inputmode="numeric" placeholder="SL" style="width:60px"><button class="sm" data-a="masub" data-o="${o.id}" data-p="${p.id}">Thêm chi tiết con (${esc(p.dwg)}-${String(subs.length+1).padStart(3,'0')})</button></div>`:''}</div>`};
+Act.masub=d=>{const o=OB(d.o),p=PB(o,d.p),n=($('msN_'+p.id).value||'').trim(),q=num($('msQ_'+p.id).value)||1;if(!n){toast('Gõ tên chi tiết con');return}
+ p.subs=p.subs||[];const ma=p.dwg+'-'+String(p.subs.length+1).padStart(3,'0');p.subs.push({ma,n,q,by:S.me,d:today});ok('Đã thêm '+ma)};
+
+/* ---- tab Mã hàng: danh sách cho đội thiết kế (không tên khách, không giá, không mã bản vẽ khách) ---- */
+let MF={q:'',y:today.slice(0,4),m:'',k:'',st:''};
+function mhRows(){const R=[];S.O.filter(o=>o.oc&&!['truot','huy'].includes(o.st)).forEach(o=>{const mk=maMk(CU(o.cust));o.parts.forEach(p=>{if(!p.dwg)return;const r=MA_RE.exec(p.dwg);
+ const nh=p.maAuto?p.maAuto.d:(o.poD||o.created||'');const bv=(o.docs||[]).filter(x=>x.ma&&x.pid===p.id);
+ R.push({o,p,mk:r?r[1]:mk,nh,ma:p.dwg,n:p.name,dvt:p.dvt||'',mat:p.mat||'',q:p.qty,due:o.due||'',gc:p.maNote||'',bv,ok:p.bvOk});
+ (p.subs||[]).forEach(s=>R.push({o,p,sub:s,mk:r?r[1]:mk,nh,ma:s.ma,n:s.n,dvt:'',mat:'',q:s.q,due:o.due||'',gc:'',bv:[],ok:p.bvOk}))})});
+ return R.sort((a,b)=>a.nh<b.nh?1:a.nh>b.nh?-1:a.ma<b.ma?1:-1)}
+function mhFilt(){const q=maKd(MF.q).toLowerCase();return mhRows().filter(x=>(!MF.y||x.nh.startsWith(MF.y))&&(!MF.m||x.nh.slice(5,7)===MF.m)&&(!MF.k||x.mk===MF.k)&&(!MF.st||(MF.st==='chua'?!x.ok:!!x.ok))&&(!q||maKd(x.ma+' '+x.n+' '+x.mat).toLowerCase().includes(q)))}
+function rMa(){const el=$('v-ma');if(!el)return;if(!can('ma')){el.innerHTML='<div class="panel">Bạn chưa được xem danh sách mã hàng.</div>';return}
+ const all=mhRows(),L=mhFilt(),ks=[...new Set(all.map(x=>x.mk))].sort(),ys=[...new Set(all.map(x=>x.nh.slice(0,4)).filter(Boolean))].sort().reverse(),nChua=L.filter(x=>!x.sub&&!x.ok).length;
+ el.innerHTML=`<div class="panel"><div class="row sp"><h2 style="margin:0">Danh sách mã hàng</h2><button class="sm" data-a="maxls">Tải Excel</button></div>
+ <p class="hint">Mã hàng web tự sinh khi đơn được lưu. Danh sách này để đội thiết kế lên bản vẽ theo mã, chỉ có mã KH viết tắt, không có tên khách, giá và mã bản vẽ của khách. Thiết kế tải bản vẽ lên từng mã rồi bấm "Có bản vẽ, chuyển sản xuất".</p>
+ <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><input data-c="maq" placeholder="Tìm mã, tên hàng, vật liệu" value="${esc(MF.q)}" style="min-width:220px">
+ <select data-c="mafy"><option value="">Mọi năm</option>${ys.map(y=>`<option ${MF.y===y?'selected':''}>${y}</option>`).join('')}</select>
+ <select data-c="mafm"><option value="">Mọi tháng</option>${Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')).map(m=>`<option value="${m}" ${MF.m===m?'selected':''}>Tháng ${+m}</option>`).join('')}</select>
+ <select data-c="mafk"><option value="">Mọi khách</option>${ks.map(k=>`<option ${MF.k===k?'selected':''}>${esc(k)}</option>`).join('')}</select>
+ <select data-c="mafs"><option value="">Mọi trạng thái</option><option value="chua" ${MF.st==='chua'?'selected':''}>Chưa có bản vẽ</option><option value="co" ${MF.st==='co'?'selected':''}>Đã chuyển sản xuất</option></select></div>
+ <p><b>${L.length}</b> dòng${nChua?` · <b class="warn">${nChua} mã chưa có bản vẽ</b>`:''}</p>
+ <div class="scroll" style="max-height:70vh"><table class="lines stack"><thead><tr><th>TT</th><th>Ngày nhận</th><th>Mã KH</th><th>Mã sản phẩm</th><th>Tên hàng</th><th>ĐVT</th><th>Vật liệu</th><th class="n">SL</th><th>Ngày giao</th><th>Ghi chú</th><th>Bản vẽ</th></tr></thead><tbody>
+ ${L.slice(0,800).map((x,i)=>`<tr${x.sub?' style="background:var(--bg)"':''}><td>${i+1}</td><td>${x.nh?dvn(x.nh):''}</td><td>${esc(x.mk)}</td><td class="code">${esc(x.ma)}</td><td>${x.sub?'↳ ':''}${esc(x.n)}</td><td>${esc(x.dvt)}</td><td>${esc(x.mat)}</td><td class="n">${x.q||''}</td><td>${x.due?dvn(x.due):''}</td><td>${x.sub?'':`<input data-c="manote" data-o="${x.o.id}" data-p="${x.p.id}" value="${esc(x.gc)}" style="min-width:120px">`}</td>
+ <td>${x.sub?'':`${x.bv.map(b=>`<button class="sm" data-a="dopen" data-d="${b.id}" style="margin:2px">${esc(b.name)}</button>`).join('')}
+ ${x.ok?tag('Đã chuyển SX '+dvn(x.ok.d),'good'):`<input type="file" id="maF_${x.p.id}" multiple accept=".pdf,image/*,.dwg,.dxf,.step,.stp,.igs,.iges,.x_t,.sldprt,.sldasm,.zip" style="max-width:170px"><button class="sm" data-a="maup" data-o="${x.o.id}" data-p="${x.p.id}">Tải lên</button>${x.bv.length?` <button class="sm pri" data-a="maok" data-o="${x.o.id}" data-p="${x.p.id}">Có bản vẽ, chuyển sản xuất</button>`:''}`}`}</td></tr>`).join('')||'<tr><td colspan="11" class="mute">Chưa có mã hàng nào.</td></tr>'}</tbody></table></div>
+ ${L.length>800?'<p class="hint">Đang hiện 800 dòng đầu, lọc thêm để xem các dòng khác.</p>':''}</div>`}
+Chg.maq=(d,v)=>{MF.q=v;rMa();const e=document.querySelector('[data-c=maq]');if(e){e.focus();e.setSelectionRange(v.length,v.length)}};
+Chg.mafy=(d,v)=>{MF.y=v;rMa()};Chg.mafm=(d,v)=>{MF.m=v;rMa()};Chg.mafk=(d,v)=>{MF.k=v;rMa()};Chg.mafs=(d,v)=>{MF.st=v;rMa()};
+Chg.manote=(d,v)=>{const o=OB(d.o),p=PB(o,d.p);if(!can('ma'))return;p.maNote=String(v||'').trim();save()};
+Act.maup=async d=>{const o=OB(d.o),p=PB(o,d.p),fs=[...($('maF_'+p.id).files||[])];if(!fs.length){toast('Chọn file bản vẽ trước');return}let n=0;
+ for(const f of fs){const id=uid('d');try{await fPut(id,f)}catch(e){toast('Không lưu được '+f.name);continue}o.docs.push({id,name:f.name,by:S.me,d:today,pid:p.id,dwg:p.dwg,rev:'',kind:isImg(f.name)?'anh':'bv',ma:1});n++}
+ save();if(n)toast('Đã tải '+n+' file cho mã '+p.dwg);rMa()};
+Act.maok=d=>{const o=OB(d.o),p=PB(o,d.p);p.bvOk={by:S.me,d:today};notify(appr(),S.me+' đã có bản vẽ mã '+p.dwg+', chuyển sản xuất ('+(o.oc||o.code)+')','o-'+o.id);save();toast('Đã chuyển sản xuất mã '+p.dwg);rMa()};
+Act.maxls=()=>{const L=mhFilt();khDownload(new Blob([xlsxMake([['TT','NGÀY NHẬN','MÃ KH','MÃ SẢN PHẨM','TÊN HÀNG','ĐVT','VẬT LIỆU','SỐ LƯỢNG','NGÀY GIAO HÀNG','GHI CHÚ'],...L.map((x,i)=>[i+1,x.nh?dvn(x.nh):'',x.mk,x.ma,x.n,x.dvt,x.mat,x.q||'',x.due?dvn(x.due):'',x.gc])])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'ma-hang-'+today+'.xlsx')};
+AREAS.splice(AREAS.findIndex(a=>a[0]==='ct'),0,['ma','Mã hàng (danh sách cho thiết kế)']);
+TABS.splice(TABS.findIndex(t=>t[0]==='board')+1,0,['ma','Mã hàng']);
+if(!$('v-ma')){const s=$('v-ct');if(s)s.insertAdjacentHTML('beforebegin','<section id="v-ma" hidden></section>')}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
@@ -3134,6 +3225,10 @@ async function flush(){if(busy){again=true;return}busy=true;
  try{
   /* đơn */
   const ids=new Set(S.O.map(o=>o.id));
+  /* mã hàng vừa sinh trên máy: xin số chính thức ở máy chủ để 2 người lưu cùng lúc không trùng */
+  for(const o of S.O)for(const p of o.parts){const m=p.maAuto;if(!m||!m.tmp)continue;const r=/^(.*-)(\d+)$/.exec(p.dwg);if(!r){delete m.tmp;continue}
+   const{data:n,error}=await sb.rpc('cs1_ma_cap',{p_k:m.mk+m.yy,p_n:+r[2]});if(error){toast('Chưa xin được số mã hàng: '+error.message);continue}
+   if(+n!==+r[2]){const old=p.dwg;p.dwg=r[1]+String(n).padStart(4,'0');(o.docs||[]).forEach(x=>{if(x.dwg===old)x.dwg=p.dwg});toast('Mã '+old+' vừa có người dùng, đổi thành '+p.dwg)}delete m.tmp}
   for(const o of S.O){const j=J(o);if(snap.O.get(o.id)===j)continue;
    if(!snap.ver.has(o.id)){const{data,error}=await sb.from('cs1_don').insert({id:o.id,data:o}).select('id,data,version');
     if(error){toast('Chưa lưu được '+(o.oc||o.code)+': '+error.message);continue}takeO(data[0]);continue}
