@@ -3211,6 +3211,16 @@ function ofHint(o){if(!can('o_gia'))return '';const v=[`% nội bộ ${o.pNB??S.
  return `<p class="hint" style="margin:6px 0 0">Cả đơn: ${v}. <button class="sm" data-a="ofgo" data-o="${o.id}">Sửa ở khung đầu báo giá ↑</button> (nhập một lần cho cả đơn, web tự chia vào giá từng mã).</p>`}
 Act.ofgo=d=>{const e=document.querySelector(`[data-c=of][data-o="${d.o}"][data-f=pKH]`);if(e){e.scrollIntoView({block:'center'});e.focus()}};
 
+/* ---- 22/12: lúc lưu đơn, mã do TTPC thiết kế (phân loại TK bộ jig / TK + follow) chưa cần bản vẽ: thiết kế tải sau ở tab Mã hàng.
+   Mã khách gửi bản vẽ thì vẫn cần file. Dòng "Còn thiếu: Bản vẽ…" có nút đưa thẳng tới ô tải lên của mã đó. ---- */
+const mhTtpcTk=p=>['jig','jigfl'].includes(p.tkL);
+const _convMiss23b=convMiss;convMiss=function(o){const m=_convMiss23b(o);const skip=new Set(o.parts.filter(mhTtpcTk).map(p=>'Bản vẽ của '+(p.dwg?'mã '+p.dwg:(p.name||'dòng hàng'))));return m.filter(x=>!skip.has(x))};
+const _convForm23b=convForm;convForm=function(o){const h=_convForm23b(o);if(o.oc)return h;
+ const need=o.parts.filter(p=>!mhTtpcTk(p)&&!o.docs.some(d=>d.pid===p.id&&d.kind!=='anh'));if(!need.length)return h;
+ const btn=`<p style="margin:4px 0">${need.map(p=>`<button class="sm" data-a="gobv" data-o="${o.id}" data-p="${p.id}">Tải bản vẽ khách cho: ${esc(p.name||p.dwg||'dòng hàng')}</button>`).join(' ')}<br><small class="mute">Mã TTPC tự thiết kế (chọn phân loại "TK bộ jig") thì chưa cần bản vẽ lúc này, đội thiết kế tải lên sau ở tab Mã hàng.</small></p>`;
+ return h.replace(/(<p class="bad">Còn thiếu:[\s\S]*?<\/p>)/,'$1'+btn)};
+Act.gobv=d=>{sub='bg';rerender();setTimeout(()=>{const e=$('dF_'+d.p);if(e){e.scrollIntoView({block:'center'});e.focus()}else toast('Mở mục Chi tiết & báo giá, kéo tới mã đó để tải bản vẽ')},60)};
+
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
 const R=window.__R,ME=R.ME,sb=KHUNG.sb,J=x=>JSON.stringify(x);
