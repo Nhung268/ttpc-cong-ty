@@ -542,12 +542,16 @@ async function xlsxBlob(sheets){ // sheets: [{name, head:[], rows:[[]]}]
  return zipStore(f);
 }
 const bkScal=v=>v==null?'':Array.isArray(v)?(v.every(x=>x==null||typeof x!=='object')?v.join(', '):JSON.stringify(v)):typeof v==='object'?JSON.stringify(v):v;
+const isObjMap=v=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length>0&&Object.values(v).every(x=>x&&typeof x==='object');
 const isObjArr=v=>Array.isArray(v)&&v.length&&v.every(x=>x&&typeof x==='object'&&!Array.isArray(x));
 function bkFlatten(table,rows){ // -> [{name, head, rows}] : bảng chính + bảng con cho danh sách lồng bên trong (ví dụ các dòng hàng của một đơn)
  const main=[],kids={},key=(r,i)=>r.id??r.ma??r.ma_hs??r.k??(i+1);
  const flat1=o=>{const x={};for(const[k,v]of Object.entries(o)){if(v&&typeof v==='object'&&!Array.isArray(v))for(const[k2,v2]of Object.entries(v))x[k+'.'+k2]=bkScal(v2);else x[k]=bkScal(v)}return x};
  rows.forEach((r,i)=>{const o={};for(const[k,v]of Object.entries(r)){
-   if(v&&typeof v==='object'&&!Array.isArray(v)){for(const[k2,v2]of Object.entries(v)){if(isObjArr(v2))(kids[k+'.'+k2]=kids[k+'.'+k2]||[]).push(...v2.map((it,j)=>({'thuộc dòng':key(r,i),'stt':j+1,...flat1(it)})));else o[k+'.'+k2]=bkScal(v2)}}
+   if(v&&typeof v==='object'&&!Array.isArray(v)){for(const[k2,v2]of Object.entries(v)){const kk=k+'.'+k2,push=l=>(kids[kk]=kids[kk]||[]).push(...l);
+     if(isObjArr(v2))push(v2.map((it,j)=>({'thuộc dòng':key(r,i),'stt':j+1,...flat1(it)})));
+     else if(isObjMap(v2))push(Object.entries(v2).flatMap(([mk,mv])=>Array.isArray(mv)?mv.map((it,j)=>({'thuộc dòng':key(r,i),'khóa':mk,'stt':j+1,...(it&&typeof it==='object'?flat1(it):{giá_trị:bkScal(it)})})):[{'thuộc dòng':key(r,i),'khóa':mk,...flat1(mv)}]));
+     else o[kk]=bkScal(v2)}}
    else if(isObjArr(v))(kids[k]=kids[k]||[]).push(...v.map((it,j)=>({'thuộc dòng':key(r,i),'stt':j+1,...flat1(it)})));
    else o[k]=bkScal(v)}main.push(o)});
  const sh=(name,list)=>{const head=[...new Set(list.flatMap(o=>Object.keys(o)))];return{name,head,rows:list.map(o=>head.map(h=>o[h]))}};
