@@ -216,7 +216,7 @@ const PB=(o,id)=>o.parts.find(p=>p.id===id);
 const meS=()=>S.staff.find(s=>s.n===S.me)||{};
 const meRk=()=>meS().rk;
 const isMgr=()=>['admin','gd','gdsx','qlsx'].includes(meRk());
-const isAppr=()=>['gd','gdsx'].includes(meRk());
+const isAppr=()=>['gd','gdsx','admin'].includes(meRk()); /* 21/12: GĐ, GĐ SX, Admin (gồm TGĐ) tự làm báo giá thì tự duyệt luôn */
 const isCom=()=>['admin','gd','gdsx','sale'].includes(meRk()); /* việc thương mại: báo giá, chuyển đơn, giao hàng (qlsx không làm) */
 const can=a=>a==='kho'?['kho_dao','kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_mua','kv_gia','kv_bc'].some(x=>(S.perm[meRk()]||[]).includes(x)):(S.perm[meRk()]||[]).includes(a);
 const appr=()=>S.staff.filter(s=>s.on!==false&&['gdsx','qlsx'].includes(s.rk)).map(s=>s.n);
