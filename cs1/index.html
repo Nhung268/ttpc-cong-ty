@@ -591,7 +591,7 @@ Act.paper=d=>paper(OB(d.o));
 Act.subm=d=>{const o=OB(d.o);o.sub=1;o.qBy=o.qBy||S.me;notify(appr(),S.me+' gửi duyệt báo giá '+o.code+' ('+fmT(calcO(o).val)+', lãi '+Math.round(calcO(o).pm)+'%)','o-'+o.id);ok('Đã gửi GĐ sản xuất duyệt')};
 Act.appr=d=>{const o=OB(d.o);o.ap={by:S.me,d:today};o.qBy=o.qBy||S.me;o.st='ch';o.sent=today;notify([o.qBy,...(o.qWho||[])],'Báo giá '+o.code+' đã duyệt, gửi khách','o-'+o.id);ok('Đã duyệt. Báo giá chuyển sang chờ khách chốt')};
 function start(o,why){o.st='run';if(typeof tpTake==='function')o.parts.forEach(p=>{if(+p.ton)tpTake(o,p)});o.oc=o.oc||('DH-'+o.cust+today.slice(2,4)+today.slice(5,7)+'-'+String(S.O.filter(x=>x.oc&&x.cust===o.cust).length+1).padStart(2,'0'));genJobs(o);
- o.parts.forEach(p=>S.hist.push({dwg:p.dwg,c:o.cust,d:today,price:calcP(o,p).unit,qty:p.qty,src:(o.po?'PO '+o.po:o.code)}));
+ o.parts.forEach(p=>S.hist.push({dwg:p.dwg,name:p.name,c:o.cust,d:today,price:calcP(o,p).unit,qty:p.qty,src:(o.po?'PO '+o.po:o.code)}));
  notify(appr(),'Đơn mới '+o.oc+' ('+why+'): '+o.jobs.length+' việc cần xếp máy','o-'+o.id);sub='lsx'}
 Act.po=d=>{const o=OB(d.o),n=$('poNo').value.trim();if(o.st==='ch'&&!o.plan){toast('Xác nhận phương án sản xuất từng mã trước');return}if(!n){toast('Gõ số PO');return}o.po=n;o.poD=$('poD').value;if($('poDue').value)o.due=$('poDue').value;if(o.st==='ch')start(o,'có PO '+n);ok('Đã lưu PO '+n)};
 Act.pre=d=>{const o=OB(d.o);if(!o.plan){toast('Xác nhận phương án sản xuất từng mã trước');return}o.pre={by:S.me,d:today};start(o,'làm trước khi có PO');ok('Đã cho làm trước. Đơn hiện cảnh báo "Chưa có PO" đến khi nhập PO')};
@@ -3181,6 +3181,29 @@ Act.maxls=()=>{const L=mhFilt();khDownload(new Blob([xlsxMake([['TT','NGÀY NH�
 AREAS.splice(AREAS.findIndex(a=>a[0]==='ct'),0,['ma','Mã hàng (danh sách cho thiết kế)']);
 TABS.splice(TABS.findIndex(t=>t[0]==='board')+1,0,['ma','Mã hàng']);
 if(!$('v-ma')){const s=$('v-ct');if(s)s.insertAdjacentHTML('beforebegin','<section id="v-ma" hidden></section>')}
+
+/* ---- số lần gia công: tính theo TÊN HÀNG của từng khách (owner 21/12), không theo mã (mỗi đơn một mã mới) ---- */
+const nmKey=s=>khNorm(String(s||'').replace(/\s+/g,' ')).trim();
+function mhPrev(o,p){const k=nmKey(p.name);if(!k)return [];const L=[];S.O.forEach(x=>{if(x===o||!x.oc||['truot','huy'].includes(x.st)||x.cust!==o.cust)return;x.parts.forEach(q=>{if(nmKey(q.name)===k)L.push({o:x,p:q,d:x.poD||x.created||''})})});return L.sort((a,b)=>a.d<b.d?1:-1)}
+const _dwgHint23b=dwgHint;dwgHint=function(o,p){const h=_dwgHint23b(o,p),L=mhPrev(o,p);if(!L.length)return h;const gia=can('o_gia'),tq=L.reduce((a,x)=>a+(+x.p.qty||0),0);
+ const cp=!p.ops.length&&L.find(x=>x.p.ops&&x.p.ops.length)&&(['yc','bg'].includes(o.st)||o.st==='qt')&&(isCom()||isMgr()||meRk()==='cam');
+ return h+`<div style="margin:6px 0;padding:6px 10px;background:#f3eefc;border-left:4px solid #6a1b9a"><b>Hàng này đã gia công ${L.length} lần</b> (cùng khách, cùng tên hàng), tổng ${tq} chiếc: ${L.slice(0,6).map(x=>`${dvn(x.d)} <span class="code">${esc(x.p.dwg||'')}</span> × ${x.p.qty}${gia&&+x.p.price?' · '+fm(x.p.price):''}`).join(' · ')}${L.length>6?' …':''}
+ ${cp?` <button class="sm" data-a="mhcopy" data-o="${o.id}" data-p="${p.id}">Chép vật liệu, công đoạn lần trước</button>`:''}</div>`};
+Act.mhcopy=d=>{const o=OB(d.o),p=PB(o,d.p),x=mhPrev(o,p).find(x=>x.p.ops&&x.p.ops.length);if(!x)return;const q=x.p;
+ Object.assign(p,{mat:p.mat||q.mat,hrc:q.hrc,shape:q.shape,a:q.a,b:q.b,c:q.c,add:q.add,ops:JSON.parse(JSON.stringify(q.ops))});ok('Đã chép từ lần làm ngày '+dvn(x.d))};
+rCt=function(){const M={},nmOf={};S.O.forEach(o=>o.parts.forEach(p=>{if(p.dwg)nmOf[o.cust+'|'+p.dwg]=p.name;if(p.dwgKh)nmOf[o.cust+'|'+p.dwgKh]=p.name}));
+ const G=(c,n)=>{const k=c+'|'+nmKey(n);return M[k]=M[k]||{c,name:String(n).replace(/\s+/g,' ').trim(),H:[],R:[]}};
+ S.hist.forEach(h=>{const n=h.name||nmOf[h.c+'|'+h.dwg];if(n)G(h.c,n).H.push(h)});
+ S.O.forEach(o=>{if(!o.oc||['truot','huy'].includes(o.st))return;o.parts.forEach(p=>{if(!p.name)return;const m=G(o.cust,p.name);m.mat=p.mat||m.mat;const run=o.st==='run',a=run?actP(o,p):{h:0};
+  m.R.push({o,p,q:+p.qty||0,h:a.h||0,ng:run?pJobs(o,p).reduce((x,j)=>x+(j.ng||0),0):0,done:run&&partDone(o,p),d:o.poD||o.created||''})})});
+ const qq=nmKey(ctQ),gia=can('o_gia');
+ const L=Object.values(M).filter(m=>!qq||nmKey(m.name+' '+m.c+' '+m.R.map(r=>r.p.dwg).join(' ')).includes(qq)).sort((a,b)=>b.R.length-a.R.length||(a.name<b.name?-1:1));
+ $('v-ct').innerHTML=`<div class="panel"><div class="row sp"><h2 style="margin:0">Lịch sử gia công theo tên hàng</h2><input id="ctq" data-c="ctq" placeholder="Tìm tên hàng, mã, khách" value="${esc(ctQ)}" style="max-width:280px"></div>
+ <p class="hint">Mỗi thẻ là một tên hàng của một khách. Số lần gia công đếm theo tên hàng, vì mỗi lần khách đặt lại web sinh mã hàng mới. Tên hàng gõ khác nhau một chút (thêm, bớt chữ) sẽ thành thẻ riêng.</p>
+ <p>${L.length} tên hàng${L.length>300?', đang hiện 300 tên có nhiều lần nhất, gõ ô tìm để xem tên khác':''}</p></div>
+ ${L.slice(0,300).map(m=>{const tq=m.R.reduce((a,r)=>a+r.q,0);return `<div class="panel" style="background:var(--bg)"><div class="row sp"><h3 style="font-size:17px">${esc(m.name)}${m.mat?` <small class="mute">${esc(m.mat)}</small>`:''}</h3><span>${tag(m.c)} <b>${m.R.length} lần</b> · ${tq} chiếc</span></div>
+ ${m.R.length?`<div class="scroll"><table class="lines"><thead><tr><th>Ngày</th><th>Mã hàng</th><th>Đơn</th><th class="n">SL</th>${gia?'<th class="n">Đơn giá</th>':''}<th class="n">Giờ thực</th><th class="n">Hỏng</th></tr></thead><tbody>${m.R.sort((a,b)=>a.d<b.d?1:-1).map(r=>`<tr><td>${r.d?dvn(r.d):''}</td><td class="code">${esc(r.p.dwg||'')}</td><td>${link(r.o)}</td><td class="n">${r.q}</td>${gia?`<td class="n">${+r.p.price?fm(r.p.price):''}</td>`:''}<td class="n">${r.h?Math.round(r.h*10)/10+(r.q&&r.done?' ('+Math.round(r.h/r.q*60)+' ph/c)':''):''}</td><td class="n">${r.ng||''}</td></tr>`).join('')}</tbody></table></div>`:''}
+ ${gia&&m.H.length?`<p class="hint" style="margin:6px 0 0">Giá đã báo / bán: ${m.H.slice().sort((a,b)=>(a.d||'')<(b.d||'')?1:-1).slice(0,8).map(h=>`${h.d?dvn(h.d):'không ngày'} ${fm(h.price)}`).join(' · ')}</p>`:''}</div>`}).join('')}`};
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
