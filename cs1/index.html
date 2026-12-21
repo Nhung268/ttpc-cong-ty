@@ -338,7 +338,7 @@ function sBg(o){const ed=['yc','bg'].includes(o.st)&&isCom(),edT=['yc','bg','qt'
    :`<td class="n"><input data-c="opf" data-o="${o.id}" data-p="${p.id}" data-i="${k}" data-f="s" value="${x.s||''}" inputmode="decimal" style="width:80px" ${disO}></td><td class="n"><input data-c="opf" data-o="${o.id}" data-p="${p.id}" data-i="${k}" data-f="m" value="${x.m||''}" inputmode="decimal" style="width:80px" ${x.k==='cam'?'disabled placeholder="–"':disO}></td>`}
    ${gia?`<td class="n">${fm(x.k==='tn'?(+x.p||0)*p.qty:((+x.s||0)+(x.k==='cam'?0:p.qty*(+x.m||0)/60))*rate(MG(x)))}</td>`:''}
    <td>${edO?`<button class="sm" data-a="opup" data-o="${o.id}" data-p="${p.id}" data-i="${k}" aria-label="Lên trên">↑</button><button class="x" data-a="opdel" data-o="${o.id}" data-p="${p.id}" data-i="${k}" aria-label="Xóa">✕</button>`:''}</td></tr>`).join('')}</tbody></table></div>
-  ${edO?`<button class="sm" data-a="opadd" data-o="${o.id}" data-p="${p.id}" style="margin-top:6px">+ Công đoạn</button>`:''}${fwBox(o,p,edO)}`}
+  ${edO?`<button class="sm" data-a="opadd" data-o="${o.id}" data-p="${p.id}" style="margin-top:6px">+ Công đoạn</button> <button class="sm" data-a="optn" data-o="${o.id}" data-p="${p.id}" style="margin-top:6px">+ Mạ, anot, nhiệt, sơn phủ (thuê ngoài)</button>`:''}${typeof ofHint==='function'?ofHint(o):''}${fwBox(o,p,edO)}`}
   ${gia?`<div class="stat" style="margin-top:10px"><div><small>Giá vốn / chiếc</small><b>${fm(p.qty?r.cost/p.qty:0)}</b></div><div><small>Giá gợi ý (lãi ${o.mg??S.cfg.mg}%${CU(o.cust).int?', trừ nội bộ':''})</small><b>${fm(r.sug)}</b></div>
    <div class="key"><small>Giá báo khách / chiếc</small><input data-c="pf" data-o="${o.id}" data-p="${p.id}" data-f="price" value="${p.price?fm(p.price):''}" placeholder="${fm(r.sug)}" inputmode="numeric" ${dis} style="font-weight:700"></div><div><small>Thành tiền · lãi</small><b class="${r.pm<S.cfg.minMg?'bad':'good'}">${fmT(r.amt)} · ${Math.floor(r.pm)}%</b></div></div>`:''}</div>`};
  let ap='';
@@ -3204,6 +3204,12 @@ rCt=function(){const M={},nmOf={};S.O.forEach(o=>o.parts.forEach(p=>{if(p.dwg)nm
  ${L.slice(0,300).map(m=>{const tq=m.R.reduce((a,r)=>a+r.q,0);return `<div class="panel" style="background:var(--bg)"><div class="row sp"><h3 style="font-size:17px">${esc(m.name)}${m.mat?` <small class="mute">${esc(m.mat)}</small>`:''}</h3><span>${tag(m.c)} <b>${m.R.length} lần</b> · ${tq} chiếc</span></div>
  ${m.R.length?`<div class="scroll"><table class="lines"><thead><tr><th>Ngày</th><th>Mã hàng</th><th>Đơn</th><th class="n">SL</th>${gia?'<th class="n">Đơn giá</th>':''}<th class="n">Giờ thực</th><th class="n">Hỏng</th></tr></thead><tbody>${m.R.sort((a,b)=>a.d<b.d?1:-1).map(r=>`<tr><td>${r.d?dvn(r.d):''}</td><td class="code">${esc(r.p.dwg||'')}</td><td>${link(r.o)}</td><td class="n">${r.q}</td>${gia?`<td class="n">${+r.p.price?fm(r.p.price):''}</td>`:''}<td class="n">${r.h?Math.round(r.h*10)/10+(r.q&&r.done?' ('+Math.round(r.h/r.q*60)+' ph/c)':''):''}</td><td class="n">${r.ng||''}</td></tr>`).join('')}</tbody></table></div>`:''}
  ${gia&&m.H.length?`<p class="hint" style="margin:6px 0 0">Giá đã báo / bán: ${m.H.slice().sort((a,b)=>(a.d||'')<(b.d||'')?1:-1).slice(0,8).map(h=>`${h.d?dvn(h.d):'không ngày'} ${fm(h.price)}`).join(' · ')}</p>`:''}</div>`}).join('')}`};
+
+/* ---- 21/12 chị hỏi: mạ/anot/phủ, % khách, gửi giá nhập ở đâu → nút thêm nhanh thuê ngoài + nhắc ô cả đơn ngay dưới mỗi chi tiết ---- */
+Act.optn=d=>{const p=PB(OB(d.o),d.p);p.ops.push({k:'tn',n:'',p:0,g:'',c:'',man:0});ok('Đã thêm dòng thuê ngoài: chọn mạ, anot, nhiệt… ở ô danh mục')};
+function ofHint(o){if(!can('o_gia'))return '';const v=[`% nội bộ ${o.pNB??S.cfg.pNB??4}%`,`% khách ${+o.pKH||0}%`,`gửi giá ${o.gGia?fm(o.gGia):0}`,`vận chuyển ${o.ship?fm(o.ship):0}`].join(' · ');
+ return `<p class="hint" style="margin:6px 0 0">Cả đơn: ${v}. <button class="sm" data-a="ofgo" data-o="${o.id}">Sửa ở khung đầu báo giá ↑</button> (nhập một lần cho cả đơn, web tự chia vào giá từng mã).</p>`}
+Act.ofgo=d=>{const e=document.querySelector(`[data-c=of][data-o="${d.o}"][data-f=pKH]`);if(e){e.scrollIntoView({block:'center'});e.focus()}};
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
