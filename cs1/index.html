@@ -3032,6 +3032,57 @@ Act.kdsadd=()=>{if(!can('kpi_cd'))return;const n=$('kdN').value.trim().replace(/
 Act.kdsoff=d=>{const K=KP(),p=K.ppl[+d.i];if(!p||!confirm(p.n+' nghỉ việc? Từ giờ không chấm KPI và không gửi phiếu cho người này.'))return;K.ppl.splice(+d.i,1);p.offD=today;K.off.push(p);save();rKpiN();toast('Đã chuyển '+p.n+' sang Đã nghỉ')};
 Act.kdson=d=>{const K=KP(),p=K.off[+d.i];if(!p)return;K.off.splice(+d.i,1);delete p.offD;K.ppl.push(p);save();rKpiN();toast(p.n+' đã đi làm lại')};
 
+/* app22 (21/12/2026, chị Nhung chốt): nhập LỊCH SỬ GIÁ từ file tổng hợp bán hàng cũ (vd "BẢNG TỔNG HỢP BÁN HÀNG FCC 2017-11_2026").
+   Không tạo đơn, không vào công nợ/doanh thu 2027. Dòng nhập có h.old=1; lưu riêng khóa 'histOld' trên máy chủ.
+   Báo giá hiện "lần trước bán…" theo mã bản vẽ (mã tách từ tên hàng); có ô tìm giá cũ theo chữ; Báo cáo có bảng doanh thu các năm trước. */
+const hNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,' ').trim();
+/* mã trong tên hàng: cụm chữ+số có gạch nối dài nhất, vd "Chi tiết INT06-1035" → INT06-1035; không có thì dùng tên */
+function hCode(n){const t=String(n||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/Đ/g,'D').match(/[A-Z0-9]+(?:[-_.\/][A-Z0-9]+)+/g)||[];
+ const c=t.filter(x=>/\d/.test(x)&&/[A-Z]/.test(x)&&x.length>=5).sort((a,b)=>b.length-a.length)[0];return c||''}
+let HI=null;
+async function hiRead(f){const fl=await unzipXlsx(await f.arrayBuffer());const ks=Object.keys(fl).filter(k=>k.includes('worksheets')).sort((a,b)=>(+a.match(/\d+/)[0])-(+b.match(/\d+/)[0]));
+ const dated=[],undated=[];
+ const ser=v=>/^\d{5}(\.\d+)?$/.test(String(v).trim())&&+v>36000&&+v<48000?diSer(v):'';
+ const dt=v=>{v=String(v||'').trim();return ser(v)||(()=>{const m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?`${m[3]}-${pad(+m[2])}-${pad(+m[1])}`:''})()};
+ for(const k of ks){const o={[k]:fl[k]};if(fl['xl/sharedStrings.xml'])o['xl/sharedStrings.xml']=fl['xl/sharedStrings.xml'];const rows=xlRows(o);
+  if(rows.slice(0,6).some(r=>Object.values(r).some(v=>/#REF!/.test(v))))continue;
+  const hi=rows.slice(0,15).findIndex(r=>Object.values(r).map(hNorm).some(v=>/^don gia/.test(v)));if(hi<0)continue;
+  const H={};Object.entries(rows[hi]).forEach(([c,v])=>{const h=hNorm(v);if(!H.n&&/ten hang|tong doanh thu/.test(h))H.n=c;else if(!H.q&&/so luong/.test(h))H.q=c;else if(!H.u&&/^don gia/.test(h))H.u=c;else if(!H.t&&/thanh tien/.test(h))H.t=c;else if(!H.d&&/thoi gian|^ngay/.test(h))H.d=c});
+  if(!H.n||!H.u)continue;
+  rows.slice(hi+1).forEach(r=>{const n=String(r[H.n]||'').replace(/\s+/g,' ').trim();if(!n)return;const q=+r[H.q]||0,u=+r[H.u]||0;if(!u)return;
+   let d=H.d?dt(r[H.d]):'';if(!d)for(const [c,v] of Object.entries(r))if(![H.n,H.q,H.u,H.t].includes(c)){d=ser(v);if(d)break}
+   const x={n,q,u,t:+r[H.t]||u*q,d};(H.d?dated:undated).push(x)})}
+ const seen=new Set(dated.map(x=>hNorm(x.n)));const und=undated.filter(x=>!seen.has(hNorm(x.n)));
+ return {dated,und,skip:undated.length-und.length}}
+function hiDlg(){const R=HI,all=R.dated.concat(R.und),Y={};R.dated.concat(R.und.filter(x=>x.d)).forEach(x=>{const y=x.d.slice(0,4);(Y[y]=Y[y]||{n:0,t:0});Y[y].n++;Y[y].t+=x.t});
+ openDlg(`<h3 style="font-family:'Space Grotesk'">Nhập lịch sử giá: ${esc(R.file)}</h3>
+ <p class="hint">Chỉ ghi vào lịch sử giá để tra khi báo giá lại. <b>Không tạo đơn hàng, không tính vào công nợ hay doanh thu 2027.</b> Nhập lại file của cùng khách thì thay bản cũ, không bị trùng.</p>
+ <p><label for="hiC">Khách *</label> <select id="hiC"><option value="">(chọn)</option>${S.cust.map(c=>`<option value="${esc(c.k)}">${esc(c.k+' · '+c.n)}</option>`).join('')}</select></p>
+ <p><b>${R.dated.length}</b> dòng có ngày bán${R.und.length?`, <b>${R.und.length}</b> mặt hàng chỉ có trong bảng tổng (không ngày, dùng làm giá tham khảo)`:''}${R.skip?`; bỏ ${R.skip} dòng tổng trùng tên với dòng có ngày`:''}. Có mã bản vẽ tách được từ tên: <b>${all.filter(x=>hCode(x.n)).length}</b> dòng.</p>
+ <table class="lines"><thead><tr><th>Năm</th><th class="n">Số dòng</th><th class="n">Thành tiền</th></tr></thead><tbody>${Object.keys(Y).sort().map(y=>`<tr><td>${y}</td><td class="n">${Y[y].n}</td><td class="n">${fm(Y[y].t)}</td></tr>`).join('')}</tbody></table>
+ <p class="hint">Ví dụ: ${all.slice(0,4).map(x=>`${esc(x.n)} → mã <b>${esc(hCode(x.n)||'(theo tên)')}</b>, ${fm(x.u)}`).join(' · ')}</p>
+ <button class="pri" data-a="hiok">Lưu vào lịch sử giá</button>`)}
+Chg.hiimp=async()=>{const f=$('hiF')&&$('hiF').files[0];if(!f)return;try{HI=await hiRead(f);HI.file=f.name;if(!HI.dated.length&&!HI.und.length){toast('Không thấy cột Tên hàng / Đơn giá trong file');return}hiDlg()}catch(e){toast(e.message||String(e))}finally{const i=$('hiF');if(i)i.value=''}};
+Act.hiok=()=>{if(meRk()!=='admin'){toast('Chỉ Admin nhập lịch sử giá');return}const c=$('hiC').value;if(!c){toast('Chọn khách');return}
+ const src='File tổng hợp '+HI.file.replace(/\.xlsx$/i,'');S.hist=S.hist.filter(h=>!(h.old&&h.c===c));
+ HI.dated.concat(HI.und).forEach(x=>S.hist.push({dwg:hCode(x.n)||x.n.slice(0,80),name:x.n,c,d:x.d||'',price:x.u,qty:x.q,tien:x.t,src:x.d?src:src+' (giá tham khảo, không ngày)',old:1}));
+ $('dlg').close();save();toast('Đã nhập '+(HI.dated.length+HI.und.length)+' dòng lịch sử giá của '+c);HI=null;rerender()};
+/* Cài đặt: ô nhập file (Admin) */
+const _rPerm22=rPerm;rPerm=function(){_rPerm22.apply(this,arguments);if(meRk()!=='admin'||$('hiP'))return;const v=$('v-perm');if(!v)return;
+ const O={};S.hist.filter(h=>h.old).forEach(h=>{O[h.c]=(O[h.c]||0)+1});
+ v.insertAdjacentHTML('afterbegin',`<div class="panel" id="hiP"><h2>Lịch sử giá cũ (từ file tổng hợp bán hàng)</h2><p class="hint" style="margin-top:0">Thả file tổng hợp bán hàng cũ của một khách (cột Tên hàng, Số lượng, Đơn giá, có hoặc không có ngày). Chỉ dùng để tra giá khi báo giá lại, không tạo đơn, không vào công nợ.</p>
+ ${Object.keys(O).length?`<p>Đang có: ${Object.entries(O).map(([k,n])=>`${esc(k)} ${n} dòng`).join(' · ')}</p>`:''}<label class="btn" style="display:inline-flex;gap:6px;cursor:pointer;border:1px solid var(--line);padding:4px 10px">Chọn file Excel<input type="file" id="hiF" accept=".xlsx" style="display:none" data-c="hiimp"></label></div>`)};
+/* Báo giá: tìm giá cũ theo chữ (tên hoặc mã) ngay dưới phần chi tiết */
+const _rO22=rO;rO=function(){_rO22.apply(this,arguments);const o=cur;if(!o||!['yc','bg'].includes(o.st)||!can('o_gia')||$('hiS'))return;const el=$('v-o');if(!el)return;
+ el.insertAdjacentHTML('beforeend',`<div class="panel" id="hiS"><h2>Tìm giá cũ</h2><div class="row"><input id="hiQ" data-c="hiq" placeholder="Gõ tên hàng hoặc mã, vd Upper Stripper K50" style="max-width:420px"><label><input type="checkbox" id="hiAll"> mọi khách</label></div><div id="hiR"></div></div>`)};
+Chg.hiq=(d,v)=>{const q=hNorm(v),o=cur;if(q.length<3){$('hiR').innerHTML='';return}const all=$('hiAll')&&$('hiAll').checked;
+ const ws=q.split(' ');const L=S.hist.filter(h=>(all||!o||h.c===o.cust)&&ws.every(w=>hNorm((h.name||'')+' '+h.dwg).includes(w))).sort((a,b)=>(b.d||'')<(a.d||'')?-1:1).slice(0,30);
+ $('hiR').innerHTML=L.length?`<table class="lines"><thead><tr><th>Ngày</th><th>Khách</th><th>Tên hàng / mã</th><th class="n">SL</th><th class="n">Đơn giá</th></tr></thead><tbody>${L.map(h=>`<tr><td>${h.d?dvn(h.d):'<small class="mute">không ngày</small>'}</td><td>${esc(h.c)}</td><td>${esc(h.name||h.dwg)}</td><td class="n">${h.qty||''}</td><td class="n"><b>${fm(h.price)}</b></td></tr>`).join('')}</tbody></table>`:'<p class="hint">Không thấy giá cũ khớp.</p>'};
+/* Báo cáo › Tổng quan: doanh thu các năm trước theo file tổng hợp (Admin, GĐ) */
+const _rBc22=rBc;rBc=function(){_rBc22.apply(this,arguments);const el=$('v-bc');if(!el||bcSub!=='tq'||!['admin','gd'].includes(meRk())||$('hiBc'))return;
+ const T={},ys=new Set();S.hist.filter(h=>h.old&&h.d).forEach(h=>{const y=h.d.slice(0,4);ys.add(y);(T[h.c]=T[h.c]||{})[y]=(T[h.c][y]||0)+(+h.tien||h.price*h.qty)});if(!ys.size)return;const Y=[...ys].sort();
+ el.insertAdjacentHTML('beforeend',`<div class="panel" id="hiBc"><h2>Doanh thu các năm trước (theo file tổng hợp cũ)</h2><p class="hint" style="margin-top:0">Chỉ để so sánh, tách riêng khỏi số liệu bán hàng trên web.</p><div class="scroll"><table class="lines"><thead><tr><th>Khách</th>${Y.map(y=>`<th class="n">${y}</th>`).join('')}</tr></thead><tbody>${Object.entries(T).map(([c,m])=>`<tr><td>${esc(c)}</td>${Y.map(y=>`<td class="n">${m[y]?fm(m[y]):''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`)};
+
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
 const R=window.__R,ME=R.ME,sb=KHUNG.sb,J=x=>JSON.stringify(x);
@@ -3040,7 +3091,7 @@ const DOT2=['kho_dao','kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_mua','kv_g
 const ALL=[...new Set(Object.values(S.perm).flat())];
 /* dữ liệu thật thay dữ liệu mẫu */
 S.O=R.don.map(r=>r.data);
-S.cust=R.cust;S.hist=R.cfg.hist||[];
+S.cust=R.cust;S.hist=(R.cfg.hist||[]).filter(h=>!h.old).concat(R.cfg.histOld||[]);
 if(R.cfg.cfg)S.cfg=Object.assign(S.cfg,R.cfg.cfg);
 if(R.cfg.mc)S.mc=R.cfg.mc;
 S.staff=R.staff;S.me=ME.ho_ten;
@@ -3066,7 +3117,8 @@ const snap={O:new Map(),ver:new Map(),K:new Map(),C:{}};
 const takeO=r=>{snap.O.set(r.id,J(r.data));snap.ver.set(r.id,r.version)};
 R.don.forEach(takeO);
 R.khRows.forEach(r=>snap.K.set(r.k,J(r.data)));
-snap.C={cfg:J(R.cfg.cfg||null),mc:J(R.cfg.mc||null),hist:J(R.cfg.hist||null)};
+const HV={hist:()=>S.hist.filter(h=>!h.old),histOld:()=>S.hist.filter(h=>h.old)};
+snap.C={cfg:J(R.cfg.cfg||null),mc:J(R.cfg.mc||null),hist:J(HV.hist()),histOld:J(HV.histOld())};
 const maOf=n=>(S.staff.find(s=>s.n===n)||{}).ma;
 let tmr=null,busy=false,again=false;
 window.__SAVE=()=>{clearTimeout(tmr);tmr=setTimeout(flush,300)};
@@ -3095,8 +3147,8 @@ async function flush(){if(busy){again=true;return}busy=true;
    const{error:e2}=await sb.from('khung_customer').upsert(row,{onConflict:'ma'});
    if(!e2&&!c.ma){c.ma=ma;snap.K.set(c.k,'');__SAVE()}}
   /* cấu hình chung */
-  for(const k of ['cfg','mc','hist']){const j=J(S[k]);if(snap.C[k]===j)continue;
-   const{error}=await sb.from('cs1_cfg').upsert({k,data:S[k]});if(!error)snap.C[k]=j}
+  for(const k of ['cfg','mc','hist','histOld']){const v=HV[k]?HV[k]():S[k],j=J(v);if(snap.C[k]===j)continue;
+   const{error}=await sb.from('cs1_cfg').upsert({k,data:v});if(!error)snap.C[k]=j;else toast('Chưa lưu được '+k+': '+error.message)}
   /* thông báo cho người khác: gửi lên máy chủ; của mình: đánh dấu đã đọc */
   const out=S.notif.filter(n=>n.to!==S.me);S.notif=S.notif.filter(n=>n.to===S.me);
   const sent=new Set();for(const n of out){const ma=maOf(n.to),key=ma+'|'+n.txt;if(!ma||sent.has(key))continue;sent.add(key);
