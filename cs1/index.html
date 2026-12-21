@@ -3221,6 +3221,19 @@ const _convForm23b=convForm;convForm=function(o){const h=_convForm23b(o);if(o.oc
  return h.replace(/(<p class="bad">Còn thiếu:[\s\S]*?<\/p>)/,'$1'+btn)};
 Act.gobv=d=>{sub='bg';rerender();setTimeout(()=>{const e=$('dF_'+d.p);if(e){e.scrollIntoView({block:'center'});e.focus()}else toast('Mở mục Chi tiết & báo giá, kéo tới mã đó để tải bản vẽ')},60)};
 
+/* ---- 22/12 chị: bản vẽ khách tải 1 lần lúc yêu cầu (file chung của đơn) là đủ, tự dùng cho các mã và các tab sau ---- */
+const ycDocsOf=o=>(o.docs||[]).filter(d=>!d.pid&&!d.qt);
+const _convMiss23c=convMiss;convMiss=function(o){const m=_convMiss23c(o);return ycDocsOf(o).length?m.filter(x=>!/^Bản vẽ của /.test(x)):m};
+const _pdh23=partDocsHtml;partDocsHtml=function(o,p,edit){const h=_pdh23(o,p,edit),Y=ycDocsOf(o);if(!Y.length)return h;
+ const seen=new Set(),L=Y.filter(d=>{const k=d.name;if(seen.has(k))return false;seen.add(k);return true});
+ const box=`<div style="margin:4px 0 6px"><small><b>Bản vẽ, file khách gửi lúc yêu cầu (dùng chung cho cả đơn):</b></small> ${L.map(d=>`<button class="sm" data-a="dopen" data-o="${o.id}" data-d="${d.id}" style="margin:2px">${esc(d.name)}</button>`).join('')}</div>`;
+ return h.replace(/(<b>Bản vẽ & ảnh của mã[^<]*<\/b>[^<]*<small class="mute">[^<]*<\/small>)/,'$1'+box)};
+/* tab Mã hàng: thiết kế mở được bản vẽ khách gửi để thiết kế theo */
+const _mhRows23=mhRows;mhRows=function(){const R=_mhRows23();R.forEach(x=>{if(x.sub)return;const s=new Set();x.yc=ycDocsOf(x.o).filter(d=>!s.has(d.name)&&s.add(d.name))});return R};
+const _rMa23=rMa;rMa=function(){_rMa23();const el=$('v-ma');if(!el||!can('ma'))return;
+ mhFilt().forEach(x=>{if(x.sub||!x.yc||!x.yc.length)return;const inp=$('maF_'+x.p.id),cell=inp?inp.parentNode:null;const td=cell||[...el.querySelectorAll('td')].find(t=>t.querySelector(`[data-p="${x.p.id}"]`));
+  if(td&&!td.querySelector('.ycbv'))td.insertAdjacentHTML('afterbegin',`<div class="ycbv"><small class="mute">Bản vẽ khách:</small> ${x.yc.map(d=>`<button class="sm" data-a="dopen" data-o="${x.o.id}" data-d="${d.id}" style="margin:2px">${esc(d.name)}</button>`).join('')}</div>`)})};
+
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
 const R=window.__R,ME=R.ME,sb=KHUNG.sb,J=x=>JSON.stringify(x);
