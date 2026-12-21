@@ -1422,7 +1422,7 @@ const bidOf=l=>l.bid||(l.bid='b'+Date.now().toString(36)+Math.random().toString(
 const NHOM={KV:'Thiết bị',JG:'Thiết bị',CK:'Thiết bị',DI:'Thiết bị',TN:'NVL',VC:'Khác'};
 window.__mhSend=async p=>{const ls=p.bom.filter(l=>l.st==='Nháp');if(!ls.length)return;
  if(!/^TDH/.test(p.code||'')){alert('Máy chưa có mã TDH26-xx (chưa qua mốc khách chốt + cọc) nên chưa gửi mua được.');return}
- const lines=ls.map(l=>({ten:l.name,sl:+l.qty||0,dvt:l.unit||'',ma:l.code||'',ut:+l.price||0,nhom:NHOM[l.g]||'Thiết bị',bom:bidOf(l),may:p.code,gc:l.ncc&&!INT(l.ncc)?'NCC gợi ý: '+l.ncc:''}));
+ const lines=ls.map(l=>({ten:l.name,sl:+l.qty||0,dvt:l.unit||'',ma:l.code||'',ut:+l.price||0,nhom:NHOM[l.g]||'Thiết bị',bom:bidOf(l),may:p.code,...(l.need&&(new Date(l.need)-new Date(today))/864e5<=7?{gp:1,lc:l.need}:{}),gc:l.ncc&&!INT(l.ncc)?'NCC gợi ý: '+l.ncc:''}));
  const need=ls.map(l=>l.need).filter(Boolean).sort()[0]||null;
  const{data,error}=await sb.rpc('mh_tdh_de_xuat',{p_may:p.code,p_lines:lines,p_can:need,p_ghi:'Từ BOM '+p.code+' '+(p.name||''),p_gap:'Bình thường'});
  if(error){alert('Chưa gửi được sang Mua hàng chung: '+error.message);return}
