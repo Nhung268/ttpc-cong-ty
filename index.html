@@ -153,7 +153,7 @@ const AREAS=[
   def:{gd:CS2_TABS.map(t=>t[0]).filter(t=>t!=='cd'),ql:['tq','dh','bg','gh','kho','bc','ds'],sale:['tq','dh','bg','gh','ds'],kho:['tq','dh','kho'],kt:['tq','dh','gh','bc','ds']}},
  {id:'tv',g:'TV',name:'Bán hàng TTVINA',sub:'Phần mềm bán hàng đang dùng, giữ nguyên, chỉ gắn nút vào',c:'--c3',url:'https://ttvn-ban-hang.github.io/',
   roles:[['vao','Được vào phần mềm']],tabs:[['app','Phần mềm bán hàng TTVINA (quyền bên trong do phần mềm tự quản)']],def:{vao:['app']}},
- {id:'ns',g:'VP',name:'Nhân sự',sub:'Hồ sơ, hợp đồng, nhân lực hằng ngày, tăng ca, nghỉ phép, level',c:'--c4',url:'https://claude.ai/artifact/EsohDRAw2V57hreqsUaSfK',
+ {id:'ns',g:'VP',name:'Nhân sự',sub:'Hồ sơ, hợp đồng, nhân lực hằng ngày, tăng ca, nghỉ phép, level',c:'--c4',url:'ns/',
   roles:[['gd','Tổng giám đốc'],['gdsx','GĐ sản xuất'],['hcns','Nhân sự (HCNS)'],['hcns2','HCNS cơ sở 2 (chỉ người CS2)'],['tbp','Trưởng bộ phận'],['nv','Nhân viên']],tabs:NS_TABS,
   def:{gd:nsall.filter(a=>!['cd','nhap'].includes(a)),hcns:nsall.filter(a=>a!=='cd'),gdsx:['tq','lv','tc','np','nl'],hcns2:['nl','tc','np','cc','le','vr'],tbp:['toi','nl','hs','sd','tc','np','td','dt','db','kt','bhld'],nv:['toi','sd','tc','np','db']}},
  {id:'ktc',g:'VP',name:'Kế toán TTPC',sub:'Hóa đơn, công nợ khách và nhà cung cấp, hợp đồng · chung CS1 và CS2, lọc theo cơ sở',c:'--c4',url:'ktc/',
