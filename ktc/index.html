@@ -450,7 +450,7 @@ render();
  /* máy Tự động hóa: báo số/ngày HĐ và tiền đợt 2 về trang TĐH (doanh số thiết kế tính theo tháng xuất HĐ) */
  async function tdhGhi(k,v){if(!k.startsWith('st:TDH-')||!v||!v.inv||!v.inv.d)return;const id=k.slice(7),m=(R.tdh||{})[id]||{};
   const p={p_id:id,p_hd_so:v.inv.no||null,p_hd_ngay:v.inv.d};
-  if(v.paid){p.p_thu=Math.max(0,Math.round((m.gia||0)*(1+(+v.inv.vat||0)/100)-(m.coc||0)));p.p_thu_ngay=v.paid.d||null}
+  if(v.paid){p.p_thu=Math.max(0,Math.round((m.gia||0)-(m.coc||0)))/* chưa VAT, như bên TĐH */;p.p_thu_ngay=v.paid.d||null}
   const{error}=await sb.rpc('tdh_kt_ghi',p);if(error)toast('Chưa báo được HĐ sang trang Tự động hóa: '+error.message)}
  window.__KT={flush,snap};
 })();
