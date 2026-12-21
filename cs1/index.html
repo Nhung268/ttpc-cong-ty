@@ -2156,6 +2156,9 @@ Act.khimpok=()=>{if(!canKh())return;let a=0,b=0;const put=(c,x)=>{KH_COLS.forEac
 const DI_H={ngay:/^ngay nhan$/,nam:/^nam nhan$/,mkh:/^ma kh$/,kh:/^khach hang$/,tt:/^trang thai$/,po:/^so po$/,ten:/^ten hang$/,bv:/^so ban ve$/,vl:/^vat lieu$/,dvt:/^dvt$/,sl:/^so luong$/,dg:/^don gia$/,tien:/^thanh tien$/,du:/^ngay giao du kien$/,thuc:/^ngay giao thuc te$/,ord:/^nguoi o(r)?der$/,tk:/^phan loai thiet ke$/,mh:/^ma h(ang|oa)$/,hd:/^xuat hd$/,gc:/^ghi chu$/};
 const diN=s=>khNorm(String(s||'').replace(/\s+/g,' '));
 const diClean=s=>String(s==null?'':s).replace(/\r/g,'').trim();
+/* cột PHÂN LOẠI THIẾT KẾ (TK jig, TK máy + Follow, Follow, Không TK…) → phân loại thưởng thiết kế p.tkL; trống thì để chọn sau */
+function diTkL(t){const n=diN(t);if(!n)return undefined;const fl=/follow|theo doi/.test(n),tk=/\btk\b|thiet ke|jig|may/.test(n);
+ if(/khong|^-$/.test(n)&&!fl)return '-';return tk&&fl?'jigfl':fl?'fl':tk?'jig':undefined}
 function diSer(v){return new Date(Math.round((+v-25569)*864e5)).toISOString().slice(0,10)}
 /* "08/10" + năm 2026 → 2026-10-08; nếu trước ngày gốc hơn 45 ngày thì sang năm sau */
 function diDate(v,yr,base){v=diClean(v);if(!v)return '';if(/^\d{5}(\.\d+)?$/.test(v))return diSer(v);let m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);if(!m)return '';
@@ -2224,7 +2227,7 @@ Act.disave=()=>{if(meRk()!=='admin'){toast('Chỉ Admin nhập đơn cũ');retur
    pNB:0,pKH:0,imp:{f:DI.file,d:today,by:S.me},need:[x0.kh?'Khách cuối: '+x0.kh:'',...xs.map(x=>x.gc)].filter(Boolean).join(' · ')||'Đơn cũ nhập từ Excel',hd:cu.noHD?'Không xuất hóa đơn':'Có VAT',ttoan:cu.int?'Nội bộ, không thanh toán':'Công nợ theo hạn của khách',
    parts:[],docs:[],jobs:[],qc:[],ships:[],pays:[],qWho:[],note:''};
   const SH={};let dues=[];
-  xs.forEach(x=>{const short=/^\d{1,3}$/.test(x.bv);const p={id:uid('p'),dwg:(short||!x.bv?x.mh:x.bv)||'',name:x.ten,mat:x.vl,dvt:x.dvt,qty:x.sl,price:x.dg,shape:'tam',a:0,b:0,c:0,add:0,ops:[],src:'nha',impK:x.key,tk:x.tk||''};
+  xs.forEach(x=>{const short=/^\d{1,3}$/.test(x.bv);const p={id:uid('p'),dwg:(short||!x.bv?x.mh:x.bv)||'',name:x.ten,mat:x.vl,dvt:x.dvt,qty:x.sl,price:x.dg,shape:'tam',a:0,b:0,c:0,add:0,ops:[],src:'nha',impK:x.key,tkL:diTkL(x.tk),tkTxt:x.tk||''};
    if(x.hd&&/đã xuất|da xuat/i.test(x.hd))p.inv={d:x.hdD||x.thuc||nh,no:'',vat:cu.vat??10,bx:'',by:'Nhập đơn cũ'};
    o.parts.push(p);nP++;
    const sh=x.sh.ships.length?x.sh.ships:x.thuc?[{d:x.thuc,q:x.sl}]:[];sh.forEach(z=>{(SH[z.d]=SH[z.d]||[]).push({pid:p.id,q:Math.min(z.q,x.sl)})});
@@ -2997,6 +3000,37 @@ Act.bbprint=()=>{const pp=document.querySelector('#dlgBody .paper');if(!pp)retur
  const html=`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu xuất kho kiêm BBGH</title><style>@page{size:A4;margin:12mm 10mm 14mm}body{margin:0;font:13px/1.45 Arial,sans-serif;color:#000}h3{text-align:center;margin:10px 0 2px}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #000;padding:4px 6px;text-align:left}.n{text-align:right}tr{break-inside:avoid}</style></head><body>${pp.innerHTML}</body></html>`;
  let f=$('bbPrF');if(f)f.remove();f=document.createElement('iframe');f.id='bbPrF';f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(f);
  const dc=f.contentWindow.document;dc.open();dc.write(html);dc.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Trình duyệt chặn in, chị bấm Ctrl+P')}},400)};
+
+/* app21 (21/12/2026, chị Nhung): danh sách người tính KPI để mở — Admin/GĐ/GĐ SX/Trợ lý GĐ tự thêm người mới, sửa bộ phận/chức danh/mail,
+   cho nghỉ việc (chuyển sang "Đã nghỉ", giữ điểm các tháng cũ) hoặc đi làm lại. Mail dùng để gửi phiếu KPI. */
+if(!S.kpi.off)S.kpi.off=[];
+const _kCd21=kCd;kCd=function(){_kCd21.apply(this,arguments);const b=$('kBody');if(!b)return;b.insertAdjacentHTML('afterbegin',kDsHtml())};
+function kDsHtml(){const K=KP(),ed=can('kpi_cd'),R=Object.entries(K.roles),rs=r=>`<option value="">(chọn)</option>`+R.map(([k,v])=>`<option value="${k}" ${k===r?'selected':''}>${esc(v.n)}</option>`).join(''),dis=ed?'':'disabled';
+ const row=(p,i)=>`<tr><td><input data-c="kds" data-i="${i}" data-f="ma" value="${esc(p.ma||'')}" placeholder="000xx" style="width:70px" ${dis}></td><td><b>${esc(p.n)}</b></td>
+  <td><input data-c="kds" data-i="${i}" data-f="bp" value="${esc(p.bp||'')}" style="width:110px" ${dis}></td><td><select data-c="kds" data-i="${i}" data-f="r" ${dis}>${rs(p.r)}</select></td>
+  <td style="text-align:center"><input type="checkbox" data-c="kds" data-i="${i}" data-f="tbp" ${p.tbp?'checked':''} ${dis} aria-label="Trưởng bộ phận"></td>
+  <td><input data-c="kmail" data-n="${esc(p.n)}" value="${esc(S.kpiMail[p.n]||'')}" placeholder="chưa có mail" style="min-width:200px" ${dis}></td>
+  <td>${ed?`<button class="sm" data-a="kdsoff" data-i="${i}">Nghỉ việc</button>`:''}</td></tr>`;
+ return `<div class="panel" id="kDsP"><h2>Danh sách người tính KPI (${K.ppl.length} người)</h2>
+ <p class="hint" style="margin-top:0">Thêm người mới, sửa bộ phận, chức danh, mail ở đây. Người nghỉ việc bấm "Nghỉ việc": không chấm và không gửi phiếu từ tháng sau, điểm các tháng cũ vẫn giữ. Họ tên không sửa được sau khi thêm (để khớp Faceworks, chấm công); gõ sai thì cho nghỉ rồi thêm lại.</p>
+ <div class="scroll"><table class="lines stack"><thead><tr><th>Mã NV</th><th>Họ tên</th><th>Bộ phận</th><th>Chức danh (cách tính)</th><th>Trưởng BP</th><th>Mail nhận phiếu</th><th></th></tr></thead><tbody>${K.ppl.map(row).join('')}</tbody></table></div>
+ ${ed?`<div class="grid" style="margin-top:10px"><div><label for="kdN">Họ tên *</label><input id="kdN" placeholder="đúng như trên Faceworks"></div><div><label for="kdMa">Mã NV (chấm công)</label><input id="kdMa" placeholder="000xx"></div>
+  <div><label for="kdBp">Bộ phận *</label><input id="kdBp" list="kdBpL" placeholder="vd Phay CNC"><datalist id="kdBpL">${[...new Set(K.ppl.map(p=>p.bp).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+  <div><label for="kdR">Chức danh *</label><select id="kdR">${rs('')}</select></div><div><label for="kdM">Mail</label><input id="kdM" type="email" placeholder="ten@gmail.com"></div>
+  <div><label><input type="checkbox" id="kdTbp"> Trưởng bộ phận</label><label><input type="checkbox" id="kdMoi" checked> Mới vào (tháng đầu chưa xét thưởng)</label></div></div>
+  <button class="pri" data-a="kdsadd" style="margin-top:8px">Thêm người</button>`:''}
+ ${K.off.length?`<details style="margin-top:12px"><summary>Đã nghỉ (${K.off.length} người)</summary><table class="lines"><tbody>${K.off.map((p,i)=>`<tr><td>${esc(p.n)}</td><td>${esc(p.bp||'')}</td><td>nghỉ từ ${dvn(p.offD||'')}</td><td>${ed?`<button class="sm" data-a="kdson" data-i="${i}">Đi làm lại</button>`:''}</td></tr>`).join('')}</tbody></table></details>`:''}</div>`}
+Chg.kds=(d,v)=>{if(!can('kpi_cd'))return;const p=KP().ppl[+d.i];if(!p)return;if(d.f==='tbp')p.tbp=!!v;else p[d.f]=String(v).trim();save();toast('Đã lưu')};
+const _kmail21=Chg.kmail;Chg.kmail=(d,v)=>{const m=v.trim();if(m&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){toast('Mail chưa đúng dạng');return}S.kpiMail[d.n]=m.toLowerCase();save();toast('Đã lưu mail')};
+Act.kdsadd=()=>{if(!can('kpi_cd'))return;const n=$('kdN').value.trim().replace(/\s+/g,' '),bp=$('kdBp').value.trim(),r=$('kdR').value,m=$('kdM').value.trim().toLowerCase();
+ if(!n||!bp||!r){toast('Nhập họ tên, bộ phận và chức danh');return}const K=KP();
+ if(K.ppl.some(p=>p.n===n)){toast('Đã có người tên này trong danh sách');return}
+ if(m&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){toast('Mail chưa đúng dạng');return}
+ const back=K.off.findIndex(p=>p.n===n);if(back>=0&&confirm(n+' đang ở danh sách đã nghỉ. Cho đi làm lại thay vì thêm mới?')){Act.kdson({i:back});return}
+ K.ppl.push({n,ma:$('kdMa').value.trim(),bp,r,lead:false,tbp:$('kdTbp').checked,moi:$('kdMoi').checked});if(m)S.kpiMail[n]=m;
+ if($('kdMoi').checked){const M=kMo();M.xet=M.xet||{};M.xet[n]={ok:0,ly:'Mới vào'}}save();rKpiN();toast('Đã thêm '+n)};
+Act.kdsoff=d=>{const K=KP(),p=K.ppl[+d.i];if(!p||!confirm(p.n+' nghỉ việc? Từ giờ không chấm KPI và không gửi phiếu cho người này.'))return;K.ppl.splice(+d.i,1);p.offD=today;K.off.push(p);save();rKpiN();toast('Đã chuyển '+p.n+' sang Đã nghỉ')};
+Act.kdson=d=>{const K=KP(),p=K.off[+d.i];if(!p)return;K.off.splice(+d.i,1);delete p.offD;K.ppl.push(p);save();rKpiN();toast(p.n+' đã đi làm lại')};
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
