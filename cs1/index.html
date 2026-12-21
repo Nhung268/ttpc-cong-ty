@@ -3232,6 +3232,11 @@ const _rMa23=rMa;rMa=function(){_rMa23();const el=$('v-ma');if(!el||!can('ma'))r
  mhFilt().forEach(x=>{if(x.sub||!x.yc||!x.yc.length)return;const inp=$('maF_'+x.p.id),cell=inp?inp.parentNode:null;const td=cell||[...el.querySelectorAll('td')].find(t=>t.querySelector(`[data-p="${x.p.id}"]`));
   if(td&&!td.querySelector('.ycbv'))td.insertAdjacentHTML('afterbegin',`<div class="ycbv"><small class="mute">Bản vẽ khách:</small> ${x.yc.map(d=>`<button class="sm" data-a="dopen" data-o="${x.o.id}" data-d="${d.id}" style="margin:2px">${esc(d.name)}</button>`).join('')}</div>`)})};
 
+/* ---- 22/12 chị: vai trò Thiết kế (đội thiết kế nhận mã hàng + bản vẽ khách ở tab Mã hàng; không thấy giá, tên khách) ---- */
+if(!ROLES.some(r=>r[0]==='tk'))ROLES.splice(ROLES.findIndex(r=>r[0]==='cam'),0,['tk','Thiết kế']);
+{const _dp23=defPerm;defPerm=function(){const p=_dp23();p.tk=['ma'];return p}}
+if(!S.perm.tk)S.perm.tk=['ma'];
+
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
 const R=window.__R,ME=R.ME,sb=KHUNG.sb,J=x=>JSON.stringify(x);
