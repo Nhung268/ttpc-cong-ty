@@ -3290,6 +3290,7 @@ async function pull(){if(busy||document.hidden)return;
  let ch=0;(data||[]).forEach(r=>{if(r.updated_at>last)last=r.updated_at;
   const o=S.O.find(x=>x.id===r.id);if(o&&J(o)!==snap.O.get(o.id))return; /* mình đang sửa dở đơn này: giữ bản của mình */
   if(snap.ver.get(r.id)===r.version)return;
+  if(window.__KTOV)window.__KTOV(r.data);
   if(o){const i=S.O.indexOf(o);S.O[i]=r.data;if(cur&&cur.id===r.id)cur=S.O[i]}else S.O.push(r.data);takeO(r);ch=1});
  const{data:tb}=await sb.from('cs1_tb').select('id,txt,link,at,doc').eq('to_ma',ME.ma_hs).eq('doc',false);
  (tb||[]).forEach(t=>{if(!S.notif.some(n=>n.sid===t.id)){S.notif.push({id:'tb'+t.id,sid:t.id,to:S.me,txt:t.txt,link:t.link||'toi',t:new Date(t.at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}),read:false});ch=1}});
@@ -3319,6 +3320,12 @@ route();
    q(sb.from('khung_sale').select('ma_hs').eq('area','cnc')),
    q(sb.from('khung_staff').select('ma_hs,ho_ten,is_admin,dang_lam,khoa')),
    q(sb.from('khung_customer').select('*'))]);
+  /* dấu kế toán (Kế toán TTPC): đã xuất HĐ, không lấy HĐ, khách đã trả, số ngày nợ → hiện trên đơn để Sale biết (vd trả % khách). Chỉ đọc. */
+  let KM={};try{const{data:mk}=await sb.rpc('cs1_kt_marks');(mk||[]).forEach(x=>{KM[x.id]=x.d||{}})}catch(e){}
+  window.__KTOV=o=>{(o.parts||[]).forEach(p=>{const m=KM['CS1-'+o.id+':'+p.id];if(!m)return;
+   if(m.inv!==undefined)p.inv=m.inv?Object.assign({},p.inv||{},m.inv):null;if(m.noinv!==undefined)p.noinv=m.noinv?1:0;
+   if(m.paid!==undefined)p.paidKt=m.paid&&m.paid.d!==undefined?m.paid:null;if(m.ndKt!==undefined)p.ndKt=m.ndKt});return o};
+  don.forEach(r=>window.__KTOV(r.data));
   const at=don.reduce((m,r)=>r.updated_at>m?r.updated_at:m,'2000-01-01');
   const cfg={};cfgR.forEach(r=>cfg[r.k]=r.data);
   /* người dùng CS1: có vai trò ở khu cnc, hoặc trong danh sách sale CS1, hoặc là Admin */

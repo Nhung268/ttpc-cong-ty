@@ -292,7 +292,7 @@ Act.xls=()=>{const cols=window._cols||[],out=[cols];document.querySelectorAll('#
 
 /* ===== Theo dõi hợp đồng (theo mẫu "BẢNG QUẢN LÝ HỢP ĐỒNG", giống TTVINA) ===== */
 const HD_TYPES=['HĐ Nguyên tắc','HĐ kinh tế','HĐ mua bán','HĐ dịch vụ'],HD_TERMS=['vô thời hạn','1 năm','2 năm','3 năm','5 năm'],HD_RENEW=['Có','Không','Tự động gia hạn','Ký phụ lục gia hạn','Ký HĐ mới','Thanh lý'],HD_WARN=30,HD_FEW=2,HD_MANY=5,HD_ENT=['TTPC','T&TVINA'];
-let HF={view:'check',kind:'kh',ent:'',st:'',cst:'',type:'',recv:'',q:''};
+let HF={view:'check',src:'',kind:'kh',ent:'',st:'',cst:'',type:'',recv:'',q:''};
 const hdYears=t=>{const m=String(t||'').match(/(\d+)\s*năm/i);return m?+m[1]:null};
 const hdForever=c=>/vô\s*thời\s*hạn/i.test(c.term||'')||/tự\s*(động\s*)?gia\s*hạn/i.test((c.renew_option||'')+' '+(c.note||''))||c.renew_option==='Có';
 const hdExpire=c=>{if(c.expire_date)return c.expire_date;const y=hdYears(c.term);if(!c.sign_date||!y)return '';const t=new Date(c.sign_date+'T00:00:00');t.setFullYear(t.getFullYear()+y);t.setDate(t.getDate()-1);return ymd(t)};
@@ -304,13 +304,17 @@ function hdStatus(c){
  if(c.renew_option==='Có'||/tự\s*(động\s*)?gia\s*hạn/i.test(c.renew_option||''))return ['vo','Tự gia hạn','good'];
  const d=dd(today,e);if(d<0)return ['het','Hết hạn '+(-d)+' ngày','bad'];if(d<=HD_WARN)return ['sap','Sắp hết hạn ('+d+' ngày)','warn'];return ['con','Còn hạn','good']}
 /* danh sách khách / NCC lấy từ CS1 + CS2 (Sale nhập khách, kho nhập NCC) */
-function hdPartners(kind){const from=addD(today,-365),m=new Map(),L=lines();HF.le=0;
- if(kind==='kh'){KH.filter(c=>!c.int&&!c.tn&&(!HF.cs||c.sites.includes(HF.cs))).forEach(c=>{const key='kh:'+(tax(c.mst)||norm(c.n));const my=L.filter(l=>l.cu===c&&(l.d||'')>=from),mine=L.filter(l=>l.cu===c);
+function hdPartners(kind){const from=addD(today,-365),m=new Map(),L=lines();HF.le=0;const sx=HF.src!=='tm',TM=window.TMKT&&HF.src!=='sx'&&(!HF.cs||HF.cs==='TM')?window.TMKT:null;
+ if(!sx);else if(kind==='kh'){KH.filter(c=>!c.int&&!c.tn&&(!HF.cs||c.sites.includes(HF.cs))).forEach(c=>{const key='kh:'+(tax(c.mst)||norm(c.n));const my=L.filter(l=>l.cu===c&&(l.d||'')>=from),mine=L.filter(l=>l.cu===c);
    if(!c.mst&&(c.noHD||(mine.length&&mine.every(l=>l.noinv&&!l.inv)))){HF.le=(HF.le||0)+1;return}
    m.set(key,{kind,key,name:c.k,full:c.n!==c.k?c.n:'',tax:c.mst||'',site:c.sites.join(' + '),sale:[...new Set(my.map(l=>l.sale).filter(Boolean))].join(', '),n:Math.max(c.n12||0,new Set(my.map(l=>l.cs+l.don)).size),amount:my.reduce((s,l)=>s+l.amt,0),last:c.last||my.map(l=>l.d).sort().slice(-1)[0]||''})})}
  else{['CS1','CS2','TDH'].forEach(cs=>{if(HF.cs&&HF.cs!==cs)return;(SRC[cs].ncc||[]).forEach(x=>{const key='ncc:'+(tax(x.mst)||norm(x.n));const p=m.get(key)||{kind,key,name:x.n,full:'',tax:x.mst||'',site:'',n:0,amount:0,last:''};
    p.site=p.site&&!p.site.includes(cs)?p.site+' + '+cs:p.site||cs;p.n+=+x.nBuys12m||0;if((x.lastBuy||'')>p.last)p.last=x.lastBuy;m.set(key,p)})});
   inputs().forEach(x=>{const p=m.get('ncc:'+norm(x.ncc));if(p&&(x.d||'')>=from)p.amount+=x.amt||0})}
+ /* Thương mại (TTVINA): khách và NCC có đơn 12 tháng, chỉ đọc; trùng MST hoặc tên với bên sản xuất thì gộp một dòng */
+ if(TM)(TM[kind]||[]).forEach(x=>{const nm=x.full||x.n,key=kind+':'+(tax(x.tax)||norm(nm));let p=m.get(key)||[...m.values()].find(q=>norm(q.full||q.name)===norm(nm)||norm(q.name)===norm(x.n));
+  if(!p){p={kind,key,name:x.n,full:x.full&&x.full!==x.n?x.full:'',tax:x.tax||'',site:'',sale:'',n:0,amount:0,last:''};m.set(key,p)}
+  p.site=p.site?p.site+' + TM':'TM';p.tm=1;if(x.sale&&!(p.sale||'').includes(x.sale))p.sale=p.sale?p.sale+', '+x.sale:x.sale;p.n+=+x.n12||0;p.amount+=+x.amt||0;if((x.last||'')>p.last)p.last=x.last;if(!p.tax&&x.tax)p.tax=x.tax});
  return [...m.values()]}
 function hdMatch(p){const names=[p.full,p.name].filter(Boolean).map(norm).filter(x=>x.length>=2);
  const cs=S.hdC.filter(c=>c.kind===p.kind&&(c.partner_key?c.partner_key===p.key:((p.tax&&c.tax_code&&tax(c.tax_code)===tax(p.tax))||names.includes(norm(c.partner_name)))));
@@ -324,7 +328,7 @@ function hdBadN(){const c=HF.cs;HF.cs='';const n=['kh','ncc'].reduce((s,k)=>s+hd
 function hdRender(){const el=$('v'),f=HF,ed=canEdit(),q=f.q.toLowerCase(),dv=x=>x?dvn(x):'';f.cs=F.cs;
  const chip=(k,n,label,c,a,cur)=>`<span data-a="${a}" data-x="${k}" style="cursor:pointer;padding:6px 10px;border:2px solid ${cur===k?c:'#e5e7eb'};color:${n?c:'#6b7280'};font-weight:600;display:inline-block;margin:0 6px 6px 0">${label}: ${n}</span>`;
  const top=`<div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:10px"><button class="${f.view==='check'?'pri':''}" data-a="hdview" data-x="check">Đối chiếu khách / NCC</button><button class="${f.view==='list'?'pri':''}" data-a="hdview" data-x="list">Danh sách hợp đồng (${S.hdC.length})</button>
-  <label>Loại<select data-c="hdf" data-f="kind"><option value="kh" ${f.kind==='kh'?'selected':''}>Khách hàng</option><option value="ncc" ${f.kind==='ncc'?'selected':''}>Nhà cung cấp</option>${f.view==='list'?`<option value="" ${f.kind===''?'selected':''}>Tất cả</option>`:''}</select></label>
+  <label>Loại<select data-c="hdf" data-f="kind"><option value="kh" ${f.kind==='kh'?'selected':''}>Khách hàng</option><option value="ncc" ${f.kind==='ncc'?'selected':''}>Nhà cung cấp</option>${f.view==='list'?`<option value="" ${f.kind===''?'selected':''}>Tất cả</option>`:''}</select></label>${window.TMKT?`<label>Nguồn<select data-c="hdf" data-f="src"><option value="" ${!f.src?'selected':''}>Sản xuất + Thương mại</option><option value="sx" ${f.src==='sx'?'selected':''}>Sản xuất (CS1, CS2, TĐH)</option><option value="tm" ${f.src==='tm'?'selected':''}>Thương mại (TTVINA)</option></select></label>`:''}
   <label>Tìm<input data-c="hdf" data-f="q" value="${esc(f.q)}" placeholder="tên, MST, số HĐ"></label><button data-a="hdxls">Tải Excel</button>${ed?` <button class="pri" data-a="hdadd">+ Thêm hợp đồng</button> <label style="display:inline-flex;align-items:center;cursor:pointer;border:1px solid var(--co2);color:var(--co2);font-weight:600;padding:8px 14px;min-height:44px">Tải Excel lên (theo mẫu)<input type="file" id="hdFile" accept=".xlsx" style="display:none" data-c="hdimp"></label>`:''}</div>`;
  let body;
  if(f.view==='check'){const kind=f.kind||'kh',all=hdAll(kind),cnt=k=>all.filter(p=>p.st[0]===k).length,ORD=['miss','exp','sap','few','ok'];
@@ -465,8 +469,8 @@ render();
   const ME=await KHUNG.ready('ktc'),sb=KHUNG.sb;
   const q=async p=>{const{data,error}=await p;if(error)throw new Error(error.message);return data};
   const qq=async p=>{try{return await q(p)}catch(e){return null}};
-  const[kv,don,kh,kc,sup,c2,td]=await Promise.all([q(sb.from('ktc_kv').select('k,data,version')),qq(sb.from('cs1_don').select('id,data')),qq(sb.from('cs1_khach').select('k,data')),
-   q(sb.from('khung_customer').select('*')),qq(sb.from('khung_supplier').select('ma,ten,dung')),qq(sb.from('cs2_order_line').select('*')),qq(sb.rpc('tdh_kt_list'))]);
+  const[kv,don,kh,kc,sup,c2,td,tm]=await Promise.all([q(sb.from('ktc_kv').select('k,data,version')),qq(sb.from('cs1_don').select('id,data')),qq(sb.from('cs1_khach').select('k,data')),
+   q(sb.from('khung_customer').select('*')),qq(sb.from('khung_supplier').select('ma,ten,dung')),qq(sb.from('cs2_order_line').select('*')),qq(sb.rpc('tdh_kt_list')),qq(sb.rpc('ktc_tm_partners'))]);
   /* việc kế toán đã ghi */
   const S={st:{},inp:{},hdC:[],hdEx:[],role:ME.role},ver={};
   kv.forEach(r=>{ver[r.k]=r.version;const[t,...x]=r.k.split(':'),id=x.join(':');
@@ -500,6 +504,7 @@ render();
   window.TDHKT={orders:L3,khach:kh3,ncc:ncc('tdh'),inputs:[]};
   window.CS1KT={orders:L1,khach:kh1,ncc:ncc('cnc'),inputs:[]};
   window.CS2KT={orders:L2,khach:kh2,ncc:ncc('cs2'),inputs:[]};
+  window.TMKT=tm&&tm.kh?tm:null; /* khách, NCC bên Thương mại (TTVINA) cho đối chiếu hợp đồng, chỉ đọc */
   window.__R={ME,S,ver,cs2:c2!==null,tdh};
   /* đầu trang: tên người đăng nhập, đăng xuất, về web tổng */
   const me=document.getElementById('me');me.style.display='none';
