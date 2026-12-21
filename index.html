@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cổng TTPC – Khung chung</title>
+<title>TTPC GROUP</title>
 <meta name="claude:search" content="Bản thử cổng web chung của một công ty sản xuất và thương mại: đăng nhập một lần, trang chủ chia theo từng mảng (cơ sở 1, cơ sở 2, thương mại, nhân sự, ban giám đốc), bảng phân quyền gộp theo vai trò và danh mục dùng chung khách hàng, nhân viên, vật tư, nhà cung cấp. Giống một cổng ERP nội bộ với menu thẻ màu và ma trận quyền.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0d1117);--card:light-dark(#ffffff,#161b22);--ink:light-dark(#1d2330,#e6edf3);--mute:light-dark(#6b7280,#9da7b3);--zone:light-dark(#f3f4f6,#1c2129);--line:light-dark(#e5e7eb,#30363d);--co:#1f6feb;--co2:light-dark(#1f6feb,#79a8ff);--pri2:light-dark(#e8f0fe,#1c2a45);--good:light-dark(#15803d,#4ade80);--bad:light-dark(#b91c1c,#f87171);--warn:light-dark(#b45309,#fbbf24);--gold:#f2c46d;
@@ -122,7 +122,7 @@ dialog::backdrop{background:#0008}
 @media(max-width:900px){#repp{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:70vh}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
-<header><div class="wrap"><button id="mnu" aria-label="Mở menu phân hệ">☰</button><h1><img src="logo-ttpc.png" alt="TTPC">CỔNG CÔNG TY TTPC</h1><nav id="navw" hidden></nav><div class="me" id="me"></div></div><div class="sample">Bản chạy thử trên máy chủ: chỉ mục Quản trị và Danh mục đã nối dữ liệu thật. Các mảng sản xuất nối dần.</div></header>
+<header><div class="wrap"><button id="mnu" aria-label="Mở menu phân hệ">☰</button><h1><img src="logo-ttpc.png" alt="TTPC">TTPC GROUP</h1><nav id="navw" hidden></nav><div class="me" id="me"></div></div><div class="sample">Bản chạy thử trên máy chủ: chỉ mục Quản trị và Danh mục đã nối dữ liệu thật. Các mảng sản xuất nối dần.</div></header>
 <div class="lay"><aside id="side" hidden></aside><main class="band"><div class="wrap" id="main"></div></main></div><div id="scrim"></div>
 <script>document.getElementById("mnu").onclick=()=>document.body.classList.toggle("sideopen");document.getElementById("scrim").onclick=()=>document.body.classList.remove("sideopen");new ResizeObserver(e=>document.documentElement.style.setProperty("--hh",document.querySelector("header").offsetHeight+"px")).observe(document.querySelector("header"))</script>
 <dialog id="dlg"></dialog>
@@ -237,7 +237,7 @@ function renderLogin(){
  <label for="bp1" style="margin-top:8px">Mật khẩu (ít nhất 8 ký tự)</label><input id="bp1" type="password" autocomplete="new-password" required>
  <label for="bp2" style="margin-top:8px">Nhập lại mật khẩu</label><input id="bp2" type="password" autocomplete="new-password" required>
  <p id="be" class="sm" style="color:var(--bad);min-height:20px"></p><button type="submit">Tạo tài khoản Admin</button></form></details></div>
- <div><h2>Web tổng công ty</h2>${mapV()}</div></div>`;
+ <div><h2>TTPC GROUP</h2>${mapV()}</div></div>`;
  $('#lf').onsubmit=async e=>{e.preventDefault();$('#le').textContent='';let u=$('#lu').value.trim();if(!/^hs\d{3,4}$/i.test(u)){const{data:m}=await sb.rpc('khung_ma_dang_nhap',{p:u});if(!m){$('#le').textContent='Sai tên đăng nhập hoặc mật khẩu';return}u=m}
   const{error}=await sb.auth.signInWithPassword({email:emailOf(u),password:$('#lp').value});
   if(error){$('#le').textContent=/invalid/i.test(error.message)?'Sai tên đăng nhập hoặc mật khẩu':/banned/i.test(error.message)?'Tài khoản đã bị khóa':error.message;return}
