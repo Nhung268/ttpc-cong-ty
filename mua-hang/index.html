@@ -189,7 +189,19 @@ function render(){
  <div class="sample">Web thật đang CHẠY THỬ: dữ liệu nhập trước ngày chạy chính thức là dữ liệu thử và sẽ được xóa.</div>
  <div class="wrap" id="main"></div>`;
  ({pdx:vPdx,duyet:vDuyet,tong:vTong,dh:vDh,kho:vKho,may:vMay,tt:vTt,ncc:vNcc,le:vLe,bc:vBc,log:vLog,cai:vCai})[S.tab]();
+ gpBox();
 }
+/* ô đỏ "Hàng gấp đang chờ": Admin, Tổng GĐ, Mua hàng thấy tất cả; người duyệt thấy phiếu đang chờ mình */
+function gpBox(){if(['cai','log'].includes(S.tab))return;const full=['admin','tgd'].includes(role())||isMH();
+ const isG=p=>gpN(p)>0||(p.gap&&p.gap!=='Bình thường');const ns=seeNg();
+ const D=S.phieu.filter(p=>p.st==='Chờ duyệt'&&isG(p)&&(full?ns.includes(p.ng):waitMe(p)));
+ const M=full?S.phieu.filter(p=>['Đã duyệt','Đang mua'].includes(p.st)&&ns.includes(p.ng)).flatMap(p=>p.lines.filter(l=>l.gp&&['','Chờ hỏi giá','Đã chọn NCC'].includes(l.st||'')).map(l=>({p,l}))):[];
+ if(!D.length&&!M.length)return;const dd=d=>{const n=Math.round((new Date(today)-new Date(d))/864e5);return n>0?n+' ngày':'hôm nay'};
+ const ap=p=>{const a=nextAp(p);return a?apN(a):''};
+ $('main').insertAdjacentHTML('afterbegin',`<div class="panel" style="border:2px solid #c62828;background:#fff5f5"><h2 style="color:#c62828;margin-top:0">Hàng gấp đang chờ (${D.length+M.length})</h2>
+ ${D.length?`<p><b>Chờ duyệt:</b> ${D.map(p=>`<a href="#" data-a="viewp" data-p="${p.id}">${p.id}</a> ${srcT(p.ng)} ${gpN(p)?gpN(p)+' mã gấp':esc(p.gap)} · chờ ${esc(ap(p))} · lập ${dd(p.ngay)}`).join(' &nbsp;|&nbsp; ')}</p>`:''}
+ ${M.length?`<p><b>Đã duyệt, chưa đặt hàng:</b> ${M.slice(0,30).map(({p,l})=>`<a href="#" data-a="viewp" data-p="${p.id}">${p.id}</a> ${esc(l.ten)} (${l.sl} ${esc(l.dvt)}${l.lc?', cần trước '+dvn(l.lc):''})`).join(' &nbsp;|&nbsp; ')}${M.length>30?' …':''}</p>`:''}
+ <p class="hint" style="margin-bottom:0">Máy chủ tự nhắc người duyệt sau 4 giờ chưa duyệt, và nhắc phòng mua sau 1 ngày chưa đặt hàng (trong giờ làm 8h–17h, thứ 2–7).</p></div>`)}
 const dlg=(h,wide)=>{const d=$('dlg');d.className=wide?'wide':'';d.innerHTML=h;if(!d.open)d.showModal()};
 const closeDlg=()=>$('dlg').open&&$('dlg').close();
 
