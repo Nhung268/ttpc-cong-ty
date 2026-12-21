@@ -791,13 +791,13 @@ function subBom(p,c){
  $('subBody').innerHTML=`${locked?'<div class="gate">Chưa qua mốc khách chốt + cọc <span>BOM chỉ để tham khảo, chưa được gửi yêu cầu mua.</span></div>':''}
  <div class="panel"><div class="row sp"><h2 style="margin:0">BOM vật tư</h2><div class="row"><select id="bCopy" style="max-width:300px"><option value="">Chép BOM từ máy cũ…</option>${old.map(x=>`<option value="${x.id}">${esc(x.code+' '+x.name)}</option>`).join('')}</select></div></div>
  <div class="scroll" style="margin-top:10px"><table class="lines stack"><thead><tr><th>Mã</th><th>Tên / model</th><th>Nhóm</th><th>ĐVT</th><th class="n">SL</th><th class="n">Đơn giá</th><th class="n">Thành tiền</th><th>Nhà cung cấp</th><th>Trạng thái</th><th>Ngày cần</th><th></th></tr></thead>
- <tbody>${p.bom.map((l,i)=>{const ed=l.st==='Nháp';return `<tr><td class="code">${esc(l.code||'—')}</td><td>${esc(l.name)}${INT(l.ncc)?`<br><span class="tag">nội bộ · giá thị trường ${l.mkt?fm(l.mkt):'?'} − ${S.cfg.intDisc}%</span>`:''}</td><td>${esc(GN(l.g).replace(/^\d\. /,''))}</td><td>${esc(l.unit)}</td>
+ <tbody>${p.bom.map((l,i)=>{const ed=l.st==='Nháp';return `<tr><td class="code">${esc(l.code||'—')}</td><td>${esc(l.name)}${l.rej?'<br><span class="tag bad">'+esc(l.rej)+'</span>':''}${l.dh?'<br><small>đơn '+esc(l.dh)+'</small>':''}${INT(l.ncc)?`<br><span class="tag">nội bộ · giá thị trường ${l.mkt?fm(l.mkt):'?'} − ${S.cfg.intDisc}%</span>`:''}</td><td>${esc(GN(l.g).replace(/^\d\. /,''))}</td><td>${esc(l.unit)}</td>
  <td>${ed?`<input data-i="${i}" data-k="qty" type="number" value="${l.qty}" style="width:70px">`:l.qty}</td><td class="n">${ed&&INT(l.ncc)?`<input data-i="${i}" data-k="mkt" inputmode="numeric" placeholder="giá thị trường" value="${l.mkt?fm(l.mkt):''}" style="width:120px">`:fm(l.price)}</td><td class="n">${fm(l.qty*l.price)}</td>
  <td>${ed?`<select data-i="${i}" data-k="ncc"><option value="">(mua hàng chọn)</option>${NCC.map(n=>`<option ${n===l.ncc?'selected':''}>${n}</option>`).join('')}</select>`:esc(l.ncc)}</td><td><span class="tag ${ARR(l.st)?'good':l.st==='Nháp'?'':'warn'}">${esc(STL(l))}</span>${l.src==='kho'&&l.st!=='Trong kho'?'<br><span class="tag">lấy từ kho</span>':''}${l.st==='Trong kho'?`<br><button class="sm" data-lay="${i}">Lắp ráp lấy</button>`:''}${ed&&l.code&&khoFree(l.code)>0?`<br><small>kho còn <b>${khoFree(l.code)}</b></small><br><button class="sm" data-kl="${i}">${khoFree(l.code)>=l.qty?'Có sẵn, giữ từ kho':'Giữ '+khoFree(l.code)+' từ kho'}</button>`:''}${l.pr?`<br><a href="#mua" class="code">${esc(l.pr)}</a>`:''}</td><td>${ed?`<input data-i="${i}" data-k="need" type="date" value="${l.need||''}">`:dvn(l.need)}</td><td>${ed?`<button class="x" data-del="${i}" aria-label="Xóa">✕</button>`:''}</td></tr>`}).join('')}</tbody>
  <tfoot><tr><td colspan="6">Tổng</td><td class="n">${fm(c.mat)}</td><td colspan="4"></td></tr></tfoot></table></div>
  <div class="row" style="margin-top:10px"><input id="bPick" list="catL" placeholder="Gõ mã hoặc tên để thêm, vd: puly" style="max-width:420px"><datalist id="catL">${S.cat.map(x=>`<option value="${esc(x.code+' · '+x.name)}">`).join('')}</datalist><button id="bAdd">Thêm</button>
  <button class="pri" id="bSend" ${draft&&!locked?'':'disabled'}>Gửi yêu cầu mua (${draft} dòng nháp)</button></div>
- <p class="hint">Người bóc BOM chỉ sửa được dòng Nháp. Bấm gửi là các dòng nháp gom thành một phiếu yêu cầu mua và chuyển sang tab Mua hàng. Khung, jig làm ở CS1/CS2 tính theo giá thị trường trừ ${S.cfg.intDisc}%.</p></div>
+ <p class="hint">Người bóc BOM chỉ sửa được dòng Nháp. Bấm gửi là các dòng nháp gom thành một phiếu đề xuất gửi sang phân hệ Mua hàng chung (anh Phong duyệt, rồi phòng mua hàng mua). Phiếu bị trả lại thì dòng quay về Nháp để sửa và gửi lại. Khung, jig làm ở CS1/CS2 tính theo giá thị trường trừ ${S.cfg.intDisc}%.</p></div>
  <div class="panel"><h2>Dự toán so với thực tế</h2><div class="bars">${GR.map(g=>{const x=c.byG[g[0]],mx=Math.max(x.est,x.act,1);return `<div class="r"><span>${g[1]}</span><div class="t"><i style="width:${x.act/mx*100}%;${x.act>x.est&&x.est?'background:var(--bad)':''}"></i><u style="left:${x.est/mx*100}%"></u></div><b class="${x.act>x.est&&x.est?'bad':''}">${fmT(x.act)} / ${fmT(x.est)}</b></div>`}).join('')}</div>
  <p class="hint">Thanh = tiền BOM, vạch đen = dự toán. Đỏ là vượt dự toán. Hàng chưa về: ${fmT(Object.values(c.byG).reduce((a,x)=>a+x.wait,0))}.</p></div>`;
  const B=$('subBody'),num=v=>+String(v).replace(/\D/g,'');
@@ -813,7 +813,7 @@ function subBom(p,c){
  $('bAdd').onclick=()=>{const code=$('bPick').value.split(' · ')[0].trim();const it=S.cat.find(x=>x.code===code);if(!it){toast('Không thấy mã này trong danh mục');return}
   p.bom.push(newL(it,1));save();renderPrj()};
  $('bCopy').onchange=e=>{const x=S.P.find(q=>q.id===e.target.value);if(!x)return;let n=0;x.bom.filter(l=>l.code).forEach(l=>{const it=S.cat.find(y=>y.code===l.code);if(it){p.bom.push(newL(it,l.qty));n++}});save();toast('Đã chép '+n+' dòng từ '+x.code+', giá lấy theo lần mua gần nhất');renderPrj()};
- $('bSend').onclick=()=>{S.prSeq=(S.prSeq||40)+1;const id='YCM-26-'+String(S.prSeq).padStart(3,'0');p.bom.forEach(l=>{if(l.st==='Nháp'){l.st='Đã gửi YC';l.pr=id}});S.pr.push({id,prj:p.id,by:S.me,date:today,st:'Chờ nhận'});save();toast('Đã gửi '+id+' sang phòng mua hàng');renderPrj()};
+ $('bSend').onclick=()=>window.__mhSend(p);const __oldSend=()=>{S.prSeq=(S.prSeq||40)+1;const id='YCM-26-'+String(S.prSeq).padStart(3,'0');p.bom.forEach(l=>{if(l.st==='Nháp'){l.st='Đã gửi YC';l.pr=id}});S.pr.push({id,prj:p.id,by:S.me,date:today,st:'Chờ nhận'});save();toast('Đã gửi '+id+' sang phòng mua hàng');renderPrj()};
 }
 /* ---------- giao việc theo công đoạn ---------- */
 let openAs='';
@@ -1406,7 +1406,7 @@ async function pull(){if(busy||document.hidden)return;
  let ch=0;(data||[]).forEach(r=>{if(r.updated_at>last)last=r.updated_at;const k=key(r.bang,r.id);
   if(ver.get(k)===r.version)return;if(mineNow.has(k)&&mineNow.get(k)!==snap.get(k))return; /* đang sửa dở: giữ bản của mình */
   applyRow(r);ch=1});
- if(await loadMH())ch=1;else if(ch)attachMH();
+ if(await syncBom())ch=1;if(await loadMH())ch=1;else if(ch)attachMH();
  const{data:tb}=await sb.from('tdh_tb').select('id,txt,link,at,doc').eq('to_ma',ME.ma_hs).eq('doc',false);
  (tb||[]).forEach(t=>{if(!S.notif.some(n=>n.sid===t.id)){S.notif.push({id:'tb'+t.id,sid:t.id,to:S.me,txt:t.txt,link:t.link||'toi',t:new Date(t.at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}),read:false});ch=1}});
  if(ch&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea,select'))route();else if(ch)renderHead()}
@@ -1416,13 +1416,34 @@ const MHG=m=>{const g=String(m||'').slice(0,2).toUpperCase();return ['KV','JG','
 function attachMH(){S.P.forEach(p=>{p.bom=(p.bom||[]).filter(l=>l.src!=='mh');
  MH.filter(x=>x.may&&x.may===p.code).forEach(x=>p.bom.push({src:'mh',code:x.ma||'',name:x.ten+' · Mua hàng chung '+x.phieu+(x.gia_chot===false?' (giá ước tính)':''),g:MHG(x.ma),unit:x.dvt||'',qty:+x.sl_thuc||0,price:+x.dg||0,ncc:x.ncc||'',st:x.st==='Đã nhập kho'?'Đã về':(x.st||'Đã đặt'),need:x.khod||x.ngay||'',hd:x.hd}))})}
 async function loadMH(){try{const{data,error}=await sb.rpc('mh_tdh_lines',{p_may:null});if(error||!data)return false;
- const L=data.filter(x=>x.st!=='Lấy từ kho'),sig=J(L);if(sig===mhSig)return false;mhSig=sig;MH=L;attachMH();return true}catch(e){return false}}
-loadMH().then(c=>{if(c)route()});
+ const mine=new Set();S.P.forEach(p=>(p.bom||[]).forEach(l=>{if(l.mhSent&&l.pr)mine.add(l.pr)}));const L=data.filter(x=>x.st!=='Lấy từ kho'&&!mine.has(x.phieu)),sig=J(L);if(sig===mhSig)return false;mhSig=sig;MH=L;attachMH();return true}catch(e){return false}}
+/* BOM gửi yêu cầu mua sang Mua hàng chung (chủ DN chốt 21/12/2026); trạng thái từng dòng lấy về từ đó */
+const bidOf=l=>l.bid||(l.bid='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+const NHOM={KV:'Thiết bị',JG:'Thiết bị',CK:'Thiết bị',DI:'Thiết bị',TN:'NVL',VC:'Khác'};
+window.__mhSend=async p=>{const ls=p.bom.filter(l=>l.st==='Nháp');if(!ls.length)return;
+ if(!/^TDH/.test(p.code||'')){alert('Máy chưa có mã TDH26-xx (chưa qua mốc khách chốt + cọc) nên chưa gửi mua được.');return}
+ const lines=ls.map(l=>({ten:l.name,sl:+l.qty||0,dvt:l.unit||'',ma:l.code||'',ut:+l.price||0,nhom:NHOM[l.g]||'Thiết bị',bom:bidOf(l),may:p.code,gc:l.ncc&&!INT(l.ncc)?'NCC gợi ý: '+l.ncc:''}));
+ const need=ls.map(l=>l.need).filter(Boolean).sort()[0]||null;
+ const{data,error}=await sb.rpc('mh_tdh_de_xuat',{p_may:p.code,p_lines:lines,p_can:need,p_ghi:'Từ BOM '+p.code+' '+(p.name||''),p_gap:'Bình thường'});
+ if(error){alert('Chưa gửi được sang Mua hàng chung: '+error.message);return}
+ ls.forEach(l=>{l.st='Đã gửi YC';l.pr=data;l.mhSent=1;delete l.rej});save();toast('Đã gửi phiếu '+data+' sang Mua hàng chung, chờ anh Phong duyệt');if(typeof cur!=='undefined'&&cur)renderPrj();else route();setTimeout(syncBom,1500)};
+async function syncBom(){try{const{data,error}=await sb.rpc('mh_tdh_bom_st',{p_may:null});if(error||!data)return false;let ch=0;
+ const by={};data.forEach(r=>{(by[r.bom]=by[r.bom]||[]).push(r)});
+ S.P.forEach(p=>(p.bom||[]).forEach(l=>{if(!l.mhSent||!l.bid||!by[l.bid])return;const r=by[l.bid].find(x=>x.phieu===l.pr);if(!r)return;const o=J(l);
+  if(['Trả lại','Từ chối'].includes(r.phieu_st)||r.st==='Hủy'){l.st='Nháp';l.rej=r.phieu+' '+(r.st==='Hủy'?'đã hủy dòng này':r.phieu_st.toLowerCase());l.pr='';delete l.mhSent}
+  else if(l.st==='Đã lấy'||l.st==='Đã về'){}
+  else if(r.st==='Đã nhập kho'||r.st==='Lấy từ kho'){if(+r.dg>0)l.price=+r.dg;if(l.code){if(!l.khoIn){khoIn(l.code,l.qty,l.price,'Mua hàng chung '+r.phieu,p.id,l.ncc,'Hàng về theo BOM');l.khoIn=1}l.st='Trong kho'}else l.st='Đã về';l.arr=r.khod||today}
+  else if(r.st==='Đã đặt'){if(+r.dg>0)l.price=+r.dg;l.st='Đã đặt';if(r.dh)l.dh=r.dh}
+  else if(['Đã duyệt','Đang mua'].includes(r.phieu_st))l.st='Đang so giá';
+  if(J(l)!==o)ch=1}));
+ if(ch)save();return !!ch}catch(e){return false}}
+loadMH().then(async c=>{if(await syncBom()||c)route()});
 setInterval(pull,30000);document.addEventListener('visibilitychange',pull);
 /* Tổng GĐ mở trang: tính lại doanh số tự động theo phân việc (trưởng phòng giao việc nhưng không xem được phần tiền) */
 if(canTien())S.P.forEach(p=>{if(!p.comMan&&p.tasks.some(t=>COMSTG[t.stage]&&t.who))comSync(p)});
 /* Phân quyền: quản lý ở web tổng */
 {const o=renderPerm;renderPerm=function(){o();const v=document.getElementById('tPerm');if(v&&!document.getElementById('realNote')){v.closest('.panel')?.insertAdjacentHTML('afterbegin','<div id="realNote" class="warnbox" style="margin-bottom:10px">Web thật: tài khoản, vai trò và quyền xem từng mục được Admin chỉnh ở <a href="../">Web tổng › Quản trị</a>. Ma trận dưới đây chỉ để xem, sửa ở đây không lưu. Danh sách nhân sự lấy từ Nhân sự; ở đây chỉ nhập lương / đơn giá giờ (Admin, Tổng GĐ).</div>')}}}
+{const o=renderMua;renderMua=function(){o();const v=document.getElementById('muaBody');if(v)v.insertAdjacentHTML('afterbegin','<div class="warnbox" style="margin-bottom:10px">Từ 21/12/2026 yêu cầu mua từ BOM máy được gửi sang phân hệ <a href="../mua-hang/">Mua hàng chung</a> (anh Phong duyệt, phòng mua hàng so giá, đặt hàng, nhập kho). Trạng thái từng dòng tự hiện trong BOM của máy. Tab này chỉ còn để xem phiếu cũ.</div>')}}
 window.__TDH={flush,pull,snap,ver,ev:x=>eval(x)};
 }
 
