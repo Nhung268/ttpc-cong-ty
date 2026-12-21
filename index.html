@@ -265,6 +265,7 @@ function render(){
  const isA=UI.view.startsWith('a:');
  $('#main').innerHTML=isA?areaV(UI.view.slice(2)):{home:homeV,dm:dmV,qt:qtV}[UI.view]();
  if(!isA)({home:()=>{},dm:bindDm,qt:bindQt})[UI.view]();
+ if(UI.view==='home'&&isAdmin(ME))bkLast().then(l=>{if(UI.view!=='home'||(l&&Date.now()-new Date(l.at)<7*864e5))return;const d=document.createElement('div');d.className='note';d.style.borderColor='var(--bad)';d.innerHTML=`<b>Nhắc sao lưu:</b> ${l?'đã hơn 7 ngày chưa tải sao lưu':'chưa sao lưu lần nào'}. <button data-go="qt" id="bkgo" style="min-height:32px;padding:3px 10px">Đến Sao lưu</button>`;$('#main').prepend(d);$('#bkgo').onclick=()=>{UI.sub.qt='sl';go('qt')}});
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 }
 /* ---------- Thanh phân hệ chạy dọc ---------- */
@@ -441,7 +442,12 @@ function qtV(){
   ${a.tabs.map(t=>`<tr><td>${esc(t[1])}</td>${a.roles.map(r=>a.id==='ns'&&t[0]==='luong'?'<td class="no">chỉ Admin</td>':`<td><input type="checkbox" data-mx="${a.id}|${r[0]}|${t[0]}" ${permOf(a.id,r[0]).includes(t[0])?'checked':''} aria-label="${esc(r[1])}: ${esc(t[1])}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
  }
  if(cur==='nk')h+=`<div class="scroll"><table class="stack" id="lt"><thead><tr><th>Lúc</th><th>Ai</th><th>Việc</th></tr></thead><tbody><tr><td colspan="3">Đang tải…</td></tr></tbody></table></div>`;
- if(cur==='sl')h+=`<div class="note">Bản chạy thử: bấm để chép toàn bộ tài khoản, vai trò và danh mục thành bảng, dán vào Excel lưu lại. Khi mua gói Pro, máy chủ tự sao lưu hằng ngày và web tự xuất file Excel lên Google Drive.</div><button class="pri" id="bcp">Chép bảng sao lưu</button>`;
+ if(cur==='sl')h+=`<div class="note"><b>Sao lưu theo phân hệ.</b> Mỗi phân hệ một file Excel (.xlsx) đủ toàn bộ dữ liệu trên máy chủ, mỗi bảng một trang tính, có trang "Đọc trước". Nên tải <b>mỗi tuần một lần</b> rồi kéo vào thư mục Google Drive "TTPC Sao lưu" (chỉ chia sẻ cho chị và Sếp). Khi web gặp sự cố, mở file trên Drive bằng Google Trang tính và chia sẻ phân hệ cần dùng cho đúng người.</div>
+  <p id="bkl" class="sm mute">Đang xem lần sao lưu gần nhất…</p>
+  <div class="row" style="margin:8px 0"><button class="pri" id="bkall">Tải tất cả phân hệ (1 file nén)</button></div>
+  <div class="grid" id="bkg">${BK_GR.map(g=>`<div class="card"><b>${esc(g[1])}</b><p class="sm mute" data-bkn="${g[0]}">…</p><button data-bk="${g[0]}">Tải file Excel</button></div>`).join('')}</div>
+  <p id="bks" class="sm mute" style="min-height:20px"></p>
+  <details style="margin-top:10px"><summary class="sm">Bảng tóm tắt tài khoản (cách cũ: chép để dán vào Excel)</summary><button id="bcp" style="margin-top:8px">Chép bảng tóm tắt</button></details>`;
  return h;
 }
 function bindQt(){
@@ -485,6 +491,13 @@ function bindQt(){
   if(c.checked){await q(sb.from('khung_role_tab').insert({area:a,role:r,tab:t}));D.rt.push({area:a,role:r,tab:t})}else{await q(sb.from('khung_role_tab').delete().eq('area',a).eq('role',r).eq('tab',t));D.rt=D.rt.filter(x=>!(x.area===a&&x.role===r&&x.tab===t))}
   await logIt(`${c.checked?'Cho':'Bỏ'} ${rname(a,r)} (${AR[a].name}) xem "${AR[a].tabs.find(x=>x[0]===t)[1]}"`)}catch(e){toast('Không lưu được: '+e.message);c.checked=!c.checked}});
  if($('#lt'))q(sb.from('khung_log').select('*').order('id',{ascending:false}).limit(300)).then(l=>{$('#lt').tBodies[0].innerHTML=l.map(x=>`<tr><td>${esc(new Date(x.at).toLocaleString('vi-VN'))}</td><td>${esc(P(x.ma_hs)?.ho_ten||'Hệ thống')}</td><td>${esc(x.viec)}</td></tr>`).join('')||'<tr><td colspan="3">Chưa có.</td></tr>'}).catch(e=>toast(e.message));
+ if($('#bkg')){let TB=[];const st=t=>$('#bks').textContent=t;
+  bkLast().then(l=>{$('#bkl').innerHTML=l?`Lần sao lưu gần nhất: <b>${esc(new Date(l.at).toLocaleString('vi-VN'))}</b>${(Date.now()-new Date(l.at))>7*864e5?' <span style="color:var(--bad)">· đã quá 7 ngày, nên tải lại</span>':''}`:'<span style="color:var(--bad)">Chưa sao lưu lần nào.</span>'});
+  q(sb.rpc('khung_backup_tables')).then(r=>{TB=r.map(x=>x.bang);BK_GR.forEach(g=>{const n=TB.filter(t=>g[2].test(t)).length;const e=document.querySelector(`[data-bkn="${g[0]}"]`);if(e)e.textContent=n?n+' bảng dữ liệu':'Chưa có dữ liệu trên máy chủ (phân hệ chưa chạy thật)';const b=document.querySelector(`[data-bk="${g[0]}"]`);if(b)b.disabled=!n})}).catch(e=>st('Không đọc được danh sách bảng: '+e.message));
+  const lock=v=>document.querySelectorAll('[data-bk],#bkall').forEach(b=>b.disabled=v||(b.dataset.bk&&!TB.some(t=>BK_GR.find(g=>g[0]===b.dataset.bk)[2].test(t))));
+  document.querySelectorAll('[data-bk]').forEach(b=>b.onclick=async()=>{const g=b.dataset.bk;lock(true);try{const f=await bkBuild(g,TB,t=>st('Đang đọc '+t+'…'));bkSave(f.name,f.blob);await logIt('Tải sao lưu '+BK_GR.find(x=>x[0]===g)[1]);st('Đã tải '+f.name)}catch(e){st('Lỗi: '+e.message)}lock(false)});
+  $('#bkall').onclick=async()=>{lock(true);try{const fs=[];for(const g of BK_GR){if(!TB.some(t=>g[2].test(t)))continue;const f=await bkBuild(g[0],TB,t=>st('Đang đọc '+t+'…'));fs.push({name:f.name,data:new Uint8Array(await f.blob.arrayBuffer())})}
+   bkSave(`TTPC-saoluu-${bkDay()}-tat-ca.zip`,zipStore(fs));await logIt('Tải sao lưu tất cả phân hệ ('+fs.length+' file)');st('Đã tải '+fs.length+' file trong 1 file nén. Giải nén rồi kéo các file Excel vào Google Drive.')}catch(e){st('Lỗi: '+e.message)}lock(false)};}
  if($('#bcp'))$('#bcp').onclick=async()=>{const rows=[['Mã HS','Tên đăng nhập','Họ tên','Chi nhánh','Bộ phận','Tài khoản','Admin',...AREAS.map(a=>a.name)],...D.staff.filter(p=>p.dang_lam).map(p=>[p.ma_hs,p.ten_dn||'',p.ho_ten,p.chi_nhanh,p.bo_phan,p.user_id?(p.khoa?'Khóa':'Có'):'Chưa',p.is_admin?'Có':'',...AREAS.map(a=>{const r=roleOf(p.ma_hs,a.id);return r?rname(a.id,r):''})]),[],['Mã KH','Tên chuẩn','Loại','Dùng ở','Thanh toán'],...D.kh.map(k=>[k.ma,k.ten,k.loai,(k.dung||[]).map(a=>AR[a]?.name).join(', '),k.thanh_toan||'']),[],['Mã vật tư','Tên','Nhóm','Đơn vị'],...D.vt.map(v=>[v.ma,v.ten,v.nhom,v.dvt])];
   try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));await logIt('Chép bảng sao lưu');toast('Đã chép. Dán vào Excel là ra bảng.')}catch(e){toast('Máy không cho chép')}};
 }
@@ -497,6 +510,61 @@ function accDialog(id,mode,after){
  $('#as').onclick=async()=>{const a=$('#a1').value;if(a.length<8){$('#ae').textContent='Cần ít nhất 8 ký tự';return}if(a!==$('#a2').value){$('#ae').textContent='Hai mật khẩu không giống nhau';return}
   $('#as').disabled=true;try{await fn({action:mode,ma_hs:id,password:a});if(mode==='create'){D.staff=await q(sb.from('khung_staff').select('*').order('ma_hs'))}d.close();toast(mode==='create'?'Đã tạo tài khoản cho '+p.ho_ten:'Đã đặt lại mật khẩu');after()}catch(e){$('#ae').textContent=e.message;$('#as').disabled=false}};
 }
+
+/* ---------- Sao lưu theo phân hệ: mỗi phân hệ một file Excel (.xlsx) đủ dữ liệu, mở được trên Google Drive ---------- */
+const BK_GR=[['chung','Danh mục chung và tài khoản',/^khung_/],['cs1','CS1 Gia công CNC',/^cs1_/],['tdh','CS1 Tự động hóa',/^tdh_/],['cs2','Sản xuất CS2',/^cs2_/],['ktc','Kế toán TTPC',/^ktc_/],['mh','Mua hàng chung',/^mh_/],['ns','Nhân sự',/^ns_/]];
+const BK_NAME={khung_staff:'Nhân viên',khung_area_role:'Vai trò từng khu',khung_role_tab:'Mẫu quyền vai trò',khung_user_tab:'Quyền riêng từng người',khung_sale:'Sale sản xuất',khung_customer:'Khách hàng',khung_customer_alias:'Tên khác của khách',khung_material:'Mã vật tư',khung_supplier:'Nhà cung cấp',khung_log:'Nhật ký web tổng'};
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=~0;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(~c)>>>0}})();
+function zipStore(files){ // files: [{name, data:Uint8Array}] -> Blob (không nén, đủ cho Excel và Drive)
+ const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)),dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+ for(const f of files){const nm=enc.encode(f.name),crc=CRC(f.data),h=new DataView(new ArrayBuffer(30));
+  [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,dt,2],[12,dd,2],[14,crc,4],[18,f.data.length,4],[22,f.data.length,4],[26,nm.length,2],[28,0,2]].forEach(([o,v,s])=>s===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+  parts.push(new Uint8Array(h.buffer),nm,f.data);
+  const c=new DataView(new ArrayBuffer(46));[[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,dt,2],[14,dd,2],[16,crc,4],[20,f.data.length,4],[24,f.data.length,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]].forEach(([o,v,s])=>s===4?c.setUint32(o,v,true):c.setUint16(o,v,true));
+  cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+f.data.length}
+ const cl=cen.reduce((n,x)=>n+x.length,0),e=new DataView(new ArrayBuffer(22));
+ [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,files.length,2],[10,files.length,2],[12,cl,4],[16,off,4],[20,0,2]].forEach(([o,v,s])=>s===4?e.setUint32(o,v,true):e.setUint16(o,v,true));
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'});
+}
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
+const colL=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+async function xlsxBlob(sheets){ // sheets: [{name, head:[], rows:[[]]}]
+ const enc=new TextEncoder(),f=[],add=(n,s)=>f.push({name:n,data:enc.encode(s)});
+ const used=new Set(),nm=sheets.map(s=>{let b=String(s.name).replace(/[\[\]:*?\/\\]/g,' ').slice(0,28)||'Sheet',n=b,i=2;while(used.has(n.toLowerCase()))n=b.slice(0,26)+'~'+i++;used.add(n.toLowerCase());return n});
+ add('[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+ add('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+ add('xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${nm.map((n,i)=>`<sheet name="${xe(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`);
+ add('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${nm.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${nm.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+ add('xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F0FE"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+ sheets.forEach((s,i)=>{const cell=(v,r,c,st)=>{const ref=colL(c)+r;if(v==null||v==='')return'';if(typeof v==='number'&&isFinite(v))return`<c r="${ref}"${st?' s="1"':''}><v>${v}</v></c>`;if(typeof v==='boolean')return`<c r="${ref}" t="b"${st?' s="1"':''}><v>${v?1:0}</v></c>`;return`<c r="${ref}" t="inlineStr"${st?' s="1"':''}><is><t xml:space="preserve">${xe(String(v).slice(0,32000))}</t></is></c>`};
+  const w=s.head.map((h,c)=>Math.min(60,Math.max(8,String(h).length,...s.rows.slice(0,200).map(r=>String(r[c]??'').length))+2));
+  add(`xl/worksheets/sheet${i+1}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${w.length?`<cols>${w.map((x,c)=>`<col min="${c+1}" max="${c+1}" width="${x}" customWidth="1"/>`).join('')}</cols>`:''}<sheetData><row r="1">${s.head.map((h,c)=>cell(h,1,c,1)).join('')}</row>${s.rows.map((r,ri)=>`<row r="${ri+2}">${r.map((v,c)=>cell(v,ri+2,c)).join('')}</row>`).join('')}</sheetData></worksheet>`)});
+ return zipStore(f);
+}
+const bkScal=v=>v==null?'':Array.isArray(v)?(v.every(x=>x==null||typeof x!=='object')?v.join(', '):JSON.stringify(v)):typeof v==='object'?JSON.stringify(v):v;
+const isObjArr=v=>Array.isArray(v)&&v.length&&v.every(x=>x&&typeof x==='object'&&!Array.isArray(x));
+function bkFlatten(table,rows){ // -> [{name, head, rows}] : bảng chính + bảng con cho danh sách lồng bên trong (ví dụ các dòng hàng của một đơn)
+ const main=[],kids={},key=(r,i)=>r.id??r.ma??r.ma_hs??r.k??(i+1);
+ const flat1=o=>{const x={};for(const[k,v]of Object.entries(o)){if(v&&typeof v==='object'&&!Array.isArray(v))for(const[k2,v2]of Object.entries(v))x[k+'.'+k2]=bkScal(v2);else x[k]=bkScal(v)}return x};
+ rows.forEach((r,i)=>{const o={};for(const[k,v]of Object.entries(r)){
+   if(v&&typeof v==='object'&&!Array.isArray(v)){for(const[k2,v2]of Object.entries(v)){if(isObjArr(v2))(kids[k+'.'+k2]=kids[k+'.'+k2]||[]).push(...v2.map((it,j)=>({'thuộc dòng':key(r,i),'stt':j+1,...flat1(it)})));else o[k+'.'+k2]=bkScal(v2)}}
+   else if(isObjArr(v))(kids[k]=kids[k]||[]).push(...v.map((it,j)=>({'thuộc dòng':key(r,i),'stt':j+1,...flat1(it)})));
+   else o[k]=bkScal(v)}main.push(o)});
+ const sh=(name,list)=>{const head=[...new Set(list.flatMap(o=>Object.keys(o)))];return{name,head,rows:list.map(o=>head.map(h=>o[h]))}};
+ const base=BK_NAME[table]||table;return[sh(base,main),...Object.entries(kids).map(([k,l])=>sh(base+' - '+k.split('.').pop(),l))];
+}
+async function bkFetch(t){const out=[];for(let a=0;;a+=1000){const d=await q(sb.from(t).select('*').range(a,a+999));out.push(...d);if(d.length<1000)break}return out}
+const bkDay=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+async function bkBuild(gid,tables,onStep){
+ const g=BK_GR.find(x=>x[0]===gid),ts=tables.filter(t=>g[2].test(t)),sheets=[],sum=[];
+ for(const t of ts){onStep&&onStep(t);let rows=[];try{rows=await bkFetch(t)}catch(e){sum.push([BK_NAME[t]||t,t,'Không đọc được: '+e.message]);continue}
+  const fl=bkFlatten(t,rows);sheets.push(...fl);fl.forEach((s,i)=>sum.push([s.name,i?t+' (bảng con)':t,s.rows.length]))}
+ const now=new Date().toLocaleString('vi-VN');
+ const readme={name:'Đọc trước',head:['Mục','Nội dung'],rows:[['Phân hệ',g[1]],['Sao lưu lúc',now],['Người tải',P(ME)?.ho_ten||ME],['Cách dùng','Mỗi trang tính là một bảng dữ liệu của phân hệ. Dòng đầu là tên cột. Bảng có chữ "bảng con" là các dòng chi tiết (ví dụ các dòng hàng của một đơn), cột "thuộc dòng" chỉ dòng gốc.'],['Khi web gặp sự cố','Mở file này trên Google Drive (Mở bằng Google Trang tính), chia sẻ cho người cần dùng tạm. Khi web chạy lại, báo Admin để nhập lại phần phát sinh.'],['Lưu ý bảo mật','File có thể có dữ liệu nhạy cảm. Chỉ chia sẻ cho đúng người, không để chế độ "bất kỳ ai có đường liên kết".'],[],['Trang tính','Bảng trên máy chủ','Số dòng'],...sum]};
+ return{name:`TTPC-saoluu-${bkDay()}-${gid}.xlsx`,blob:await xlsxBlob([readme,...sheets]),n:sheets.length};
+}
+const bkSave=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+async function bkLast(){try{const l=await q(sb.from('khung_log').select('at,viec').like('viec','Tải sao lưu%').order('id',{ascending:false}).limit(1));return l[0]||null}catch(e){return null}}
 
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){ME=null}});
 boot();
