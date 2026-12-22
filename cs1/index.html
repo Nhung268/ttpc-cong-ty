@@ -3531,6 +3531,27 @@ Act.posave=()=>{const o=OB(POI.o);if(!o)return;const on=new Set([...document.que
 {const _s=sBg;sBg=function(o){_s(o);const b=$('subBody');if(!b||!(isCom()||isMgr())||!['yc','bg','ch'].includes(o.st))return;
  b.insertAdjacentHTML('afterbegin',`<p style="margin:0 0 8px"><button class="sm" data-a="poimp" data-o="${o.id}">Nhập dòng hàng từ file PO / file Excel khách gửi</button></p>`)}}
 
+/* ===== 23/12: khách hỏi giá nhiều mã nhưng chỉ chốt một phần. Ở bước "Khách chốt" tích mã khách lấy;
+   mã không tích tách sang một báo giá riêng ghi "khách không lấy" (vẫn giữ để tra lịch sử giá), không vào đơn hàng ===== */
+Chg.chot=(d,v)=>{const o=OB(d.o),p=o&&PB(o,d.p);if(!p)return;if(v)delete p.noCh;else p.noCh=1;rerender()};
+Act.chotall=d=>{const o=OB(d.o);if(!o)return;const all=o.parts.every(p=>!p.noCh);o.parts.forEach(p=>{if(all)p.noCh=1;else delete p.noCh});save();rerender()};
+{const _c=convForm;convForm=function(o){const h=_c.apply(this,arguments);if(!o||o.oc||!isCom()||o.parts.length<2||!['yc','bg','ch'].includes(o.st))return h;
+ const n=o.parts.filter(p=>!p.noCh).length;
+ const box=`<div class="panel" style="background:#fff8e1;margin:0 0 10px"><div class="row sp"><b>Mã khách chốt: ${n}/${o.parts.length}</b><button class="sm" data-a="chotall" data-o="${o.id}">${n===o.parts.length?'Bỏ tích tất cả':'Tích tất cả'}</button></div>
+ <p class="hint" style="margin:4px 0">Bỏ tích mã khách không lấy. Mã bỏ tích không vào đơn hàng, được tách sang một báo giá riêng ghi "Khách không lấy" để sau này tra lại giá.</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 12px">${o.parts.map((p,i)=>`<label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" data-c="chot" data-o="${o.id}" data-p="${p.id}" ${p.noCh?'':'checked'} style="width:16px;min-height:16px">${i+1}. ${esc(p.name||'')}${p.dwgKh||p.dwg?' · '+esc(p.dwgKh||p.dwg):''} <span class="mute">(SL ${p.qty||0})</span></label>`).join('')}</div></div>`;
+ return box+h}}
+{const _s=Act.convsave;Act.convsave=d=>{const o=OB(d.o);if(!o||!o.parts.some(p=>p.noCh))return _s(d);
+ const keep=o.parts.filter(p=>!p.noCh),drop=o.parts.filter(p=>p.noCh);if(!keep.length){toast('Chưa tích mã nào khách chốt');return}
+ o.parts=keep;_s(d);
+ if(!o.oc){o.parts=o.parts.concat(drop);return} /* chưa chốt được (thiếu thông tin): trả lại như cũ */
+ const docs=(o.docs||[]).filter(x=>x.pid&&drop.some(p=>p.id===x.pid));
+ const c=JSON.parse(JSON.stringify(Object.assign({},o,{parts:drop,docs,ships:[],pays:[],jobs:[],qc:[]})));
+ Object.assign(c,{id:uid('o'),code:(o.code||'')+' (không lấy)',st:'truot',oc:'',po:'',noPO:0,lostWhy:'Khách không lấy các mã này khi chốt đơn '+(o.oc||''),from:o.id});
+ c.parts.forEach(p=>delete p.noCh);delete c.maAuto;S.O.push(c);
+ o.docs=(o.docs||[]).filter(x=>!docs.includes(x));o.split=(o.split||[]).concat([{id:c.id,n:drop.length,d:today}]);
+ save();toast('Đã chốt '+keep.length+' mã. '+drop.length+' mã khách không lấy tách sang báo giá '+c.code);rerender()}}
+
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
 const R=window.__R,ME=R.ME,sb=KHUNG.sb,J=x=>JSON.stringify(x);
