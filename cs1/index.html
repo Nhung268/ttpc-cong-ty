@@ -3236,6 +3236,83 @@ const _rMa23=rMa;rMa=function(){_rMa23();const el=$('v-ma');if(!el||!can('ma'))r
 if(!ROLES.some(r=>r[0]==='tk'))ROLES.splice(ROLES.findIndex(r=>r[0]==='cam'),0,['tk','Thiết kế']);
 {const _dp23=defPerm;defPerm=function(){const p=_dp23();p.tk=['ma'];return p}}
 if(!S.perm.tk)S.perm.tk=['ma'];
+/* ---- 22/12 chị: THIẾT KẾ TRƯỚC BÁO GIÁ (khách chưa có bản vẽ) ----
+   o.tkq = {no, st:'cho'|'lam'|'xong'|'ok', by, d, who:[], due, gv:{by,d}, xd, ok:{by,d}, rev:[{n,note,by,d}]}
+   cho = chờ anh Hai (GĐ sản xuất) giao · lam = thiết kế đang dựng · xong = chờ khách xác nhận · ok = khách đồng ý, được báo giá.
+   Thiết kế làm trong tab Mã hàng, không thấy tên khách. Không có phí thiết kế trên báo giá; doanh số thiết kế chỉ tính khi thành đơn. */
+const TKQ_ST={cho:'Chờ GĐ sản xuất giao thiết kế',lam:'Thiết kế đang dựng bản vẽ',xong:'Chờ khách xác nhận bản vẽ',ok:'Khách đã đồng ý bản vẽ'};
+const tkqGiver=()=>S.staff.filter(s=>s.on!==false&&s.rk==='gdsx').map(s=>s.n);
+const tkqCanGive=()=>['admin','gd','gdsx'].includes(meRk());
+/* có người vai trò Thiết kế thì chỉ hiện họ (nhận được thông báo); chưa có ai thì dùng danh sách tên thưởng thiết kế */
+const tkqPeople=()=>{const a=S.staff.filter(s=>s.on!==false&&s.rk==='tk').map(s=>s.n);return a.length?a:(S.cfg.tkList||[]).slice()};
+const tkqMine=o=>o.tkq&&((o.tkq.who||[]).includes(S.me)||(o.tkq.who||[]).some(n=>S.me.split(' ').pop()===n));
+const tkqSale=o=>[o.by,o.qBy].filter(Boolean);
+const tkqDocs=o=>(o.docs||[]).filter(d=>d.tkq);
+const tkqNo=o=>{const t=new Date(),y=String(t.getFullYear()).slice(2);return 'TK'+y+pad(t.getMonth()+1)+pad(t.getDate())+'-'+String(o.id).slice(-3).toUpperCase()};
+const tkqBlock=o=>o&&o.tkq&&o.tkq.st!=='ok';
+const tkqShort=n=>{const L=S.cfg.tkList||[];return L.find(x=>x===n||String(n).split(' ').pop()===x)||''};
+
+/* 1. Form yêu cầu: chọn khách đã có bản vẽ / cần thiết kế */
+{const _r=rYc;rYc=function(){_r.apply(this,arguments);const t=$('nNeed');if(!t||$('nTkq'))return;
+ t.parentElement.insertAdjacentHTML('afterend',`<div id="nTkq" style="margin-top:8px;padding:8px;border:1px dashed var(--line)"><label>Bản vẽ của khách</label>
+ <label style="display:block;font-weight:normal"><input type="radio" name="nTk" value="" checked> Khách đã có bản vẽ đủ thông tin (PDF, 2D, 3D): Sale bóc công đoạn, tính giá luôn</label>
+ <label style="display:block;font-weight:normal"><input type="radio" name="nTk" value="1"> Khách chưa có bản vẽ, cần thiết kế dựng bản vẽ sơ bộ trước khi báo giá (GĐ sản xuất giao người thiết kế)</label></div>`)}}
+{const _n=Act.ycnew;Act.ycnew=async d=>{const want=!!(document.querySelector('input[name=nTk]:checked')||{}).value,n0=S.O.length;await _n(d);
+ const o=S.O.length>n0?S.O[S.O.length-1]:null;if(o&&want)tkqStart(o)}}
+function tkqStart(o){o.tkq={no:tkqNo(o),st:'cho',by:S.me,d:today,who:[],due:'',rev:[]};save();
+ notify(tkqGiver(),'Yêu cầu '+o.code+' cần thiết kế dựng bản vẽ sơ bộ trước báo giá: anh giao người thiết kế','o-'+o.id);toast('Đã báo GĐ sản xuất giao người thiết kế');rerender()}
+Act.tkqon=d=>{const o=OB(d.o);if(!o||o.tkq)return;tkqStart(o)};
+Act.tkqoff=d=>{const o=OB(d.o);if(!o||!o.tkq||o.tkq.st!=='cho')return;delete o.tkq;save();rerender()};
+
+/* 2. Giao việc (anh Hai), xong, khách đồng ý / sửa */
+Act.tkqgiao=d=>{const o=OB(d.o),q=o&&o.tkq;if(!q||!tkqCanGive())return;const w=[...document.querySelectorAll('input[data-tkqw="'+o.id+'"]:checked')].map(x=>x.value),due=($('tkqDue_'+o.id)||{}).value||'';
+ if(!w.length){toast('Tích ít nhất 1 người thiết kế');return}const nw=w.filter(n=>!(q.who||[]).includes(n));q.who=w;q.due=due;q.gv={by:S.me,d:today};if(q.st==='cho')q.st='lam';save();
+ notify(nw.length?nw:w,'Việc thiết kế '+q.no+': dựng bản vẽ sơ bộ'+(due?' trước '+dvn(due):'')+'. Xem ở tab Mã hàng','ma');ok('Đã giao '+w.join(', '))};
+Act.tkqup=async d=>{const o=OB(d.o),q=o&&o.tkq;if(!q)return;const fs=[...((($('tkqF_'+o.id)||{}).files)||[])];if(!fs.length){toast('Chọn file bản vẽ trước');return}let n=0;
+ for(const f of fs){const id=uid('d');try{await fPut(id,f)}catch(e){toast('Không lưu được '+f.name);continue}o.docs.push({id,name:f.name,by:S.me,d:today,kind:isImg(f.name)?'anh':'bv',tkq:1,rev:String((q.rev||[]).length)});n++}
+ save();if(n)toast('Đã tải '+n+' file');rerender()};
+Act.tkqxong=d=>{const o=OB(d.o),q=o&&o.tkq;if(!q||q.st!=='lam')return;if(!tkqDocs(o).length){toast('Tải bản vẽ sơ bộ lên trước');return}
+ q.st='xong';q.xd={by:S.me,d:today};save();notify(tkqSale(o),'Bản vẽ sơ bộ '+o.code+' đã xong: gửi khách xem rồi bấm Khách đồng ý hoặc Khách yêu cầu sửa','o-'+o.id);ok('Đã báo Sale gửi khách xác nhận')};
+Act.tkqok=d=>{const o=OB(d.o),q=o&&o.tkq;if(!q||q.st!=='xong')return;q.st='ok';q.ok={by:S.me,d:today};save();
+ notify([...(q.who||[]),...tkqGiver()],'Khách đã đồng ý bản vẽ sơ bộ '+q.no+'. Sale tính giá, báo giá','ma');ok('Khách đã đồng ý. Giờ tính giá và báo giá được rồi')};
+Act.tkqsua=d=>{const o=OB(d.o),q=o&&o.tkq;if(!q||q.st!=='xong')return;const note=(($('tkqN_'+o.id)||{}).value||'').trim();if(!note){toast('Ghi khách muốn sửa gì');return}
+ q.rev=q.rev||[];q.rev.push({n:q.rev.length+1,note,by:S.me,d:today});q.st='lam';save();
+ notify(q.who||[],'Khách yêu cầu sửa bản vẽ '+q.no+' (lần '+q.rev.length+'): '+note,'ma');ok('Đã gửi lại thiết kế sửa lần '+q.rev.length)};
+
+/* khung hiện trạng thái + nút (dùng ở trang đơn và tab Mã hàng) */
+function tkqBox(o,inMa){const q=o.tkq;if(!q)return '';const me=tkqMine(o)||meRk()==='admin',sale=isCom()||isMgr(),D=tkqDocs(o),Y=(typeof ycDocsOf==='function'?ycDocsOf(o):[]).filter(x=>!x.tkq);
+ const btn=x=>`<button class="sm" data-a="dopen" data-o="${o.id}" data-d="${x.id}" style="margin:2px">${esc(x.name)}${x.tkq&&x.rev&&x.rev!=='0'?' (sửa '+esc(x.rev)+')':''}</button>`;
+ let h=`<div class="panel" style="border-left:4px solid var(--gold)"><div class="row sp"><b>Thiết kế trước báo giá · ${esc(q.no)}</b>${tag(TKQ_ST[q.st],q.st==='ok'?'ok':'warn')}</div>`;
+ if(inMa)h+=`<div style="margin:4px 0"><small class="mute">Khách cần:</small> ${esc(o.need||'')}</div>`;
+ if(Y.length)h+=`<div><small class="mute">Ảnh, file khách gửi:</small> ${Y.map(btn).join('')}</div>`;
+ h+=`<div><small class="mute">Người thiết kế:</small> ${(q.who||[]).map(esc).join(', ')||'chưa giao'}${q.due?' · hạn '+dvn(q.due):''}${q.gv?' <small class="mute">(giao bởi '+esc(q.gv.by)+' '+dvn(q.gv.d)+')</small>':''}</div>`;
+ if((q.rev||[]).length)h+=`<div><small class="mute">Khách yêu cầu sửa:</small>${q.rev.map(r=>`<div><small>Lần ${r.n} (${dvn(r.d)}): ${esc(r.note)}</small></div>`).join('')}</div>`;
+ h+=`<div><small class="mute">Bản vẽ sơ bộ TTPC:</small> ${D.length?D.map(btn).join(''):'<small class="mute">chưa có</small>'}</div>`;
+ if(tkqCanGive()&&['cho','lam'].includes(q.st))h+=`<div style="margin-top:6px"><small><b>Giao người thiết kế</b> (tích một hay nhiều người):</small><div class="row" style="gap:10px;flex-wrap:wrap">${tkqPeople().map(n=>`<label style="font-weight:normal"><input type="checkbox" data-tkqw="${o.id}" value="${esc(n)}" ${(q.who||[]).includes(n)?'checked':''}> ${esc(n)}</label>`).join('')||'<small class="mute">Chưa có ai vai trò Thiết kế (Admin gán trong Quản trị)</small>'}
+  <label style="font-weight:normal">Hạn xong <input type="date" id="tkqDue_${o.id}" value="${esc(q.due||'')}"></label><button class="sm pri" data-a="tkqgiao" data-o="${o.id}">${q.st==='cho'?'Giao việc':'Lưu người giao'}</button></div></div>`;
+ if(q.st==='lam'&&(me||tkqCanGive()))h+=`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><input type="file" id="tkqF_${o.id}" multiple accept=".pdf,image/*,.dwg,.dxf,.step,.stp,.igs,.x_t,.sldprt,.sldasm,.xls,.xlsx"><button class="sm" data-a="tkqup" data-o="${o.id}">Tải bản vẽ sơ bộ</button><button class="sm pri" data-a="tkqxong" data-o="${o.id}">Xong bản vẽ sơ bộ, báo Sale</button></div>`;
+ if(q.st==='xong'&&!inMa&&sale)h+=`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap;align-items:flex-end"><button class="sm pri" data-a="tkqok" data-o="${o.id}">Khách đồng ý bản vẽ</button><input id="tkqN_${o.id}" placeholder="Khách muốn sửa gì" style="min-width:240px"><button class="sm" data-a="tkqsua" data-o="${o.id}">Khách yêu cầu sửa</button></div>`;
+ if(q.st!=='ok'&&!inMa)h+=`<p class="hint" style="margin:6px 0 0">Khách chưa đồng ý bản vẽ thì chưa gửi duyệt, chưa in báo giá cho khách được.</p>`;
+ if(q.st==='cho'&&!inMa&&sale)h+=`<button class="sm" data-a="tkqoff" data-o="${o.id}" style="margin-top:4px">Bỏ, khách đã có bản vẽ</button>`;
+ return h+'</div>'}
+
+/* trang đơn: khung ở đầu mục Chi tiết & báo giá; đơn chưa có thì Sale bật được */
+{const _s=sBg;sBg=function(o){_s(o);const b=$('subBody');if(!b)return;
+ if(o.tkq)b.insertAdjacentHTML('afterbegin',tkqBox(o,false));
+ else if(['yc','bg'].includes(o.st)&&(isCom()||isMgr()))b.insertAdjacentHTML('afterbegin',`<p style="margin:0 0 8px"><button class="sm" data-a="tkqon" data-o="${o.id}">Khách chưa có bản vẽ: nhờ thiết kế dựng bản vẽ sơ bộ</button></p>`)}}
+
+/* chặn gửi duyệt / duyệt / in khi khách chưa đồng ý bản vẽ */
+['subm','appr','paper'].forEach(k=>{const f=Act[k];if(!f)return;Act[k]=function(d){const o=OB(d&&d.o);if(tkqBlock(o)){toast('Khách chưa đồng ý bản vẽ sơ bộ ('+TKQ_ST[o.tkq.st]+')');return}return f.apply(this,arguments)}});
+
+/* tab Mã hàng: mục "Thiết kế trước báo giá" (ẩn tên khách) */
+{const _m=rMa;rMa=function(){_m.apply(this,arguments);const el=$('v-ma');if(!el||!can('ma'))return;
+ const L=S.O.filter(o=>o.tkq&&o.tkq.st!=='ok'&&['yc','bg','ch'].includes(o.st)&&(tkqCanGive()||isMgr()||tkqMine(o)||meRk()==='admin'));
+ const mine=L.filter(o=>o.tkq.st==='lam'&&tkqMine(o)).length;
+ el.insertAdjacentHTML('afterbegin',`<div class="panel"><h2>Thiết kế trước báo giá (khách chưa có bản vẽ)${mine?' · '+tag(mine+' việc của bạn','warn'):''}</h2>${L.length?L.map(o=>tkqBox(o,true)).join(''):'<p class="hint">Không có yêu cầu nào cần dựng bản vẽ sơ bộ.</p>'}</div>`)}}
+
+/* chốt đơn: mã từ bản vẽ TTPC dựng → tự điền phân loại TK jig + người thiết kế (chỉ khi chưa chọn) */
+{const _c=convForm;convForm=function(o){if(o&&o.tkq&&o.tkq.st==='ok'){const who=(o.tkq.who||[]).map(tkqShort).filter(Boolean);
+ o.parts.forEach(p=>{if(p.tkL)return;p.tkL='jig';p.tk=who.length===1?who[0]:'';p.fl='-'});save()}return _c.apply(this,arguments)}}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
