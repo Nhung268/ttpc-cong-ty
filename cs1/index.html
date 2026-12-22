@@ -761,7 +761,9 @@ function xlRows(files){const P=new DOMParser(),ss=[];
  const sh=Object.keys(files).filter(k=>k.includes('worksheets')).sort()[0];if(!sh)return [];
  const doc=P.parseFromString(files[sh],'application/xml');
  return [...doc.getElementsByTagName('row')].map(r=>{const o={};[...r.getElementsByTagName('c')].forEach(c=>{const col=(c.getAttribute('r')||'').replace(/\d+/g,''),t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];
-  o[col]=t==='inlineStr'?[...c.getElementsByTagName('t')].map(x=>x.textContent).join(''):t==='s'&&v?ss[+v.textContent]:v?v.textContent:''});return o})}
+  o[col]=t==='inlineStr'?[...c.getElementsByTagName('t')].map(x=>x.textContent).join(''):t==='s'&&v?ss[+v.textContent]:v?xlNum(v.textContent,t):''});return o})}
+/* ô số Google Sheets xuất ra dạng "9.0", "7200000.0", "1.2E7": đổi về số nguyên "9" để num() kiểu VN (dấu chấm = hàng nghìn) không nhân 10 */
+function xlNum(x,t){if(t&&t!=='n')return x;if(/^-?\d+\.0+$/.test(x))return x.replace(/\.0+$/,'');if(/e/i.test(x)&&!isNaN(+x)&&Number.isInteger(+x))return String(+x);return x}
 function fwDate(v){v=String(v||'').trim();let m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);if(m)return `${m[3]}-${pad(+m[2])}-${pad(+m[1])}T${pad(+m[4])}:${m[5]}`;
  if(/^\d+(\.\d+)?$/.test(v)){const d=new Date(Math.round((+v-25569)*864e5));return d.toISOString().slice(0,16)}return ''}
 async function fwImport(f){try{const rows=xlRows(await unzipXlsx(await f.arrayBuffer()));
@@ -2153,8 +2155,11 @@ Act.khimpok=()=>{if(!canKh())return;let a=0,b=0;const put=(c,x)=>{KH_COLS.forEac
  KHI=[];$('dlg').close();ok('Đã thêm '+a+' khách'+(b?', ghi đè '+b+' khách':''))};
 
 /* ===== 2026-12-16 Nhập đơn hàng cũ từ file Excel QT-05-BM01 (dùng một lần khi chuyển sang web thật) ===== */
-const DI_H={ngay:/^ngay nhan$/,nam:/^nam nhan$/,mkh:/^ma kh$/,kh:/^khach hang$/,tt:/^trang thai$/,po:/^so po\b/,ten:/^ten hang$/,bv:/^so ban ve$/,vl:/^vat lieu$/,dvt:/^dvt$/,sl:/^so luong$/,dg:/^don gia$/,tien:/^thanh tien$/,du:/^ngay giao du kien$/,thuc:/^ngay giao thuc te$/,ord:/^nguoi o(r)?der$/,tk:/^phan loai thiet ke$/,mh:/^ma h(ang|oa)$/,hd:/^xuat hd$/,gc:/^ghi chu$/,jtt:/^don gia jig ttpc/,jng:/^don gia jig\s*d[aă]t ngoai/};
+const DI_H={ngay:/^ngay nhan$/,nam:/^nam nhan$/,mkh:/^ma kh$/,kh:/^(ten )?khach( hang)?$/,tt:/^trang thai$/,po:/^so po\b/,ten:/^ten hang$/,bv:/^so ban ve$/,vl:/^vat lieu$/,dvt:/^dvt$/,sl:/^so luong$/,dg:/^don gia$/,tien:/^thanh tien$/,du:/^ngay giao du kien$/,thuc:/^ngay giao thuc te$/,ord:/^nguoi o(r)?der$/,tk:/^(phan loai|pl) thiet ke$/,mh:/^ma h(ang|oa)$/,hd:/^xuat hd$/,gc:/^ghi chu$/,jtt:/^don gia jig ttpc/,jng:/^don gia jig\s*d[aă]t ngoai/};
 const diN=s=>khNorm(String(s||'').replace(/\s+/g,' '));
+/* số trong file: "9", "9.5" (thập phân), "38.000" / "1.234.567" (hàng nghìn), "38.000,5" */
+const diNum=v=>{const t=String(v??'').replace(/[^\d.,-]/g,'');if(!t)return 0;const x=/^-?\d{1,3}([.,]\d{3})+$/.test(t)?Number(t.replace(/[.,]/g,'')):/^-?\d+\.\d{1,2}$/.test(t)?Number(t):Number(t.replace(/\.(?=.*[.,])/g,'').replace(/\./g,'').replace(',','.'));return isNaN(x)?0:x};
+const diTT=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
 const diClean=s=>String(s==null?'':s).replace(/\r/g,'').trim();
 /* cột PHÂN LOẠI THIẾT KẾ (TK jig, TK máy + Follow, Follow, Không TK…) → phân loại thưởng thiết kế p.tkL; trống thì để chọn sau */
 function diTkL(t){const n=diN(t);if(!n)return undefined;const fl=/follow|theo doi/.test(n),tk=/\btk\b|thiet ke|jig|may/.test(n);
@@ -2175,6 +2180,8 @@ function diShip(txt,yr,base,qty){const t=diClean(txt).replace(/\n+/g,'\n');const
  if(sum>qty)r.warn='Tổng đã giao '+sum+' lớn hơn số lượng '+qty;
  else if(r.con!=null&&sum+r.con!==qty)r.warn='Đã giao '+sum+' + còn '+r.con+' khác số lượng '+qty;
  return r}
+/* file Khách lẻ: cột MÃ KH chung (KE), khách thật ở cột TÊN KHÁCH → mỗi tên khách là một dòng ghép khách */
+const diK=x=>x.kh&&(!x.mkh||/^(KE|KL)$/.test(x.mkh))?'KE:'+x.kh.replace(/\s+/g,' ').trim():(x.mkh||'?');
 let DI={rows:[],map:{},file:'',paidOpt:true};
 async function diRead(f){const isCsv=/\.csv$/i.test(f.name);let sheets=[];
  if(isCsv)sheets=[{name:f.name,rows:khCsv((await f.text()).replace(/^﻿/,''))}];
@@ -2187,33 +2194,40 @@ async function diRead(f){const isCsv=/\.csv$/i.test(f.name);let sheets=[];
 function diBuild(H,rows){const out=[];rows.forEach((r,i)=>{const g=k=>H[k]?diClean(r[H[k]]):'';const ten=g('ten').replace(/\n+/g,' '),slT=g('sl');
  if(!ten&&!slT)return;if(/^\d+$/.test(ten)&&/^\d+$/.test(g('ngay')||'0'))return;
  const yr=+(g('nam')||String(new Date(today).getFullYear()).slice(2));const y4=yr<100?2000+yr:yr;
- let nhan=diDate(g('ngay'),y4,'')||'';if(nhan&&nhan>addD(today,1))nhan=(+nhan.slice(0,4)-1)+nhan.slice(4);const x={i,ten,mkh:g('mkh').toUpperCase(),kh:g('kh'),tt:g('tt'),po:g('po').replace(/\s+/g,''),bv:g('bv'),vl:g('vl'),dvt:g('dvt'),jtt:num(g('jtt')),jng:num(g('jng')),sl:num(slT),dg:num(g('dg')),tien:num(g('tien')),nhan,y4,
-  duT:g('du'),thuc:diDate(g('thuc'),y4,nhan),ord:g('ord'),tk:g('tk'),mh:g('mh').replace(/\s+/g,''),hd:g('hd'),hdD:diDate(H.hdD?diClean(r[H.hdD]):'',y4,nhan),gc:g('gc'),on:true};
+ let nhan=diDate(g('ngay'),y4,'')||'';if(nhan&&nhan>addD(today,1))nhan=(+nhan.slice(0,4)-1)+nhan.slice(4);
+ /* đơn năm trước chép sang file năm nay: ô ngày ghi năm 2026 nhưng cột NĂM NHẬN ghi 25 → lấy năm theo cột NĂM NHẬN */
+ if(nhan&&H.nam&&g('nam')&&+nhan.slice(0,4)===y4+1)nhan=y4+nhan.slice(4);const x={i,ten,mkh:g('mkh').toUpperCase(),kh:g('kh'),tt:g('tt'),po:g('po').replace(/\s+/g,''),bv:g('bv'),vl:g('vl'),dvt:g('dvt'),jtt:diNum(g('jtt')),jng:diNum(g('jng')),sl:/^\s*\d+(\s*\+\s*\d+)+\s*$/.test(slT)?slT.split('+').reduce((a,b)=>a+ +b,0):diNum(slT),dg:diNum(g('dg')),tien:diNum(g('tien')),nhan,y4,
+  duT:g('du'),thuc:diFixY(diDate(g('thuc'),y4,nhan),nhan),ord:g('ord'),tk:g('tk'),mh:g('mh').replace(/\s+/g,''),hd:g('hd'),hdD:diFixY(diDate(H.hdD?diClean(r[H.hdD]):'',y4,nhan),nhan),gc:g('gc'),on:true};
+ if(!x.dg&&x.tien&&x.sl){x.dg=Math.round(x.tien/x.sl);x.dgTu=1}
+ /* cột SỐ PO ghi chữ (TRẢ TM, TRẢ BÙ HÀNG, Mẫu) thì là ghi chú, không phải số PO */
+ if(x.po&&!/\d/.test(x.po)){x.gc=[g('po'),x.gc].filter(Boolean).join(' · ');x.po=''}
  diCheck(x);out.push(x)});return out}
 /* file kiểu Cresyn: cột dự kiến ghi các lần giao lẻ, cột THỰC TẾ là ngày giao nốt phần còn lại → cộng phần còn lại vào ngày thực tế */
 function diFill(x){const s=x.sh;if(!x.thuc)return;if(!s.ships.length){if(s.warn&&/Không đọc được/.test(s.warn))s.warn='';return}
  const sum=s.ships.reduce((a,z)=>a+z.q,0),last=s.ships.map(z=>z.d).sort().pop();
  if(sum<x.sl&&s.con==null&&x.thuc>=last){s.ships.push({d:x.thuc,q:x.sl-sum});s.fill=1}}
-function diCheck(x){const W=[],E=[];x.sh=diShip(x.duT,x.y4,x.nhan,x.sl);diFill(x);
+/* ngày giao / HĐ ghi nhầm năm sau (hơn 330 ngày sau ngày nhận, lùi 1 năm vẫn hợp lý) → lùi 1 năm */
+function diFixY(d,nhan){if(!d||!nhan)return d;const b=d.replace(/^\d{4}/,y=>+y-1);return (Date.parse(d)-Date.parse(nhan))/864e5>330&&b>=addD(nhan,-30)?b:d}
+function diCheck(x){const W=[],E=[];x.sh=diShip(x.duT,x.y4,x.nhan,x.sl);x.sh.due=diFixY(x.sh.due,x.nhan);x.sh.ships.forEach(z=>z.d=diFixY(z.d,x.nhan));diFill(x);
  if(/^h[uủ]y\b/i.test(diClean(x.duT))||/huy po/.test(diN(x.duT)))E.push('Cột ngày giao ghi hủy, không nhập');
  if(/huy/.test(diN(x.tt)))E.push('Đơn đã hủy PO, không nhập');if(!x.ten)E.push('Thiếu tên hàng');if(!(x.sl>0))E.push('Thiếu số lượng');if(!x.nhan)W.push('Thiếu ngày nhận');
- if(!x.dg)W.push('Thiếu đơn giá');else if(x.tien&&Math.abs(x.tien-x.dg*x.sl)>1000)W.push('Thành tiền '+fm(x.tien)+' khác SL × đơn giá');
- if(x.sh.warn)W.push(x.sh.warn);if(!DI.map[x.mkh||'?'])W.push('Chưa chọn khách cho mã "'+(x.mkh||'trống')+'"');else if(DI.guess&&DI.guess[x.mkh||'?']&&DI.map[x.mkh||'?']===DI.guess[x.mkh||'?'])W.push('Mã KH trong file là "'+(x.mkh||'trống')+'", web tạm gán khách chính của file ('+DI.map[x.mkh||'?']+'), kiểm lại');
- x.key=[DI.map[x.mkh||'?']||x.mkh,x.po,khNorm(x.ten),x.sl,x.nhan].join('|');
+ if(!x.dg)W.push('Thiếu đơn giá');else if(x.dgTu)W.push('Không có đơn giá, lấy thành tiền ÷ SL');else if(x.tien&&Math.abs(x.tien-x.dg*x.sl)>1000)W.push('Thành tiền '+fm(x.tien)+' khác SL × đơn giá');
+ if(x.sh.warn)W.push(x.sh.warn);if(!DI.map[diK(x)])W.push('Chưa chọn khách cho mã "'+(x.mkh||'trống')+'"');else if(DI.guess&&DI.guess[diK(x)]&&DI.map[diK(x)]===DI.guess[diK(x)])W.push('Mã KH trong file là "'+(x.mkh||'trống')+'", web tạm gán khách chính của file ('+DI.map[diK(x)]+'), kiểm lại');
+ x.key=[DI.map[diK(x)]||x.mkh,x.po,khNorm(x.ten),x.sl,x.nhan].join('|');
  if(S.O.some(o=>o.parts.some(p=>p.impK===x.key))){x.dup=1;x.on=false}
  x.E=E;x.W=W;x.lv=E.length?'do':W.length?'vang':'xanh';if(E.length)x.on=false}
-function diAutoMap(rows){const ks=[...new Set(rows.map(x=>x.mkh||'?'))];DI.guess={};ks.forEach(k=>{if(DI.map[k]!=null)return;const al={TTA:'TDH','TĐH':'TDH',CN:'CRE'};let c=S.cust.find(c=>c.k.toUpperCase()===(al[k]||k));
-  if(!c){const n=khNorm(k);c=S.cust.find(c=>khNorm(c.n)===n||khNorm(c.k)===n)}DI.map[k]=c?c.k:''});
+function diAutoMap(rows){const ks=[...new Set(rows.map(x=>diK(x)))];DI.guess={};ks.forEach(k0=>{if(DI.map[k0]!=null)return;const k=k0.replace(/^KE:/,'').toUpperCase();const al={TTA:'TDH','TĐH':'TDH',CN:'CRE'};let c=S.cust.find(c=>c.k.toUpperCase()===(al[k]||k))||S.cust.find(c=>(c.mk||'').toUpperCase()===k);
+  if(!c){const n=khNorm(k);c=S.cust.find(c=>khNorm(c.n)===n||khNorm(c.k)===n)}DI.map[k0]=c?c.k:''});
  /* mã KH trống hoặc gõ nhầm (vd "THỨ 2") → tạm gán khách chiếm đa số trong file, dòng hiện vàng để kiểm lại */
- const cnt={};rows.forEach(x=>{const m=DI.map[x.mkh||'?'];if(m)cnt[m]=(cnt[m]||0)+1});const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0],tot=rows.length;
+ const cnt={};rows.forEach(x=>{const m=DI.map[diK(x)];if(m)cnt[m]=(cnt[m]||0)+1});const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0],tot=rows.length;
  if(top&&cnt[top]>=tot*0.8)ks.forEach(k=>{if(!DI.map[k]&&(k==='?'||/^thu \d|^lan \d/.test(khNorm(k)))){DI.map[k]=top;DI.guess[k]=top}})}
 Chg.diimp=async()=>{const f=$('diF')&&$('diF').files[0];if(!f)return;try{const {H,rows}=await diRead(f);DI.file=f.name;DI.map={};DI.H=H;DI.raw=rows;DI.rows=diBuild(H,rows);diAutoMap(DI.rows);DI.rows.forEach(diCheck);diDlg()}catch(e){toast(e.message)}};
-function diDlg(){const R=DI.rows,c=l=>R.filter(x=>x.lv===l).length,nOn=R.filter(x=>x.on).length,keys=[...new Set(R.map(x=>x.mkh||'?'))],nDup=R.filter(x=>x.dup).length;
+function diDlg(){const R=DI.rows,c=l=>R.filter(x=>x.lv===l).length,nOn=R.filter(x=>x.on).length,keys=[...new Set(R.map(x=>diK(x)))],nDup=R.filter(x=>x.dup).length;
  const col=x=>x.dup?'#eee':x.lv==='do'?'#fde2e2':x.lv==='vang'?'#fff6d6':'#e6f4ea';
  openDlg(`<h3>Nhập đơn hàng cũ: ${esc(DI.file)}</h3>
  <p>${R.length} dòng hàng: <b style="color:#2e7d32">${c('xanh')} xanh</b> (đọc chắc chắn) · <b class="warn">${c('vang')} vàng</b> (cần xem lại) · <b class="bad">${c('do')} đỏ</b> (lỗi, không nhập)${nDup?` · ${nDup} dòng đã nhập trước đó (bỏ qua)`:''}</p>
- <div class="panel" style="background:var(--zone)"><b>Mã KH trong file → khách trên web</b><div class="row" style="gap:12px;flex-wrap:wrap;margin-top:6px">${keys.map(k=>`<label style="font-weight:400">${esc(k==='?'?'(trống)':k)} → <select data-c="dimap" data-k="${esc(k)}"><option value="">-- chọn khách --</option>${S.cust.map(c=>`<option value="${esc(c.k)}" ${DI.map[k]===c.k?'selected':''}>${esc(c.k+' · '+c.n)}</option>`).join('')}</select></label>`).join('')}</div>
- <small class="mute">Khách chưa có trên web thì thêm ở Yêu cầu & báo giá › Khách hàng trước, rồi thả lại file.</small></div>
+ <div class="panel" style="background:var(--zone)"><b>Mã KH trong file → khách trên web</b><div class="row" style="gap:12px;flex-wrap:wrap;margin-top:6px">${keys.map(k=>`<label style="font-weight:400">${esc(k==='?'?'(trống)':k.replace(/^KE:/,'Khách lẻ: '))} (${R.filter(x=>diK(x)===k).length} dòng) → <select data-c="dimap" data-k="${esc(k)}"><option value="">-- chọn khách --</option>${k!=='?'?`<option value="__new">+ Tạo khách mới "${esc(k.replace(/^KE:/,''))}"</option>`:''}${S.cust.map(c=>`<option value="${esc(c.k)}" ${DI.map[k]===c.k?'selected':''}>${esc(c.k+' · '+c.n)}</option>`).join('')}</select></label>`).join('')}</div>
+ <small class="mute">Khách chưa có trên web thì chọn "+ Tạo khách mới": web tạo khách tiềm năng với tên đó, sau này bổ sung MST, địa chỉ ở Yêu cầu & báo giá › Khách hàng.</small></div>
  <label style="font-weight:400;display:block;margin:6px 0"><input type="checkbox" data-c="dipaid" ${DI.paidOpt?'checked':''}> Đơn đã giao đủ và đã xuất hóa đơn thì coi như khách đã trả tiền (file đơn cũ không có cột thu tiền). Bỏ tích thì các đơn này hiện là công nợ để kế toán ghi tiền thu.</label>
  <div class="scroll" style="max-height:52vh"><table class="lines"><thead><tr><th></th><th>Dòng</th><th>Ngày nhận</th><th>Mã KH</th><th>PO</th><th>Tên hàng</th><th class="n">SL</th><th class="n">Đơn giá</th><th>Giao (sửa được)</th><th>HĐ</th><th>Kết quả đọc</th></tr></thead><tbody>
  ${R.map((x,i)=>`<tr style="background:${col(x)}"><td><input type="checkbox" data-c="dion" data-i="${i}" ${x.on?'checked':''} ${x.E.length||x.dup?'disabled':''}></td><td>${x.i+1}</td><td>${x.nhan?dvn(x.nhan):''}</td><td>${esc(x.mkh)}</td><td>${esc(x.po)}</td><td>${esc(x.ten)}${x.mh?`<br><small class="mute">${esc(x.mh)}</small>`:''}</td>
@@ -2223,26 +2237,28 @@ function diDlg(){const R=DI.rows,c=l=>R.filter(x=>x.lv===l).length,nOn=R.filter(
  <div class="row" style="margin-top:10px"><button class="pri" data-a="disave" ${nOn?'':'disabled'}>Lưu ${nOn} dòng vào Bảng đơn hàng</button><button data-a="ktclose">Hủy</button></div>
  <p class="hint">Dòng vàng vẫn nhập được: sửa ô SL, đơn giá hoặc cột Giao cho đúng rồi web đọc lại ngay. Muốn bỏ dòng nào thì bỏ tích. Đơn cũ chưa có giá vốn nên không tính lãi lỗ.</p>`)}
 function diSum(x){const s=x.sh;if(s.ships.length)return 'Giao '+s.ships.map(z=>dvn(z.d)+': '+z.q).join(', ')+(s.con!=null?' · còn '+s.con:'');if(x.thuc)return 'Giao đủ '+x.sl+' ngày '+dvn(x.thuc);return s.due?'Hạn giao '+dvn(s.due)+', chưa giao':'Chưa giao'}
-Chg.dimap=(d,v)=>{DI.map[d.k]=v;DI.rows.forEach(x=>{const was=x.on;diCheck(x);if(!x.E.length&&!x.dup)x.on=was||x.lv!=='do'});diDlg()};
+Chg.dimap=(d,v)=>{if(v==='__new'){const n=d.k.replace(/^KE:/,'').trim();let c=S.cust.find(c=>khNorm(c.n)===khNorm(n));if(!c){c={k:khKey(n),n,tn:1,by:S.me,d:today,imp:1};S.cust.push(c);save()}v=c.k}DI.map[d.k]=v;DI.rows.forEach(x=>{const was=x.on;diCheck(x);if(!x.E.length&&!x.dup)x.on=was||x.lv!=='do'});diDlg()};
 Chg.dion=(d,v)=>{DI.rows[+d.i].on=document.querySelector(`[data-c=dion][data-i="${d.i}"]`).checked};
-Chg.died=(d,v)=>{const x=DI.rows[+d.i];x[d.f]=d.f==='duT'?v:num(v);diCheck(x);if(!x.E.length&&!x.dup)x.on=true;diDlg()};
+Chg.died=(d,v)=>{const x=DI.rows[+d.i];x[d.f]=d.f==='duT'?v:diNum(v);diCheck(x);if(!x.E.length&&!x.dup)x.on=true;diDlg()};
 Chg.dipaid=()=>{DI.paidOpt=document.querySelector('[data-c=dipaid]').checked};
-Act.disave=()=>{if(meRk()!=='admin'){toast('Chỉ Admin nhập đơn cũ');return}const L=DI.rows.filter(x=>x.on&&!x.E.length&&!x.dup&&DI.map[x.mkh||'?']);if(!L.length){toast('Không có dòng nào để lưu');return}
- const G={};L.forEach(x=>{const ck=DI.map[x.mkh||'?'],gk=ck+'|'+(x.po||'nhan:'+x.nhan);(G[gk]=G[gk]||[]).push(x)});let nO=0,nP=0;
- Object.values(G).forEach(xs=>{const x0=xs[0],ck=DI.map[x0.mkh||'?'],cu=CU(ck),nh=xs.map(x=>x.nhan).filter(Boolean).sort()[0]||today,ym=nh.slice(2,4)+nh.slice(5,7);
+Act.disave=()=>{if(meRk()!=='admin'){toast('Chỉ Admin nhập đơn cũ');return}const L=DI.rows.filter(x=>x.on&&!x.E.length&&!x.dup&&DI.map[diK(x)]);if(!L.length){toast('Không có dòng nào để lưu');return}
+ const G={};L.forEach(x=>{const ck=DI.map[diK(x)],gk=ck+'|'+(x.po||'nhan:'+x.nhan);(G[gk]=G[gk]||[]).push(x)});let nO=0,nP=0;
+ Object.values(G).forEach(xs=>{const x0=xs[0],ck=DI.map[diK(x0)],cu=CU(ck),nh=xs.map(x=>x.nhan).filter(Boolean).sort()[0]||today,ym=nh.slice(2,4)+nh.slice(5,7);
   const n=S.O.filter(o=>o.oc&&o.oc.startsWith('DH-'+ck+ym+'-C')).length+1,oc='DH-'+ck+ym+'-C'+String(n).padStart(2,'0');
-  const o={id:uid('o'),code:oc,oc,cust:ck,ct:x0.ord,kOrder:x0.ord,st:'run',created:nh,sent:nh,po:x0.po,poD:nh,noPO:!x0.po||/ch[uư]a|cp/i.test(khNorm(x0.tt)),due:'',qBy:S.me,ap:{by:'Nhập đơn cũ',d:nh},qt:{by:'Nhập đơn cũ',d:nh,old:1},
+  const o={id:uid('o'),code:oc,oc,cust:ck,ct:x0.ord,kOrder:x0.ord,st:'run',created:nh,sent:nh,po:x0.po,poD:nh,noPO:/chua|\bcp\b/.test(diTT(x0.tt))?true:/da\s*co\s*po/.test(diTT(x0.tt))?false:!x0.po,due:'',qBy:S.me,ap:{by:'Nhập đơn cũ',d:nh},qt:{by:'Nhập đơn cũ',d:nh,old:1},
    pNB:0,pKH:0,imp:{f:DI.file,d:today,by:S.me},need:[x0.kh?'Khách cuối: '+x0.kh:'',...xs.map(x=>x.gc)].filter(Boolean).join(' · ')||'Đơn cũ nhập từ Excel',hd:cu.noHD?'Không xuất hóa đơn':'Có VAT',ttoan:cu.int?'Nội bộ, không thanh toán':'Công nợ theo hạn của khách',
    parts:[],docs:[],jobs:[],qc:[],ships:[],pays:[],qWho:[],note:''};
   const SH={};let dues=[];
   xs.forEach(x=>{const short=/^\d{1,3}$/.test(x.bv);const p={id:uid('p'),dwg:(x.mh&&/^[A-Z]+\d{4}-/.test(x.mh)?x.mh:(short||!x.bv?x.mh:x.bv))||'',dwgKh:short?'':x.bv,name:x.ten,mat:x.vl,dvt:x.dvt,qty:x.sl,price:x.dg,shape:'tam',a:0,b:0,c:0,add:0,ops:[],src:'nha',impK:x.key,tkL:diTkL(x.tk),tkTxt:x.tk||'',soBv:x.bv||'',gcImp:x.gc||'',jigTt:x.jtt||0,jigNg:x.jng||0};
-   if(x.hd&&/đã xuất|da xuat/i.test(x.hd))p.inv={d:x.hdD||x.thuc||nh,no:'',vat:cu.vat??10,bx:'',by:'Nhập đơn cũ'};
+   if(x.hd&&/đã xuất|da xuat/i.test(x.hd))p.inv={d:x.hdD||x.thuc||nh,no:'',vat:cu.vat??10,bx:'',by:'Nhập đơn cũ'};else if(/khong lay/.test(diTT(x.hd)))p.noinv=1;
    o.parts.push(p);nP++;
    const sh=x.sh.ships.length?x.sh.ships:x.thuc?[{d:x.thuc,q:x.sl}]:[];sh.forEach(z=>{(SH[z.d]=SH[z.d]||[]).push({pid:p.id,q:Math.min(z.q,x.sl)})});
    if(x.sh.due)dues.push(x.sh.due)});
   o.due=dues.sort().slice(-1)[0]||Object.keys(SH).sort().slice(-1)[0]||'';
   Object.keys(SH).sort().forEach((d,i)=>{const items=SH[d];o.ships.push({no:'CŨ-'+oc.slice(3)+'-'+(i+1),d,items,by:'Nhập đơn cũ',recv:'',hd:items.every(it=>{const p=PB(o,it.pid);return p&&p.inv})?(PB(o,items[0].pid).inv.d):''})});
-  const full=o.parts.every(p=>shipQ(o,p)>=p.qty),inv=o.parts.every(p=>p.inv);
+  const full=o.parts.every(p=>shipQ(o,p)>=p.qty),inv=o.parts.every(p=>p.inv||p.noinv);
+  /* dòng khách không lấy HĐ, đã giao đủ: coi như đã thu tiền ngày giao cuối (doanh thu tính theo tháng thu) */
+  if(DI.paidOpt&&!cu.int)o.parts.forEach(p=>{if(p.noinv&&shipQ(o,p)>=p.qty){const sh=o.ships.filter(s=>s.items.some(i=>i.pid===p.id)).map(s=>s.d).sort().pop();if(sh)p.paidKt={d:sh,by:'Nhập đơn cũ'}}});
   if(DI.paidOpt&&full&&inv&&!cu.int){const v=calcO(o).val;o.pays.push({d:o.ships.map(s=>s.d).sort().slice(-1)[0]||nh,amt:Math.round(v*(1+(cu.vat||0)/100)),note:'Nhập đơn cũ: coi như đã thu'})}
   S.O.push(o);nO++});
  $('dlg').close();DI.rows=[];ok('Đã nhập '+nP+' dòng hàng thành '+nO+' đơn')};
