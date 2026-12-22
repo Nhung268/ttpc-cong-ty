@@ -1678,13 +1678,13 @@ rBoard=function(){if(bvMode!=='ma'){_rBoardMa();const b=$('v-board').querySelect
  const tot=gia?L.reduce((a,r)=>a+calcP(r.o,r.p).amt,0):0,nm=A.filter(r=>r.miss.length).length;
  const sw=`<div class="row sp" style="margin-bottom:10px"><div class="row"><button class="pri" data-a="bvmode" data-x="ma">Theo mã</button><button data-a="bvmode" data-x="ds">Theo đơn</button><button data-a="bvmode" data-x="the">Thẻ theo giai đoạn</button></div></div>`;
  const bvk=isCom()||isMgr(),jg=gia&&L.some(r=>r.p.jigTt||r.p.jigNg);
- const H=['Ngày nhận','Sale','Khách','Người đặt','Số đơn','Số PO','Mã hàng',...(bvk?['Số bản vẽ khách']:[]),'Tên chi tiết','Vật liệu','ĐVT','SL đặt','Nơi làm','Công đoạn mới nhất (Faceworks)','Đã giao','Còn lại','Giao dự kiến','Giao thực tế',...(gia?['Giá vốn / chiếc','Giá bán','Thành tiền','% LN']:[]),...(jg?['Đơn giá jig TTPC GC','Đơn giá jig đặt ngoài']:[]),'Bên xuất','Xuất HĐ','Khách TT','Ghi chú'];
+ const H=['Ngày nhận','Sale','Khách','Người đặt','Số đơn','Số PO','Mã hàng',...(bvk?['Số bản vẽ khách']:[]),'Tên chi tiết','Vật liệu','ĐVT','SL đặt','Nơi làm','Công đoạn mới nhất (Faceworks)','Đã giao','Còn lại','Giao dự kiến','Giao thực tế',...(gia?['Giá vốn / chiếc','Giá bán','Thành tiền','% LN']:[]),...(jg?['Đơn giá jig TTPC GC','Đơn giá jig đặt ngoài']:[]),'Bên xuất','Xuất HĐ','Tình trạng thanh toán','Ghi chú'];
  window._maCols=H;
  $('v-board').innerHTML=sw+saleOverBanner(OV,1)+`<div class="panel"><div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap">
   <label>Sale${S_('sale',uniq(A.map(r=>r.sale)),'Tất cả')}</label><label>Khách${S_('cust',uniq(A.map(r=>r.o.cust)),'Tất cả')}</label>
   <label>Từ ngày<input type="date" data-c="bf" data-f="from" value="${f.from}"></label><label>Đến ngày<input type="date" data-c="bf" data-f="to" value="${f.to}"></label>
   <label>Giai đoạn${S_('st',uniq(A.map(r=>r.sg)).map(k=>[k,SN(k)]),'Tất cả')}</label>
-  <label>Xuất HĐ${S_('inv',['Chưa xuất','Đã xuất','Không lấy HĐ','Nội bộ'],'Tất cả')}</label><label>Khách TT${S_('paid',[['no','Chưa thanh toán'],['yes','Đã thanh toán']],'Tất cả')}</label>
+  <label>Xuất HĐ${S_('inv',['Chưa xuất','Đã xuất','Không lấy HĐ','Nội bộ'],'Tất cả')}</label><label>Thanh toán${S_('paid',[['no','Chưa thanh toán'],['yes','Đã thanh toán']],'Tất cả')}</label>
   <label>Bên xuất${S_('bx',uniq(A.map(r=>r.bx)),'Tất cả')}</label>
   <label>Tìm<input data-c="bf" data-f="q" value="${esc(f.q)}" placeholder="mã bản vẽ, PO, tên hàng…" style="width:200px"></label>
   <label style="flex-direction:row;display:inline-flex;align-items:center;gap:4px;font-weight:400"><input type="checkbox" data-c="bf" data-f="late" ${f.late?'checked':''} style="width:16px;min-height:16px">Trễ hạn (${A.filter(r=>r.late).length})</label>
@@ -1701,7 +1701,7 @@ rBoard=function(){if(bvMode!=='ma'){_rBoardMa();const b=$('v-board').querySelect
    <td>${r.due?dvn(r.due):''}${r.late?' <b>trễ</b>':''}</td><td>${r.dg?dvn(r.dg):''}</td>
    ${gia?`<td class="n">${fm(r.q?c.cost/r.q:0)}</td><td class="n">${fm(c.unit)}</td><td class="n">${fm(c.amt)}</td><td class="n ${c.pm<S.cfg.minMg?'bad':'good'}">${Math.floor(c.pm)}%</td>`:''}${jg?`<td class="n">${r.p.jigTt?fm(r.p.jigTt):''}</td><td class="n">${r.p.jigNg?fm(r.p.jigNg):''}</td>`:''}
    <td>${esc(r.bx)}</td><td>${r.inv==='Đã xuất'?`<span class="tag good">Đã xuất ${dvn(r.p.inv.d)}${r.p.inv.no?' · '+esc(r.p.inv.no):''}</span>`:r.inv==='Chưa xuất'?(r.dq?'<span class="tag warn">Chờ xuất</span>':'<span class="tag">Chưa giao</span>'):`<span class="tag">${r.inv}</span>`}</td>
-   <td>${r.paid?`<span class="tag good">${dvn(r.paid)}</span>`:OL.has(r.o.id+':'+r.p.id)?`<span class="tag bad">Quá hạn ${OL.get(r.o.id+':'+r.p.id)} ngày</span>`:''}</td><td style="white-space:normal;min-width:140px">${esc(r.p.gcImp||r.p.qNote||'')}</td></tr>`}).join('')}</tbody></table></div>
+   <td>${r.paid?`<span class="tag good">Đã TT ${dvn(r.paid)}</span>`:r.cu.int?'<small class="mute">Nội bộ</small>':OL.has(r.o.id+':'+r.p.id)?`<span class="tag bad">Chưa TT · quá hạn ${OL.get(r.o.id+':'+r.p.id)} ngày</span>`:'<span class="tag">Chưa TT</span>'}</td><td style="white-space:normal;min-width:140px">${esc(r.p.gcImp||r.p.qNote||'')}</td></tr>`}).join('')}</tbody></table></div>
   ${L.length>1500?'<p class="hint">Đang hiện 1.500 dòng đầu, lọc thêm hoặc tải Excel để xem hết.</p>':''}
   <p class="hint">Mỗi dòng là một mã hàng. Các dòng cùng đơn nằm liền nhau. Bấm vào dòng để xem đủ thông tin chia theo nhóm. Cột xuất hóa đơn và khách thanh toán do kế toán cập nhật ở tab Kế toán, ở đây chỉ xem.</p></div>`};
 Chg.bf=(d,v)=>{BF[d.f]=v;rBoard()};
