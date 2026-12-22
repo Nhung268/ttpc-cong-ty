@@ -3343,6 +3343,72 @@ function namHtml(){const y=dtM.slice(0,4),M=[...Array(12)].map((_,i)=>y+'-'+pad(
 {const _d=rDt;rDt=function(){_d.apply(this,arguments);const el=$('v-dt');if(!el||!can('dt'))return;const nav=el.querySelector('.sub');if(!nav)return;
  nav.insertAdjacentHTML('beforeend',`<button data-a="dtsub" data-s="nam" aria-current="${dtSub==='nam'}">Bảng tổng năm theo khách</button>`);
  if(dtSub==='nam'){let n=nav.nextElementSibling;n=n&&n.nextElementSibling;while(n){const x=n.nextElementSibling;n.remove();n=x}el.insertAdjacentHTML('beforeend',namHtml())}}}
+/* ---- 23/12 chị: sắp lại các bước của đơn ----
+   Thanh bước trên trang đơn: Yêu cầu khách hàng → Tính giá → Báo giá → Đơn hàng → Thiết kế → Quy trình công nghệ → Giao hàng.
+   Bỏ bước Thu tiền và Hoàn tất (tiền khách trả do Kế toán TTPC tích). Giao đủ hàng = "Đã giao đủ".
+   Bấm vào từng bước mở đúng mục. BBGH gộp nhiều đơn của 1 khách: tích mã, ngày giao tự ghi vào mã, in / lưu PDF.
+   Bảng đơn hàng có cột Số HĐ, Ngày xuất HĐ (Kế toán TTPC tích thì tự hiện). */
+
+/* 1. bỏ Thu tiền, Hoàn tất → "Đã giao đủ" */
+{const i=STG.findIndex(x=>x.k==='tt');if(i>=0)STG.splice(i,1);const x=STG.find(x=>x.k==='xong');if(x)x.n='Đã giao đủ'}
+{const _st=stage;stage=function(o){const s=_st(o);return s==='tt'?'xong':s}}
+
+/* 2. thanh bước mới */
+function oSteps(o){const st=o.st,conv=!['yc','bg','ch','truot','cu'].includes(st),q=o.tkq,needTk=o.parts.length&&o.parts.some(p=>!p.bvOk);
+ const allShip=o.parts.length&&o.parts.every(p=>shipQ(o,p)>=(+p.qty||0)),anyShip=(o.ships||[]).length>0;
+ const S_=(n,s,go,t)=>({n,s,go,t});
+ return [
+  S_(o.tkq?'Yêu cầu khách hàng · cần thiết kế':'Yêu cầu khách hàng · có bản vẽ','done','bg'),
+  S_('Tính giá',conv||o.sub||o.ap?'done':q&&q.st!=='ok'?'':'now','bg',q&&q.st!=='ok'?'Chờ khách đồng ý bản vẽ sơ bộ':''),
+  S_('Báo giá',conv?'done':o.ap||o.sub?'now':'','bg',conv?'':o.ap?'Đã duyệt, chờ khách chốt':o.sub?'Chờ duyệt':''),
+  S_('Đơn hàng',conv?'done':st==='ch'?'now':'','tq',o.po?'PO '+o.po:conv?'Chưa có PO':''),
+  S_('Thiết kế',!conv?'':needTk?'now':'done','#ma',conv&&needTk?o.parts.filter(p=>!p.bvOk).length+' mã chờ bản vẽ':''),
+  S_('Quy trình công nghệ',!conv?'':st==='qt'?'now':'done','bg',st==='qt'?'Tải file quy trình, bấm Xong':conv?'Đã chuyển Faceworks':''),
+  S_('Giao hàng',allShip&&conv?'done':conv&&st!=='qt'?'now':'','gh',conv?(allShip?'Đã giao đủ':anyShip?'Giao 1 phần':'Chưa giao'):'')]}
+{const _rO=rO;rO=function(){_rO.apply(this,arguments);const o=cur,el=$('v-o')&&$('v-o').querySelector('.steps');if(!o||!el)return;
+ el.innerHTML=oSteps(o).map(x=>`<div class="${x.s}" data-a="ostep" data-o="${o.id}" data-s="${x.go}" style="cursor:pointer" title="Bấm để mở">${esc(x.n)}${x.t?`<br><small style="font-weight:normal;opacity:.85">${esc(x.t)}</small>`:''}</div>`).join('')}}
+Act.ostep=d=>{if(d.s==='#ma'){location.hash='ma';return}if(!OSUB.some(x=>x[0]===d.s&&can(x[2]))){toast('Bạn không xem được mục này');return}sub=d.s;rO()};
+
+/* 3. BBGH gộp: chọn khách, tích mã của nhiều đơn, ngày giao tự ghi, in / lưu PDF */
+let BG3={k:'',d:''};
+function bbAvail(k){const R=[];S.O.forEach(o=>{if(o.cust!==k||['yc','bg','ch','truot','cu','qt'].includes(o.st))return;o.parts.forEach(p=>{const a=(+p.qty||0)-shipQ(o,p);if(a>0)R.push({o,p,a})})});
+ return R.sort((x,y)=>String(x.o.poD||x.o.created).localeCompare(String(y.o.poD||y.o.created)))}
+Act.bbmulti=d=>{if(!(isCom()||['kt','mh','kho'].includes(meRk()))){toast('Chỉ Sale, quản lý, kho được lập phiếu giao');return}BG3={k:d&&d.k||BG3.k||'',d:today};bbDlg()};
+Chg.bbk=(d,v)=>{BG3.k=v;bbDlg()};
+function bbDlg(){const ks=[...new Set(S.O.filter(o=>!['yc','bg','ch','truot','cu','qt'].includes(o.st)&&o.parts.some(p=>shipQ(o,p)<(+p.qty||0))).map(o=>o.cust))].sort(),L=BG3.k?bbAvail(BG3.k):[];
+ openDlg(`<h2>Lập phiếu xuất kho kiêm BBGH</h2><p class="hint" style="margin-top:0">Chọn khách, tích các mã giao lần này (gộp được nhiều đơn, nhiều PO). Bấm Xuất BBGH: ngày giao tự ghi vào từng mã, phiếu mở ra để in hoặc lưu PDF.</p>
+ <div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap"><label>Khách<select data-c="bbk"><option value="">– chọn khách –</option>${ks.map(k=>`<option value="${esc(k)}" ${BG3.k===k?'selected':''}>${esc(k+' · '+CU(k).n)}</option>`).join('')}</select></label>
+ <label>Ngày giao<input type="date" id="bbD" value="${BG3.d||today}"></label><label>Người nhận<input id="bbR" value="${esc(BG3.k?(S.O.find(o=>o.cust===BG3.k&&o.ct)||{}).ct||'':'')}"></label></div>
+ ${BG3.k?(L.length?`<div class="scroll" style="margin-top:8px"><table class="lines"><thead><tr><th><input type="checkbox" id="bbAll" title="Chọn tất cả"></th><th>Số đơn</th><th>Số PO</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th class="n">Còn phải giao</th><th class="n">Giao lần này</th><th>Hạn giao</th></tr></thead><tbody>
+ ${L.map((x,i)=>`<tr><td><input type="checkbox" class="bbck" data-i="${i}"></td><td>${esc(x.o.oc||x.o.code)}</td><td>${x.o.po?esc(x.o.po):'<span class="tag bad">Chưa PO</span>'}</td><td><b>${esc(x.p.dwg||'')}</b></td><td>${esc(x.p.name||'')}</td><td>${esc(x.p.dvt||'Cái')}</td><td class="n">${x.a}</td><td><input class="bbq" data-i="${i}" inputmode="numeric" value="${x.a}" style="width:80px"></td><td>${x.o.due?dvn(x.o.due):''}</td></tr>`).join('')}</tbody></table></div>
+ <p class="row" style="gap:8px;margin-top:10px"><button class="pri" data-a="bbmk">Xuất BBGH</button><span class="hint" style="margin:0">Mã chưa có PO vẫn giao được, phiếu ghi "chưa có".</span></p>`:'<p class="hint">Khách này không còn hàng chờ giao.</p>'):''}`);
+ window._bbL=L;const a=$('bbAll');if(a)a.onchange=e=>document.querySelectorAll('.bbck').forEach(c=>c.checked=e.target.checked)}
+Act.bbmk=()=>{const L=window._bbL||[],d=($('bbD')||{}).value||today,recv=($('bbR')||{}).value||'';
+ const pick=[...document.querySelectorAll('.bbck:checked')].map(c=>{const i=+c.dataset.i,x=L[i],q=num((document.querySelector('.bbq[data-i="'+i+'"]')||{}).value);return x&&q>0?{...x,q:Math.min(q,x.a)}:null}).filter(Boolean);
+ if(!pick.length){toast('Tích ít nhất 1 mã và nhập số lượng');return}
+ const no='PX-'+d.slice(2,4)+d.slice(5,7)+'-'+String(S.pxN++).padStart(3,'0'),G={};pick.forEach(x=>{(G[x.o.id]=G[x.o.id]||{o:x.o,items:[]}).items.push({pid:x.p.id,q:x.q})});
+ Object.values(G).forEach(({o,items})=>{o.ships.push({no,d,items,hd:null,by:S.me,recv,grp:Object.keys(G).length>1?1:0})});save();
+ $('dlg').close();rerender();bbPrintMulti(no);toast('Đã lập phiếu '+no+', ngày giao '+dvn(d)+' đã ghi vào '+pick.length+' mã')};
+/* in phiếu gộp: dùng mẫu BBGH chung rồi sửa cột PO, ĐVT theo từng dòng */
+function bbPrintMulti(no){const R=[];let k='',d='',recv='',by='';S.O.forEach(o=>(o.ships||[]).forEach(s=>{if(s.no!==no)return;k=o.cust;d=s.d;recv=s.recv;by=s.by;s.items.forEach(it=>{const p=PB(o,it.pid);if(p)R.push({o,p,q:it.q})})}));if(!R.length)return;
+ const fo={id:'bbx',cust:k,po:'',parts:R.map((r,i)=>({id:'x'+i,dwg:r.p.dwg,name:r.p.name,dvt:r.p.dvt})),ships:[]},fs={no,d,recv,by,items:R.map((r,i)=>({pid:'x'+i,q:r.q}))};
+ bbgh(fo,fs);const b=$('dlgBody');if(!b)return;const pos=[...new Set(R.map(r=>r.o.po).filter(Boolean))];
+ b.querySelectorAll('.paper p').forEach(p=>{if(/Số PO:/.test(p.innerHTML))p.innerHTML=p.innerHTML.replace(/Số PO: [^<]*/,'Số PO: '+esc(pos.join(', ')||'chưa có'))});
+ b.querySelectorAll('.paper tbody tr').forEach((tr,i)=>{const r=R[i];if(!r)return;const td=tr.children;if(td[3])td[3].textContent=r.p.dvt||'Cái';if(td[5])td[5].textContent=r.o.po||'chưa có'})}
+/* in lại phiếu gộp từ trang đơn: mở đủ các dòng cùng số phiếu */
+{const _b=Act.bbgh;Act.bbgh=d=>{const o=OB(d.o),s=o&&o.ships[+d.i];if(s&&s.grp){bbPrintMulti(s.no);return}_b(d)}}
+/* nút mở: trên Bảng đơn hàng và trong mục Giao hàng của từng đơn */
+{const _rb=rBoard;rBoard=function(){_rb.apply(this,arguments);if(!(isCom()||['kt','mh','kho'].includes(meRk())))return;const v=$('v-board');if(!v||v.querySelector('[data-a=bbmulti]'))return;
+ const sw=v.querySelector('[data-a=bvmode]');const host=sw?sw.parentElement:v;host.insertAdjacentHTML('beforeend','<button class="pri" data-a="bbmulti" style="margin-left:8px">Lập BBGH (tích mã theo khách)</button>')}}
+{const _g=sGh;sGh=function(o){_g.apply(this,arguments);if(!(isCom()||['kt','mh','kho'].includes(meRk())))return;const b=$('subBody');if(!b)return;const h=b.querySelector('h2');
+ if(h&&!b.querySelector('[data-a=bbmulti]'))h.insertAdjacentHTML('afterend',`<p style="margin:0 0 8px"><button class="sm" data-a="bbmulti" data-k="${esc(o.cust)}">Lập BBGH gộp nhiều đơn của khách này</button></p>`)}}
+
+/* 4. Bảng đơn hàng: cột Số HĐ, Ngày xuất HĐ (Kế toán TTPC tích → tự hiện) */
+{const _rb=rBoard;rBoard=function(){_rb.apply(this,arguments);const t=$('maT');if(!t||t.dataset.hd)return;t.dataset.hd=1;const hr=t.querySelector('thead tr'),ths=[...hr.children],i=ths.findIndex(th=>th.textContent==='Xuất HĐ');if(i<0)return;
+ ths[i].insertAdjacentHTML('afterend','<th>Số HĐ</th><th>Ngày xuất HĐ</th>');
+ if(window._maCols){const j=window._maCols.indexOf('Xuất HĐ');if(j>=0&&!window._maCols.includes('Số HĐ'))window._maCols.splice(j+1,0,'Số HĐ','Ngày xuất HĐ')}
+ t.querySelectorAll('tbody tr[data-p]').forEach(tr=>{const o=OB(tr.dataset.o),p=o&&PB(o,tr.dataset.p),c=tr.children[i];if(!p||!c)return;
+  c.insertAdjacentHTML('afterend',`<td>${p.inv&&p.inv.no?esc(p.inv.no):''}</td><td>${p.inv&&p.inv.d?dvn(p.inv.d):''}</td>`)})}}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
