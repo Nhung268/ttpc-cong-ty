@@ -36,5 +36,18 @@
  }
  async function logout(){await sb.auth.signOut();location.href='../'}
  async function log(viec){try{const ma=await q(sb.rpc('khung_me'));await sb.from('khung_log').insert({ma_hs:ma,viec})}catch(e){}}
- window.KHUNG={sb,ready,logout,log};
+ // Nút "Trang chủ" luôn hiện ở góc dưới trên điện thoại và khi chạy như app (không có nút quay lại của trình duyệt)
+ function homeBtn(){
+  if(document.getElementById('khung-home'))return;
+  if(!document.getElementById('khung-home-css')){const st=document.createElement('style');st.id='khung-home-css';
+  st.textContent='#khung-home{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));z-index:2147483000;display:none;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:#1f6feb;color:#fff;font:600 15px system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.25)}#khung-home:active{opacity:.8}@media (max-width:900px){#khung-home{display:flex}}@media (display-mode:standalone){#khung-home{display:flex}}html.khung-app #khung-home{display:flex}@media print{#khung-home{display:none!important}}';
+  document.head.append(st)}
+  if(navigator.standalone)document.documentElement.classList.add('khung-app');
+  const a=document.createElement('a');a.id='khung-home';a.href='../';a.setAttribute('aria-label','V\u1ec1 trang ch\u1ee7');
+  a.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Trang ch\u1ee7';
+  document.body.append(a);
+ }
+ const start=()=>{homeBtn();new MutationObserver(()=>{if(!document.getElementById('khung-home'))homeBtn()}).observe(document.body,{childList:true})};
+ if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+ window.KHUNG={sb,ready,logout,log,homeBtn};
 })();
