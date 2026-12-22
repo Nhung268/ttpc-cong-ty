@@ -2994,7 +2994,7 @@ const _rPerm20=rPerm;rPerm=function(){_rPerm20.apply(this,arguments);
   const t=pn.querySelector('table');if(t){const hd=[...t.rows[0].cells].map(c=>c.textContent.trim()),drop=hd.map((x,i)=>/Giá 1 máy|Khấu hao/.test(x)?i:-1).filter(i=>i>=0).reverse();
    [...t.rows].forEach(r=>drop.forEach(i=>{if(r.cells[i])r.cells[i].style.display='none'}))}}
  const sp=$('stP');if(sp&&!$('stDnP')&&['admin','gd','gdsx'].includes(meRk()))sp.insertAdjacentHTML('afterend',`<div class="panel" id="stDnP"><h2>Phiếu xuất kho kiêm BBGH: ảnh dấu</h2>
-  <p class="hint" style="margin-top:0">Ảnh dấu công ty (PNG nền trong suốt) in dưới ô "Người lập phiếu" khi bấm "In có dấu". Chưa tải thì dùng ảnh dấu + chữ ký của phiếu báo giá.</p>
+  <p class="hint" style="margin-top:0">Ảnh dấu tròn công ty (PNG nền trong suốt). Dùng làm dấu treo ở góc trên bên trái mọi BBGH in ra, và in dưới ô "Người lập phiếu" khi bấm "In có dấu". Chưa tải thì dùng ảnh dấu + chữ ký của phiếu báo giá.</p>
   ${S.cfg.stampDn?`<img src="${S.cfg.stampDn}" alt="Dấu BBGH" style="max-height:110px;display:block;margin-bottom:8px"><button class="sm" data-a="stdnx">Xóa ảnh</button>`:'<p class="mute">Chưa có ảnh.</p>'}
   <div class="row" style="margin-top:8px"><input id="stDnF" type="file" accept="image/png,image/jpeg"><button data-a="stdnup">Tải ảnh dấu</button></div></div>`)};
 Act.stdnup=()=>{const f=$('stDnF')&&$('stDnF').files[0];if(!f){toast('Chọn ảnh trước');return}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const w=Math.min(500,im.width),c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*w/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.cfg.stampDn=c.toDataURL('image/png');ok('Đã lưu ảnh dấu cho BBGH')};im.onerror=()=>toast('Không đọc được ảnh');im.src=r.result};r.readAsDataURL(f)};
@@ -3616,6 +3616,17 @@ Act.pb2save=()=>{const po=($('pb2No').value||'').trim(),pd=$('pb2D').value||toda
  $('dlg').close();ok('Đã ghi PO '+po+' vào: '+msg.join('; '))};
 {const _rb=rBoard;rBoard=function(){_rb.apply(this,arguments);if(!(isCom()||isMgr()))return;const b=$('v-board').querySelector('[data-a=bbmulti]');
  if(b&&!$('v-board').querySelector('[data-a=pobd]'))b.insertAdjacentHTML('afterend','<button data-a="pobd" style="margin-left:8px">Nhập PO từ Excel / PDF</button>')}}
+
+/* ===== 23/12: BBGH in ra có DẤU TREO (dấu tròn công ty đóng trùm lên góc trái tên công ty ở đầu phiếu).
+   Dùng ảnh "dấu BBGH" (Cài đặt › Phiếu xuất kho kiêm BBGH: ảnh dấu, PNG nền trong). Mặc định bật; bỏ tích nếu không muốn. ===== */
+let BB_TREO=true;
+function bbTreo(){const b=$('dlgBody'),pp=b&&b.querySelector('.paper');if(!pp)return;const hd=pp.firstElementChild,x=pp.querySelector('#bbTreoImg');if(x)x.remove();
+ if(!BB_TREO||!S.cfg.stampDn||!hd)return;hd.style.position='relative';hd.style.minHeight='24mm';
+ hd.insertAdjacentHTML('afterbegin',`<img id="bbTreoImg" src="${S.cfg.stampDn}" alt="Dấu treo" style="position:absolute;left:4mm;top:-7mm;height:26mm;width:auto;mix-blend-mode:multiply;opacity:.95;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact">`);
+ hd.style.paddingLeft='22mm';hd.style.textAlign='left';hd.style.minHeight='16mm'}
+{const _b=bbgh;bbgh=function(){const r=_b.apply(this,arguments);const b=$('dlgBody'),bar=b&&b.querySelector('[data-a=bbprint]');
+ if(bar&&!$('bbTreo'))bar.parentElement.insertAdjacentHTML('beforeend',S.cfg.stampDn?`<label class="row" style="gap:6px"><input type="checkbox" id="bbTreo" ${BB_TREO?'checked':''}> Dấu treo</label>`:'<small class="mute">Chưa có ảnh dấu tròn cho dấu treo: Admin tải ở Phân quyền &amp; cài đặt › Phiếu xuất kho kiêm BBGH: ảnh dấu.</small>');
+ const c=$('bbTreo');if(c)c.onchange=e=>{BB_TREO=e.target.checked;bbTreo()};bbTreo();return r}}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
