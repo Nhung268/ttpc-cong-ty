@@ -260,8 +260,8 @@ function route(){const h=location.hash.slice(1);
  if(view==='o'&&!can('o_tq'))view=TABS.map(t=>t[0]).find(can)||'flow';
  $('tabs').innerHTML=TABS.filter(t=>can(t[0])).map(t=>`<button data-a="go" data-v="${t[0]}" aria-current="${view===t[0]}">${t[1]}</button>`).join('')+(view==='o'?`<button aria-current="true">${esc(cur.oc||cur.code)}</button>`:'');
  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+view);
- head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa()})[view]()}
-function rerender(){head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa()})[view]()}
+ head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn()})[view]()}
+function rerender(){head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn()})[view]()}
 function head(){const run=S.O.filter(o=>o.st==='run'&&stage(o)!=='xong');
  $('kpi').innerHTML=isMgr()?[[S.O.filter(o=>['yc','bg','ch'].includes(o.st)).length,'báo giá đang mở'],[run.length,'đơn đang làm'],[run.filter(late).length,'đơn trễ hạn'],[fmT(S.O.reduce((a,o)=>a+debt(o),0)),'khách còn nợ']].map(k=>`<div><b>${k[0]}</b>${k[1]}</div>`).join(''):'';
  const n=S.notif.filter(x=>x.to===S.me&&!x.read).length;$('bell').textContent='Thông báo'+(n?' · '+n:'');$('bell').style.background=n?'#ffd84a':'#fff';$('bell').style.borderColor=n?'#ffd84a':'#fff';
@@ -3629,6 +3629,51 @@ function bbTreo(){const b=$('dlgBody'),pp=b&&b.querySelector('.paper');if(!pp)re
 {const _b=bbgh;bbgh=function(){const r=_b.apply(this,arguments);const b=$('dlgBody'),bar=b&&b.querySelector('[data-a=bbprint]');
  if(bar&&!$('bbTreo'))bar.parentElement.insertAdjacentHTML('beforeend',S.cfg.stampDn?`<label class="row" style="gap:6px"><input type="checkbox" id="bbTreo" ${BB_TREO?'checked':''}> Dấu treo</label>`:'<small class="mute">Chưa có ảnh dấu tròn cho dấu treo: Admin tải ở Phân quyền &amp; cài đặt › Phiếu xuất kho kiêm BBGH: ảnh dấu.</small>');
  const c=$('bbTreo');if(c)c.onchange=e=>{BB_TREO=e.target.checked;bbTreo()};bbTreo();return r}}
+
+/* ===== 23/12: tab "Quy trình công nghệ". Người làm công nghệ (CAM / quản lý sản xuất) thấy các mã đơn đã chốt,
+   mở bản vẽ khách + bản vẽ thiết kế, tải file quy trình công nghệ lên TỪNG MÃ (lưu theo đơn và mã đó), bấm Xong.
+   Đủ mã của đơn thì đơn tự chuyển sản xuất (Faceworks) như nút cũ trong trang đơn. ===== */
+let QF={q:'',st:'chua'};
+/* chị 23/12: người làm quy trình công nghệ = Mr Hai (GĐ sản xuất) và anh Nhân viên 02 (quản lý sản xuất); Admin sửa được, GĐ chỉ xem */
+const qtcnEd=()=>can('qtcn')&&['admin','gdsx','qlsx'].includes(meRk());
+const qtcnDocs=(o,p)=>(o.docs||[]).filter(x=>x.qt&&x.pid===p.id);
+const qtcnNeed=p=>p.src!=='ngoai'&&qtNeed(p)>0;
+function qtcnRows(){const R=[];S.O.filter(o=>o.oc&&['qt','run'].includes(o.st)).forEach(o=>{const cu=CU(o.cust);o.parts.forEach(p=>{if(pHuy(p))return;
+ const bv=[...ycDocsOf(o),...(o.docs||[]).filter(x=>x.pid===p.id&&!x.qt)];R.push({o,p,mk:maMk(cu),bv,f:qtcnDocs(o,p),need:qtcnNeed(p),done:!!p.qtcn||!qtcnNeed(p)||(o.st==='run'&&!!o.qt&&qtcnDocs(o,p).length>0)})})});
+ return R.sort((a,b)=>Number(a.done)-Number(b.done)||String(a.o.due||'9').localeCompare(String(b.o.due||'9')))}
+function rQtcn(){const el=$('v-qtcn');if(!el)return;if(!can('qtcn')){el.innerHTML='<div class="panel">Bạn chưa được xem tab này.</div>';return}
+ const A=qtcnRows(),q=nmKey(QF.q),L=A.filter(r=>(!QF.st||(QF.st==='chua'?!r.done:r.done))&&(!q||nmKey([r.p.dwg,r.p.name,r.p.mat,r.o.oc].join(' ')).includes(q))),ed=qtcnEd(),nc=A.filter(r=>!r.done).length;
+ el.innerHTML=`<div class="panel"><h2 style="margin:0 0 4px">Quy trình công nghệ theo mã hàng</h2>
+ <p class="hint">Mã của các đơn khách đã chốt. Mở bản vẽ khách gửi và bản vẽ thiết kế, làm quy trình công nghệ, tải file lên đúng mã rồi bấm "Xong". Đủ các mã của một đơn thì đơn tự chuyển sang sản xuất (Faceworks) và Sale được báo. Mã thuê ngoài trọn gói hoặc lấy từ kho thì không cần quy trình.</p>
+ <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><input data-c="qfq" placeholder="Tìm mã, tên hàng, vật liệu, số đơn" value="${esc(QF.q)}" style="min-width:240px">
+ <select data-c="qfs"><option value="chua" ${QF.st==='chua'?'selected':''}>Chưa xong (${nc})</option><option value="xong" ${QF.st==='xong'?'selected':''}>Đã xong</option><option value="" ${!QF.st?'selected':''}>Tất cả</option></select></div>
+ <div class="scroll" style="max-height:72vh"><table class="lines stack"><thead><tr><th>Đơn</th><th>Mã KH</th><th>Mã hàng</th><th>Tên hàng</th><th>Vật liệu</th><th class="n">SL</th><th>Ngày giao</th><th>Bản vẽ</th><th>File quy trình công nghệ</th></tr></thead><tbody>
+ ${L.slice(0,600).map(r=>{const o=r.o,p=r.p,due=p.dueP||o.due||'';return `<tr${r.done?' style="background:var(--bg)"':''}><td>${esc(o.oc)}</td><td>${esc(r.mk)}</td><td class="code">${esc(p.dwg||'')}</td><td>${esc(p.name||'')}</td><td>${esc(p.mat||'')}${p.hrc?' · '+esc(p.hrc):''}</td><td class="n">${p.qty||''}</td><td>${due?dvn(due):''}</td>
+ <td>${r.bv.map(b=>`<button class="sm" data-a="dopen" data-o="${o.id}" data-d="${b.id}" style="margin:2px">${esc(b.name)}</button>`).join('')||'<small class="mute">chưa có</small>'}</td>
+ <td>${!r.need?`<span class="tag">${p.src==='ngoai'?'Thuê ngoài, không cần':'Lấy từ kho, không cần'}</span>`:`${r.f.map(x=>`<div class="row" style="gap:4px"><button class="sm" data-a="dopen" data-o="${o.id}" data-d="${x.id}">${esc(x.name)}</button><small class="mute">${esc(x.by||'')} · ${dvn(x.d)}</small>${ed&&!p.qtcn?`<button class="sm x" data-a="qcfdel" data-o="${o.id}" data-d="${x.id}">Xóa</button>`:''}</div>`).join('')}
+  ${p.qtcn?`${tag('Xong '+dvn(p.qtcn.d)+' · '+p.qtcn.by,'good')}${ed&&o.st==='qt'?` <button class="sm" data-a="qcundo" data-o="${o.id}" data-p="${p.id}">Mở lại</button>`:''}`:ed?`<input type="file" id="qcF_${p.id}" multiple accept=".xls,.xlsx,.pdf,.doc,.docx,image/*" style="max-width:170px"><button class="sm" data-a="qcup" data-o="${o.id}" data-p="${p.id}">Tải lên</button>${r.f.length?` <button class="sm pri" data-a="qcok" data-o="${o.id}" data-p="${p.id}">Xong</button>`:''}`:'<small class="bad">Chưa có</small>'}`}</td></tr>`}).join('')||`<tr><td colspan="9" class="mute">${QF.st==='chua'?'Không còn mã nào chờ quy trình công nghệ.':'Chưa có mã.'}</td></tr>`}</tbody></table></div></div>`}
+Chg.qfq=(d,v)=>{QF.q=v;rQtcn();const e=document.querySelector('[data-c=qfq]');if(e){e.focus();e.setSelectionRange(v.length,v.length)}};
+Chg.qfs=(d,v)=>{QF.st=v;rQtcn()};
+Act.qcup=async d=>{if(!qtcnEd())return;const o=OB(d.o),p=PB(o,d.p),fs=[...(($('qcF_'+p.id)||{}).files||[])];if(!fs.length){toast('Chọn file quy trình trước');return}let n=0;
+ for(const f of fs){const id=uid('d');try{await fPut(id,f)}catch(e){toast('Không lưu được '+f.name);continue}o.docs.push({id,name:f.name,by:S.me,d:today,qt:1,pid:p.id,dwg:p.dwg});n++}
+ save();if(n)toast('Đã tải '+n+' file quy trình cho mã '+(p.dwg||p.name));rerender()};
+Act.qcfdel=d=>{if(!qtcnEd())return;const o=OB(d.o);if(!confirm('Xóa file quy trình này?'))return;o.docs=o.docs.filter(x=>x.id!==d.d);ok('Đã xóa file')};
+Act.qcundo=d=>{const o=OB(d.o),p=PB(o,d.p);if(!qtcnEd()||o.st!=='qt')return;delete p.qtcn;ok('Đã mở lại mã '+(p.dwg||p.name))};
+Act.qcok=d=>{if(!qtcnEd())return;const o=OB(d.o),p=PB(o,d.p);if(!qtcnDocs(o,p).length){toast('Tải file quy trình công nghệ cho mã này trước');return}
+ p.qtcn={d:today,by:S.me};
+ if(o.st==='qt'&&o.parts.every(x=>pHuy(x)||x.qtcn||!qtcnNeed(x))){
+  if(qtMiss(o).length){notify(appr(),'Đơn '+o.oc+': đủ file quy trình công nghệ nhưng còn mã chưa có công đoạn, vào đơn bổ sung rồi bấm Xong quy trình','o-'+o.id);ok('Đã xong mã này. Đơn còn mã chưa có công đoạn, quản lý vào đơn bổ sung')}
+  else{o.qt={by:S.me,d:today};start(o,o.whyS||'khách chốt');notify([o.qBy||o.by||'Sale CNC'],'Đơn '+o.oc+' đã lên quy trình công nghệ, đã chuyển sản xuất','o-'+o.id);ok('Đã xong mã này. Đủ quy trình, đơn '+o.oc+' đã chuyển sản xuất')}}
+ else ok('Đã xong quy trình công nghệ mã '+(p.dwg||p.name))};
+/* nút cũ trong trang đơn: đánh dấu luôn các mã */
+{const _q=Act.qtdone;Act.qtdone=d=>{const o=OB(d.o);_q(d);if(o&&o.qt)o.parts.forEach(p=>{if(!p.qtcn&&qtcnNeed(p))p.qtcn={d:o.qt.d,by:o.qt.by,don:1}})}}
+/* khách chốt → báo người làm công nghệ */
+{const _s=Act.convsave;Act.convsave=d=>{const o=OB(d.o),was=o&&o.st;_s(d);const x=OB(d.o);if(x&&x.st==='qt'&&was!=='qt'){const to=S.staff.filter(s=>['gdsx','qlsx'].includes(s.rk)&&s.on!==false).map(s=>s.n);if(to.length)notify(to,'Đơn '+x.oc+' khách đã chốt: làm quy trình công nghệ các mã ở tab Quy trình công nghệ','qtcn')}}}
+AREAS.splice(AREAS.findIndex(a=>a[0]==='ma')+1,0,['qtcn','Quy trình công nghệ (tải file theo mã)']);
+TABS.splice(TABS.findIndex(t=>t[0]==='ma')+1,0,['qtcn','Quy trình công nghệ']);
+if(!$('v-qtcn')){const s=$('v-ma');if(s)s.insertAdjacentHTML('afterend','<section id="v-qtcn" hidden></section>')}
+if(!S.qtcnV1){S.qtcnV1=1;['admin','gd','gdsx','qlsx'].forEach(r=>{S.perm[r]=S.perm[r]||[];if(!S.perm[r].includes('qtcn'))S.perm[r].push('qtcn')})}
+{const _dp=defPerm;defPerm=function(){const p=_dp();['admin','gd','gdsx','qlsx'].forEach(r=>{p[r]=p[r]||[];if(!p[r].includes('qtcn'))p[r].push('qtcn')});return p}}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
