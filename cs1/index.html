@@ -3555,6 +3555,8 @@ Act.posave=()=>{const o=OB(POI.o);if(!o)return;const on=new Set([...document.que
  POI.rows.forEach((x,i)=>{if(!on.has(i))return;let p=x.pid&&PB(o,x.pid);
   if(p){p.qty=x.sl;if(x.dg)p.price=x.dg;if(x.dvt)p.dvt=x.dvt;if(x.ngay)p.dueP=x.ngay;if(x.ma&&!p.dwgKh&&!p.maAuto)p.dwgKh=x.ma;u++}
   else{o.parts.push({id:uid('p'),dwg:'',dwgKh:x.ma,name:x.ten,dvt:x.dvt,mat:'',hrc:'',shape:'tam',a:0,b:0,c:0,add:3,qty:x.sl,price:x.dg||0,ops:[],src:'nha',...(x.ngay?{dueP:x.ngay}:{})});a++}});
+ const got=new Set();POI.rows.forEach((x,i)=>{if(on.has(i)&&x.pid)got.add(x.pid)});o.parts.forEach(p=>{if(got.has(p.id)||!p.name)delete p.noCh});
+ if(['yc','bg','ch'].includes(o.st)&&(u||a)){const nw=new Set(o.parts.slice(o.parts.length-a).map(p=>p.id));o.parts.forEach(p=>{if(!got.has(p.id)&&!nw.has(p.id))p.noCh=1;else delete p.noCh})}
  const po=(($('poNo')||{}).value||'').trim();if(po&&!o.po){o.po=po;o.poD=o.poD||today}if(o.st==='yc'&&o.parts.length)o.st='bg';
  $('dlg').close();ok('Đã đưa vào đơn: thêm '+a+' dòng, cập nhật '+u+' dòng'+(po?' · PO '+po:''))};
 {const _s=sBg;sBg=function(o){_s(o);const b=$('subBody');if(!b||!(isCom()||isMgr())||!['yc','bg','ch'].includes(o.st))return;
