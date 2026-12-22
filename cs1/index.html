@@ -151,8 +151,8 @@ const FLOW=[
  ['1. Nhận yêu cầu báo giá','Sale','Nhập khách, tải file bản vẽ / ảnh khách gửi hoặc ghi chú khách cần gì, hạn cần hàng. Lưu xong đơn chuyển ngay sang bước Tính giá & báo giá.'],
  ['2. Tính giá và báo giá','Sale','Sale thêm từng dòng hàng theo file khách (tên hàng, số lượng, giá báo khách). Mã đã từng làm thì web hiện giá cũ. Nếu quản lý sản xuất nhập sẵn phôi, công đoạn thì web tính thêm giá vốn: phôi theo kg × giá/kg; mỗi công đoạn: giờ gá cho cả lô + phút mỗi chiếc × giá giờ máy; thuê ngoài theo chiếc; cộng lãi. Lãi thấp hiện đỏ.'],
  ['3. Duyệt và gửi khách','GĐ sản xuất','GĐ sản xuất duyệt (tự lập thì không cần duyệt). Web tự đánh số báo giá theo kiểu "FCC 004-12.2026", in đúng mẫu TTPC.'],
- ['4. Khách chốt, nhận PO','Sale','Nhập số PO và ngày giao. Chưa có PO thì GĐ sản xuất bấm "Cho làm trước". Đơn nội bộ cho TĐH không cần PO, không xuất hóa đơn, vẫn tính giá riêng. Lưu đơn xong, quản lý sản xuất nhận thông báo lên quy trình công nghệ.'],
- ['4b. Lên quy trình công nghệ','Quản lý sản xuất','Sau khi khách chốt: phân tích bản vẽ, vật liệu, phôi, công đoạn (hoặc thuê ngoài) cho từng dòng, bấm "Xong quy trình công nghệ". Mã hàng (mã bản vẽ công ty) web đã tự sinh lúc chốt đơn. Đội thiết kế lấy mã và bản vẽ khách ở tab Mã hàng.'],
+ ['4. Khách chốt, nhận PO','Sale','Khách gửi file PO (Excel hoặc PDF) thì bấm "Nhập PO từ Excel / PDF" ở Bảng đơn hàng: web tự điền số PO, số lượng, giá, ngày giao và tự bỏ tích mã khách không đặt. Bấm "Khách chốt", kiểm tra ô "Mã khách chốt", mã không lấy tự tách sang báo giá riêng. Chưa có PO thì GĐ sản xuất cho làm trước, web nhắc đòi PO mỗi sáng. Đơn nội bộ cho TĐH không cần PO, không xuất hóa đơn.'],
+ ['4b. Thiết kế và quy trình công nghệ','Thiết kế / GĐ sản xuất / Quản lý sản xuất','Web tự sinh mã hàng lúc chốt đơn. Mã khách có sẵn bản vẽ dùng luôn bản vẽ khách. Mã cần thiết kế jig thì đội thiết kế tải bản vẽ ở tab Mã hàng, bấm "Có bản vẽ, chuyển sản xuất". Mr Hai và anh Dũng làm quy trình công nghệ ở tab Quy trình công nghệ: mở bản vẽ, tải file quy trình lên đúng mã, bấm Xong. Đủ các mã thì đơn tự chuyển sản xuất trên Faceworks và Sale được báo.'],
  ['5. Sản xuất và QC (trên Faceworks)','Quản lý sản xuất / thợ / QC','Xếp máy, giao việc cho thợ, báo giờ làm, số chiếc xong, hỏng, và QC đo kiểm đều làm trên phần mềm Faceworks. Web không làm lại phần này, chỉ nhận file giờ máy Faceworks tải lên để xem báo cáo.'],
  ['6. Giao hàng, hóa đơn, thu tiền','Sale / Kho / Kế toán','Phiếu xuất kho kiêm BBGH theo mẫu chung, giao nhiều đợt, web tự trừ số còn lại. Kế toán (tab Kế toán TTPC) đánh dấu đã xuất hóa đơn, khách đã trả tiền và ngày trả, để Sale biết khi nào trả % khách. Quá hạn thanh toán thì web báo.']];
 const ROLES=[['admin','Admin'],['gd','GĐ'],['gdsx','GĐ sản xuất'],['qlsx','Quản lý sản xuất'],['sale','Sale'],['cam','Lập trình CAM'],['tho','Thợ CNC (phay, tiện, cắt dây)'],['ng','Thợ mài, nguội, cưa'],['qc','QC'],['mh','Mua hàng'],['kho','Thủ kho'],['kt','Kế toán'],['tlgd','Trợ lý GĐ']];
@@ -3359,7 +3359,7 @@ function namHtml(){const y=dtM.slice(0,4),M=[...Array(12)].map((_,i)=>y+'-'+pad(
 {const _st=stage;stage=function(o){const s=_st(o);return s==='tt'?'xong':s}}
 
 /* 2. thanh bước mới */
-function oSteps(o){const st=o.st,conv=!['yc','bg','ch','truot','cu'].includes(st),q=o.tkq,needTk=o.parts.length&&o.parts.some(p=>!p.bvOk);
+function oSteps(o){const st=o.st,conv=!['yc','bg','ch','truot','cu'].includes(st),q=o.tkq,needTk=o.parts.some(p=>!p.huy&&bvCho(p));
  const allShip=o.parts.length&&o.parts.every(p=>shipQ(o,p)>=(+p.qty||0)),anyShip=(o.ships||[]).length>0;
  const S_=(n,s,go,t)=>({n,s,go,t});
  return [
@@ -3367,12 +3367,12 @@ function oSteps(o){const st=o.st,conv=!['yc','bg','ch','truot','cu'].includes(st
   S_('Tính giá',conv||o.sub||o.ap?'done':q&&q.st!=='ok'?'':'now','bg',q&&q.st!=='ok'?'Chờ khách đồng ý bản vẽ sơ bộ':''),
   S_('Báo giá',conv?'done':o.ap||o.sub?'now':'','bg',conv?'':o.ap?'Đã duyệt, chờ khách chốt':o.sub?'Chờ duyệt':''),
   S_('Đơn hàng',conv?'done':st==='ch'?'now':'','tq',o.po?'PO '+o.po:conv?'Chưa có PO':''),
-  S_('Thiết kế',!conv?'':needTk?'now':'done','#ma',conv&&needTk?o.parts.filter(p=>!p.bvOk).length+' mã chờ bản vẽ':''),
-  S_('Quy trình công nghệ',!conv?'':st==='qt'?'now':'done','bg',st==='qt'?'Tải file quy trình, bấm Xong':conv?'Đã chuyển Faceworks':''),
+  S_('Thiết kế',!conv?'':needTk?'now':'done','#ma',conv?(needTk?o.parts.filter(p=>!p.huy&&bvCho(p)).length+' mã chờ bản vẽ thiết kế':o.parts.some(p=>tkNeed(p).tk)?'Đã có bản vẽ':'Dùng bản vẽ khách'):''),
+  S_('Quy trình công nghệ',!conv?'':st==='qt'?'now':'done','#qtcn',st==='qt'?'GĐ SX / QLSX làm ở tab Quy trình công nghệ':conv?'Đã chuyển Faceworks':''),
   S_('Giao hàng',allShip&&conv?'done':conv&&st!=='qt'?'now':'','gh',conv?(allShip?'Đã giao đủ':anyShip?'Giao 1 phần':'Chưa giao'):'')]}
 {const _rO=rO;rO=function(){_rO.apply(this,arguments);const o=cur,el=$('v-o')&&$('v-o').querySelector('.steps');if(!o||!el)return;
  el.innerHTML=oSteps(o).map(x=>`<div class="${x.s}" data-a="ostep" data-o="${o.id}" data-s="${x.go}" style="cursor:pointer" title="Bấm để mở">${esc(x.n)}${x.t?`<br><small style="font-weight:normal;opacity:.85">${esc(x.t)}</small>`:''}</div>`).join('')}}
-Act.ostep=d=>{if(d.s==='#ma'){location.hash='ma';return}if(!OSUB.some(x=>x[0]===d.s&&can(x[2]))){toast('Bạn không xem được mục này');return}sub=d.s;rO()};
+Act.ostep=d=>{if(d.s[0]==='#'){const v=d.s.slice(1);if(can(v)){location.hash=v;return}if(v==='qtcn'){sub='bg';rO();return}toast('Bạn không xem được mục này');return}if(!OSUB.some(x=>x[0]===d.s&&can(x[2]))){toast('Bạn không xem được mục này');return}sub=d.s;rO()};
 
 /* 3. BBGH gộp: chọn khách, tích mã của nhiều đơn, ngày giao tự ghi, in / lưu PDF */
 let BG3={k:'',d:''};
@@ -3674,6 +3674,21 @@ TABS.splice(TABS.findIndex(t=>t[0]==='ma')+1,0,['qtcn','Quy trình công nghệ'
 if(!$('v-qtcn')){const s=$('v-ma');if(s)s.insertAdjacentHTML('afterend','<section id="v-qtcn" hidden></section>')}
 if(!S.qtcnV1){S.qtcnV1=1;['admin','gd','gdsx','qlsx'].forEach(r=>{S.perm[r]=S.perm[r]||[];if(!S.perm[r].includes('qtcn'))S.perm[r].push('qtcn')})}
 {const _dp=defPerm;defPerm=function(){const p=_dp();['admin','gd','gdsx','qlsx'].forEach(r=>{p[r]=p[r]||[];if(!p[r].includes('qtcn'))p[r].push('qtcn')});return p}}
+
+/* ===== 23/12 rà soát logic giữa các tab =====
+   - Mã khách gửi sẵn bản vẽ (phân loại thiết kế "Không có") dùng luôn bản vẽ khách: không chờ thiết kế.
+   - Mã có thiết kế jig (TK jig / TK jig + follow) phải có bản vẽ thiết kế ("Có bản vẽ, chuyển sản xuất" ở tab Mã hàng) thì mới bấm Xong quy trình công nghệ.
+   - Thiết kế bấm có bản vẽ → báo Mr Hai, anh Dũng làm quy trình. Việc cần làm "Đơn chờ quy trình" mở thẳng tab Quy trình công nghệ. */
+function bvCho(p){return tkNeed(p).tk&&!p.bvOk}
+{const _m=mhRows;mhRows=function(){const R=_m();R.forEach(x=>{if(!x.ok&&x.p&&!tkNeed(x.p).tk)x.ok={d:'',by:'',kh:1}});return R}}
+{const _r=rMa;rMa=function(){_r.apply(this,arguments);const el=$('v-ma');if(!el)return;el.querySelectorAll('.tag').forEach(t=>{if(/^Đã chuyển SX\s*$/.test(t.textContent.trim()))t.textContent='Dùng bản vẽ khách'})}}
+{const _q=qtcnRows;qtcnRows=function(){return _q().map(r=>Object.assign(r,{cho:r.need&&!r.p.qtcn&&bvCho(r.p)}))}}
+{const _r=rQtcn;rQtcn=function(){_r.apply(this,arguments);const el=$('v-qtcn');if(!el)return;const R=new Map(qtcnRows().map(r=>[r.p.id,r]));
+ el.querySelectorAll('[data-a=qcok]').forEach(b=>{const r=R.get(b.dataset.p);if(r&&r.cho)b.replaceWith(Object.assign(document.createElement('span'),{className:'tag bad',textContent:'Chờ bản vẽ thiết kế'}))});
+ el.querySelectorAll('input[id^=qcF_]').forEach(i=>{const r=R.get(i.id.slice(4));if(r&&r.cho&&!el.querySelector('[data-cho="'+r.p.id+'"]'))i.insertAdjacentHTML('beforebegin',`<span class="tag bad" data-cho="${r.p.id}" style="margin-bottom:4px">Chờ bản vẽ thiết kế</span><br>`)})}}
+{const _k=Act.qcok;Act.qcok=d=>{const o=OB(d.o),p=o&&PB(o,d.p);if(p&&bvCho(p)){toast('Mã này cần bản vẽ thiết kế jig trước (tab Mã hàng)');return}_k(d)}}
+{const _k=Act.maok;Act.maok=d=>{_k(d);const o=OB(d.o),p=o&&PB(o,d.p);if(o&&p&&o.st==='qt'){const to=S.staff.filter(s=>['gdsx','qlsx'].includes(s.rk)&&s.on!==false).map(s=>s.n);if(to.length){notify(to,'Mã '+p.dwg+' ('+o.oc+') đã có bản vẽ thiết kế: làm quy trình công nghệ','qtcn');save()}}}}
+Act.todoqt=()=>{location.hash=can('qtcn')?'qtcn':'board';if(!can('qtcn')){bvMode='ma';BF.st='qt';rBoard()}};
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
