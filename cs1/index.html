@@ -3690,6 +3690,58 @@ function bvCho(p){return tkNeed(p).tk&&!p.bvOk}
 {const _k=Act.maok;Act.maok=d=>{_k(d);const o=OB(d.o),p=o&&PB(o,d.p);if(o&&p&&o.st==='qt'){const to=S.staff.filter(s=>['gdsx','qlsx'].includes(s.rk)&&s.on!==false).map(s=>s.n);if(to.length){notify(to,'Mã '+p.dwg+' ('+o.oc+') đã có bản vẽ thiết kế: làm quy trình công nghệ','qtcn');save()}}}}
 Act.todoqt=()=>{location.hash=can('qtcn')?'qtcn':'board';if(!can('qtcn')){bvMode='ma';BF.st='qt';rBoard()}};
 
+/* ===== 23/12 chị chốt thêm 3 việc: (1) nhắc giao mỗi sáng (máy chủ, cs1_nhac_giao) · (2) Báo cáo › Tỷ lệ chốt báo giá
+   · (3) Báo cáo › Khách trả hàng NG · (4) Báo cáo › Lịch sử chỉnh sửa: chỉ Admin xem, không ai xóa được (máy chủ ghi) ===== */
+const LOST_WHY=['Giá cao hơn bên khác','Thời gian giao không đáp ứng','Khách tự làm / đổi thiết kế','Khách không phản hồi','Không làm được (kỹ thuật, vật liệu)','Khác'];
+Act.lost=d=>{const o=OB(d.o);if(!o)return;openDlg(`<h2>Khách không lấy báo giá ${esc(o.code||'')}</h2><p class="hint" style="margin-top:0">Ghi lý do để xem báo cáo tỷ lệ chốt và biết vì sao mất đơn.</p>
+ <label>Lý do<select id="lsW">${LOST_WHY.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Ghi chú thêm (vd giá bên khác bao nhiêu)<input id="lsN"></label>
+ <button class="pri" data-a="lostok" data-o="${o.id}" style="margin-top:8px">Ghi khách không lấy</button>`)};
+Act.lostok=d=>{const o=OB(d.o);if(!o)return;o.st='truot';o.lost={why:$('lsW').value,note:($('lsN').value||'').trim(),d:today,by:S.me};$('dlg').close();ok('Đã ghi khách không lấy: '+o.lost.why)};
+let BCY=today.slice(0,4);Chg.bcy=(d,v)=>{BCY=v;rBc()};
+const bcYears=()=>{const s=new Set([today.slice(0,4)]);S.O.forEach(o=>{const y=String(o.created||'').slice(0,4);if(/^\d{4}$/.test(y))s.add(y)});return[...s].sort().reverse()};
+const bcYSel=()=>`<label style="max-width:140px">Năm<select data-c="bcy">${bcYears().map(y=>`<option ${BCY===y?'selected':''}>${y}</option>`).join('')}</select></label>`;
+function chotHtml(){const Q=S.O.filter(o=>o.code&&!o.from&&String(o.created||'').slice(0,4)===BCY&&!CU(o.cust).int);
+ const val=o=>{try{return calcO(o).val}catch(e){return 0}},spl=id=>S.O.filter(x=>x.from===id).reduce((a,x)=>a+val(x),0);
+ const agg=key=>{const T={};Q.forEach(o=>{const k=key(o)||'(chưa ghi)',t=T[k]=T[k]||{n:0,c:0,l:0,w:0,v:0,vc:0,vl:0,why:{}};t.n++;const v=val(o);
+  if(o.oc){t.c++;t.vc+=v;t.v+=v+spl(o.id);t.vl+=spl(o.id)}else if(o.st==='truot'){t.l++;t.v+=v;t.vl+=v;const w=(o.lost&&o.lost.why)||'Chưa ghi lý do';t.why[w]=(t.why[w]||0)+1}else{t.w++;t.v+=v}});return T};
+ const pct=t=>t.c+t.l?Math.round(t.c*100/(t.c+t.l))+'%':'',top=t=>Object.entries(t.why).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([w,n])=>w+' ('+n+')').join(', ');
+ const tbl=(T,lb)=>`<div class="scroll"><table class="lines"><thead><tr><th>${lb}</th><th class="n">Số báo giá</th><th class="n">Đã chốt</th><th class="n">Không lấy</th><th class="n">Đang chờ</th><th class="n">Tỷ lệ chốt</th><th class="n">Giá trị đã báo</th><th class="n">Giá trị chốt</th><th class="n">Giá trị mất</th><th>Lý do mất nhiều nhất</th></tr></thead>
+ <tbody>${Object.entries(T).sort((a,b)=>b[1].n-a[1].n).map(([k,t])=>`<tr><td>${esc(k)}</td><td class="n">${t.n}</td><td class="n">${t.c}</td><td class="n">${t.l}</td><td class="n">${t.w}</td><td class="n"><b>${pct(t)}</b></td><td class="n">${fm(t.v)}</td><td class="n">${fm(t.vc)}</td><td class="n">${fm(t.vl)}</td><td>${esc(top(t))}</td></tr>`).join('')||'<tr><td colspan="10" class="mute">Chưa có báo giá năm này.</td></tr>'}</tbody></table></div>`;
+ const W={};Q.filter(o=>o.st==='truot').forEach(o=>{const w=(o.lost&&o.lost.why)||'Chưa ghi lý do';W[w]=(W[w]||0)+1});
+ return `<div class="panel"><div class="row sp" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Tỷ lệ chốt báo giá năm ${BCY}</h2>${bcYSel()}</div>
+ <p class="hint">Tỷ lệ chốt = số báo giá khách chốt ÷ (chốt + không lấy), chưa tính báo giá đang chờ. Giá trị mất gồm báo giá khách không lấy và các mã khách bỏ khi chốt một phần. Lý do lấy từ nút "Khách không lấy". Không tính đơn nội bộ TĐH.</p>
+ <h3>Theo Sale</h3>${tbl(agg(o=>o.qBy||o.by),'Sale')}<h3>Theo khách</h3>${tbl(agg(o=>o.cust+' · '+(CU(o.cust).n||'')),'Khách')}
+ <h3>Lý do khách không lấy</h3><div class="row" style="gap:8px;flex-wrap:wrap">${Object.entries(W).sort((a,b)=>b[1]-a[1]).map(([w,n])=>`<span class="tag">${esc(w)}: <b>${n}</b></span>`).join('')||'<span class="mute">Chưa có.</span>'}</div></div>`}
+function ngHtml(){const R=[];retAll().forEach(({o,s,r})=>{if(String(r.d||'').slice(0,4)!==BCY)return;(r.items||[]).forEach(it=>{const p=PB(o,it.pid)||{};R.push({o,r,p,q:+it.q||0})})});
+ const dq=(o,p)=>(o.ships||[]).reduce((a,s)=>a+[...(s.items||[]),...(s.gone||[])].filter(i=>i.pid===p.id).reduce((b,i)=>b+(+(i.q0??i.q)||0),0),0);
+ const byMa={},byKh={};R.forEach(x=>{const k=x.p.name||x.p.dwg||'?',m=byMa[k]=byMa[k]||{n:0,q:0,kh:x.o.cust,why:{}};m.n++;m.q+=x.q;m.why[x.r.ly]=(m.why[x.r.ly]||0)+1;
+  const c=byKh[x.o.cust]=byKh[x.o.cust]||{n:0,q:0,gq:0,set:new Set()};c.n++;c.q+=x.q;c.set.add(x.o.id)});
+ Object.entries(byKh).forEach(([k,c])=>{S.O.filter(o=>o.cust===k).forEach(o=>(o.ships||[]).forEach(s=>{if(String(s.d||'').slice(0,4)===BCY)[...(s.items||[]),...(s.gone||[])].forEach(i=>c.gq+=+(i.q0??i.q)||0)}))});
+ return `<div class="panel"><div class="row sp" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Khách trả hàng lỗi (NG) năm ${BCY}</h2>${bcYSel()}</div>
+ <p class="hint">Lấy từ nút "Khách trả lại" trên phiếu giao. Lặp lại nhiều lần theo cùng tên hàng là dấu hiệu lỗi hệ thống, cần xem lại quy trình công nghệ hoặc QC. Lịch sử này không xóa được.</p>
+ <h3>Theo khách</h3><div class="scroll"><table class="lines"><thead><tr><th>Khách</th><th class="n">Số lần trả</th><th class="n">SL trả</th><th class="n">SL đã giao trong năm</th><th class="n">Tỷ lệ trả</th></tr></thead><tbody>
+ ${Object.entries(byKh).sort((a,b)=>b[1].q-a[1].q).map(([k,c])=>`<tr><td>${esc(k+' · '+(CU(k).n||''))}</td><td class="n">${c.n}</td><td class="n">${c.q}</td><td class="n">${c.gq}</td><td class="n"><b>${c.gq?(c.q*100/c.gq).toFixed(1)+'%':''}</b></td></tr>`).join('')||'<tr><td colspan="5" class="mute">Năm này chưa có khách trả hàng.</td></tr>'}</tbody></table></div>
+ <h3>Theo tên hàng (mã hay bị trả)</h3><div class="scroll"><table class="lines"><thead><tr><th>Tên hàng</th><th>Khách</th><th class="n">Số lần</th><th class="n">SL trả</th><th>Lý do</th></tr></thead><tbody>
+ ${Object.entries(byMa).sort((a,b)=>b[1].n-a[1].n||b[1].q-a[1].q).map(([k,m])=>`<tr${m.n>1?' style="background:#fdecea"':''}><td>${esc(k)}</td><td>${esc(m.kh)}</td><td class="n"><b>${m.n}</b></td><td class="n">${m.q}</td><td>${Object.entries(m.why).map(([w,n])=>esc(w)+(n>1?' ×'+n:'')).join('; ')}</td></tr>`).join('')||'<tr><td colspan="5" class="mute">Chưa có.</td></tr>'}</tbody></table></div>
+ <h3>Chi tiết từng lần trả</h3><div class="scroll"><table class="lines"><thead><tr><th>Ngày</th><th>Khách</th><th>Đơn</th><th>Mã hàng</th><th>Tên hàng</th><th class="n">SL</th><th>Lý do</th><th>Xử lý</th><th>Người ghi</th></tr></thead><tbody>
+ ${R.sort((a,b)=>String(b.r.d).localeCompare(String(a.r.d))).map(x=>`<tr><td>${dvn(x.r.d)}</td><td>${esc(x.o.cust)}</td><td>${esc(x.o.oc||x.o.code)}</td><td class="code">${esc(x.p.dwg||'')}</td><td>${esc(x.p.name||'')}</td><td class="n">${x.q}</td><td>${esc(x.r.ly||'')}</td><td>${esc(RET_FIX[x.r.fix]||x.r.fix||'')}</td><td>${esc(x.r.by||'')}</td></tr>`).join('')||'<tr><td colspan="9" class="mute">Chưa có.</td></tr>'}</tbody></table></div></div>`}
+/* lịch sử chỉnh sửa: máy chủ tự ghi mỗi lần đơn đổi (bảng cs1_log, không ai xóa được); trang thật đọc qua window.__CS1LOG */
+let LGQ={q:'',rows:null,busy:0};
+function logHtml(){if(meRk()!=='admin')return '<div class="panel">Chỉ Admin xem lịch sử chỉnh sửa.</div>';
+ if(!window.__CS1LOG)return '<div class="panel"><h2>Lịch sử chỉnh sửa</h2><p class="hint">Bản thử không có máy chủ. Trên web thật, máy chủ tự ghi mỗi lần ai sửa đơn: ai, lúc nào, sửa gì, cũ → mới. Không ai xóa được lịch sử này, chỉ Admin xem.</p></div>';
+ if(!LGQ.rows&&!LGQ.busy){LGQ.busy=1;window.__CS1LOG(LGQ.q).then(r=>{LGQ.rows=r||[];LGQ.busy=0;if(bcSub==='log')rBc()}).catch(e=>{LGQ.rows=[];LGQ.busy=0;toast('Không tải được lịch sử: '+(e.message||e))})}
+ const R=LGQ.rows||[];
+ return `<div class="panel"><div class="row sp" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Lịch sử chỉnh sửa đơn</h2><div class="row" style="gap:6px"><input id="lgQ" placeholder="Số đơn / mã báo giá" value="${esc(LGQ.q)}" style="min-width:180px"><button class="sm" data-a="lgfind">Tìm</button></div></div>
+ <p class="hint">Máy chủ tự ghi mỗi lần đơn hoặc báo giá được tạo, sửa, xóa. Không ai xóa hay sửa được lịch sử này. Chỉ Admin xem. Hiện 500 dòng mới nhất.</p>
+ ${LGQ.busy?'<p class="mute">Đang tải…</p>':`<div class="scroll" style="max-height:70vh"><table class="lines"><thead><tr><th>Lúc</th><th>Người sửa</th><th>Đơn / báo giá</th><th>Sửa gì</th><th>Cũ</th><th>Mới</th></tr></thead><tbody>
+ ${R.map(x=>`<tr><td>${new Date(x.at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})}</td><td>${esc((S.staff.find(s=>s.ma===x.ma_hs)||{}).n||x.ma_hs||'')}</td><td>${esc(x.ban_ghi||'')}</td><td>${esc(x.truong||'')}</td><td>${esc(x.cu||'')}</td><td>${esc(x.moi||'')}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Chưa có.</td></tr>'}</tbody></table></div>`}</div>`}
+Act.lgfind=()=>{LGQ={q:($('lgQ').value||'').trim(),rows:null,busy:0};rBc()};
+{const NEW=[['chot','Tỷ lệ chốt báo giá',()=>can('bc'),chotHtml],['ng','Khách trả hàng NG',()=>can('bc'),ngHtml],['log','Lịch sử chỉnh sửa',()=>meRk()==='admin',logHtml]];
+ const _r=rBc;rBc=function(){const x=NEW.find(n=>n[0]===bcSub);if(x&&!x[2]())bcSub='tq';const me=NEW.find(n=>n[0]===bcSub);
+  if(!me){_r.apply(this,arguments);const nv=$('v-bc')&&$('v-bc').querySelector('.sub');if(nv)NEW.filter(n=>n[2]()).forEach(n=>nv.insertAdjacentHTML('beforeend',`<button data-a="bcsub" data-s="${n[0]}" aria-current="false">${n[1]}</button>`));return}
+  bcSub='tq';_r.apply(this,arguments);bcSub=me[0];const vb=$('v-bc'),nv=vb.querySelector('.sub');if(!nv)return;nv.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current','false'));
+  NEW.filter(n=>n[2]()).forEach(n=>nv.insertAdjacentHTML('beforeend',`<button data-a="bcsub" data-s="${n[0]}" aria-current="${n[0]===me[0]}">${n[1]}</button>`));vb.innerHTML=nv.outerHTML+me[3]()}}
+
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
 const R=window.__R,ME=R.ME,sb=KHUNG.sb,J=x=>JSON.stringify(x);
@@ -3787,6 +3839,8 @@ async function pull(){if(busy||document.hidden)return;
 setInterval(pull,30000);document.addEventListener('visibilitychange',pull);
 /* vai trò chưa có mục nào trong đợt 1 (vd kế toán): báo rõ thay vì trang trống */
 if(!TABS.some(t=>can(t[0]))&&!['toi','tm','dt'].some(can)){route=function(){const m=document.querySelector('main');if(m)m.innerHTML=`<div class="wrap"><div class="panel" style="margin-top:20px"><h2>Đợt 1 chưa có mục cho vai trò này</h2><p>Trang CS1 đợt chạy thật đầu tiên (01/01/2027) có báo giá, đơn hàng và giao hàng. Các mục cho vai trò của chị/anh sẽ mở ở đợt sau. Kế toán xem hóa đơn, công nợ ở trang Kế toán TTPC.</p><p><a href="../">Về trang chủ web tổng</a></p></div></div>`}}
+/* lịch sử chỉnh sửa (máy chủ ghi, chỉ Admin đọc được, không ai xóa) */
+window.__CS1LOG=async q=>{let r=sb.from('cs1_log').select('at,ma_hs,bang,ban_ghi,truong,cu,moi').eq('bang','cs1_don');if(q)r=r.ilike('ban_ghi','%'+q+'%');const{data,error}=await r.order('at',{ascending:false}).limit(500);if(error)throw new Error(error.message);return data};
 window.__CS1={flush,pull,snap,ev:x=>eval(x)};
 }
 addEventListener('hashchange',route);
