@@ -1661,18 +1661,18 @@ Chg.oshipsep=(d,v)=>{const o=OB(d.o);o.shipSep=!!v;if(o.ap&&o.st!=='run'){o.ap=n
 if(!S.shipV2){S.shipV2=1;S.cfg.pNB=4;S.cfg.minMg=30;save()}
 /* ===== Bảng đơn hàng mỗi dòng 1 mã (giống bảng Đơn hàng TTVINA), chị chốt 15/12 ===== */
 bvMode='ma';
-let BF={sale:'',cust:'',from:'',to:'',st:'',late:false,inv:'',paid:'',bx:'',q:'',miss:false,due:false};
+let BF={sale:'',cust:'',from:'',to:'',st:'',late:false,inv:'',paid:'',bx:'',q:'',miss:false,due:false,nopo:false};
 const _rBoardMa=rBoard;
 function maRows(){const R=[];S.O.forEach(o=>{const sg=stage(o);if(['yc','bg','ch','cu','truot'].includes(sg))return;const cu=CU(o.cust);
  o.parts.forEach(p=>{const J=pJobs(o,p),cj=J.find(j=>j.st!=='Xong'),q=+p.qty||0,dq=shipQ(o,p),qc=qcOk(o,p),sh=o.ships.filter(s=>s.items.some(i=>i.pid===p.id));
   const fl=fwLast(p),sx=sg==='qt'?'Chờ lên quy trình công nghệ':p.src==='ngoai'?'Thuê ngoài trọn gói':pMake(p)<=0?'Lấy từ kho thành phẩm':fl?fl.cd+' · '+fl.e.slice(0,10):dq>=q?'Đã giao đủ':'Chưa có trên Faceworks';
   const inv=p.inv?'Đã xuất':cu.int?'Nội bộ':(p.noinv||cu.noHD)?'Không lấy HĐ':'Chưa xuất';
   const miss=[];if(!o.po&&!o.pre&&!cu.int)miss.push('Số PO');if(!o.due)miss.push('Ngày giao');if(!p.dwg)miss.push('Mã bản vẽ');if(!(+p.price)&&!calcP(o,p).unit)miss.push('Giá bán');
-  R.push({o,p,cu,sg,d:o.poD||o.created||'',sale:o.qBy||'',q,dq,qc,con:Math.max(0,q-dq),sx,due:o.due||'',dg:sh.length?sh[sh.length-1].d:'',late:!!(o.due&&o.due<today&&dq<q),inv,bx:p.inv?p.inv.bx||'':'',paid:p.paidKt?p.paidKt.d:'',miss})})});
+  R.push({o,p,cu,sg,d:o.poD||o.created||'',sale:o.qBy||'',q,dq,qc,con:Math.max(0,q-dq),sx,due:o.due||'',dg:sh.length?sh[sh.length-1].d:'',late:!!(o.due&&o.due<today&&dq<q),inv,bx:p.inv?p.inv.bx||'':'',paid:p.paidKt?p.paidKt.d:'',miss,nopo:!o.po&&!cu.int})})});
  return R.sort((a,b)=>b.d.localeCompare(a.d)||String(a.o.oc||a.o.code).localeCompare(String(b.o.oc||b.o.code)))}
 rBoard=function(){if(bvMode!=='ma'){_rBoardMa();const b=$('v-board').querySelector('[data-a=bvmode]');if(b)b.insertAdjacentHTML('beforebegin','<button data-a="bvmode" data-x="ma">Theo mã</button>');return}
  const gia=can('o_gia'),f=BF,A=maRows(),qq=f.q.toLowerCase(),OV=saleOver(),OL=saleOverLines();
- const L=A.filter(r=>(!f.sale||r.sale===f.sale)&&(!f.cust||r.o.cust===f.cust)&&(!f.from||r.d>=f.from)&&(!f.to||r.d<=f.to)&&(!f.st||r.sg===f.st)&&(!f.late||r.late)&&(!f.inv||r.inv===f.inv)&&(!f.paid||(f.paid==='yes'?!!r.paid:!r.paid))&&(!f.bx||r.bx===f.bx)&&(!f.miss||r.miss.length)&&(!f.due||OL.has(r.o.id+':'+r.p.id))
+ const L=A.filter(r=>(!f.sale||r.sale===f.sale)&&(!f.cust||r.o.cust===f.cust)&&(!f.from||r.d>=f.from)&&(!f.to||r.d<=f.to)&&(!f.st||r.sg===f.st)&&(!f.late||r.late)&&(!f.inv||r.inv===f.inv)&&(!f.paid||(f.paid==='yes'?!!r.paid:!r.paid))&&(!f.bx||r.bx===f.bx)&&(!f.miss||r.miss.length)&&(!f.due||OL.has(r.o.id+':'+r.p.id))&&(!f.nopo||r.nopo)
   &&(!qq||[r.o.oc,r.o.code,r.o.po,r.p.dwg,r.p.name,r.p.mat,r.o.cust,r.o.kOrder,r.o.ct].join(' ').toLowerCase().includes(qq)));
  const uniq=a=>[...new Set(a.filter(Boolean))],S_=(k,opts,all)=>`<select data-c="bf" data-f="${k}"><option value="">${all}</option>${opts.map(x=>{const[v,t]=Array.isArray(x)?x:[x,x];return `<option value="${esc(v)}" ${f[k]===v?'selected':''}>${esc(t)}</option>`}).join('')}</select>`;
  const tot=gia?L.reduce((a,r)=>a+calcP(r.o,r.p).amt,0):0,nm=A.filter(r=>r.miss.length).length;
@@ -1688,12 +1688,13 @@ rBoard=function(){if(bvMode!=='ma'){_rBoardMa();const b=$('v-board').querySelect
   <label>Tìm<input data-c="bf" data-f="q" value="${esc(f.q)}" placeholder="mã bản vẽ, PO, tên hàng…" style="width:200px"></label>
   <label style="flex-direction:row;display:inline-flex;align-items:center;gap:4px;font-weight:400"><input type="checkbox" data-c="bf" data-f="late" ${f.late?'checked':''} style="width:16px;min-height:16px">Trễ hạn (${A.filter(r=>r.late).length})</label>
   <label style="flex-direction:row;display:inline-flex;align-items:center;gap:4px;font-weight:400"><input type="checkbox" data-c="bf" data-f="miss" ${f.miss?'checked':''} style="width:16px;min-height:16px"><span class="bad">Thiếu thông tin (${nm})</span></label>
+  <label style="flex-direction:row;display:inline-flex;align-items:center;gap:4px;font-weight:400"><input type="checkbox" data-c="bf" data-f="nopo" ${f.nopo?'checked':''} style="width:16px;min-height:16px"><span class="bad">Chưa có PO (${A.filter(r=>r.nopo).length})</span></label>
   <label style="flex-direction:row;display:inline-flex;align-items:center;gap:4px;font-weight:400"><input type="checkbox" data-c="bf" data-f="due" ${f.due?'checked':''} style="width:16px;min-height:16px"><span class="bad">Quá hạn thanh toán (${A.filter(r=>OL.has(r.o.id+':'+r.p.id)).length})</span></label>
   <button class="sm" data-a="bfclr">Xóa lọc</button></div>
   <div class="row sp" style="margin-top:8px"><button class="sm" data-a="maxls">Tải Excel (${L.length} dòng)</button>${gia?`<span>Tổng thành tiền: <b>${fm(tot)}</b></span>`:`<span class="mute">${L.length} dòng</span>`}</div>
   <div class="scroll" style="margin-top:8px"><table class="lines" id="maT"><thead><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>
-  ${L.slice(0,1500).map(r=>{const c=gia?calcP(r.o,r.p):null;return `<tr class="${r.late?'bad':''}" data-a="maopen" data-o="${r.o.id}" data-p="${r.p.id}" style="cursor:pointer">
-   <td>${r.d?dvn(r.d):''}</td><td>${esc(r.sale)}</td><td>${esc(r.o.cust)}</td><td>${esc(r.o.kOrder||r.o.ct||'')}</td><td>${link(r.o)}</td><td>${r.o.po?esc(r.o.po):r.o.pre?'<small class="mute">làm trước</small>':r.cu.int?'<small class="mute">nội bộ</small>':''}</td>
+  ${L.slice(0,1500).map(r=>{const c=gia?calcP(r.o,r.p):null;return `<tr class="${r.late?'bad':''}" ${r.nopo&&!r.late?'title="Đang làm / đã giao nhưng chưa có PO" ':''}data-a="maopen" data-o="${r.o.id}" data-p="${r.p.id}" style="cursor:pointer">
+   <td>${r.d?dvn(r.d):''}</td><td>${esc(r.sale)}</td><td>${esc(r.o.cust)}</td><td>${esc(r.o.kOrder||r.o.ct||'')}</td><td>${link(r.o)}</td><td ${r.nopo?'style="background:rgba(230,60,40,.14)"':''}>${r.o.po?esc(r.o.po):r.cu.int?'<small class="mute">nội bộ</small>':'<span class="tag bad">Chưa PO</span>'+(r.o.pre?' <small class="mute">làm trước</small>':'')}</td>
    <td><b>${esc(r.p.dwg||'')}</b>${r.miss.length?`<div><span class="tag bad">Thiếu: ${r.miss.join(', ')}</span></div>`:''}</td><td style="white-space:normal;min-width:160px">${esc(r.p.name||'')}</td><td>${esc(r.p.mat||'')}</td><td class="n">${r.q}</td>
    <td>${r.p.src==='ngoai'?'<span class="tag warn">Thuê ngoài trọn gói</span>':'TTPC'}</td><td style="white-space:normal;min-width:150px">${esc(r.sx)}</td><td class="n">${r.dq}</td><td class="n">${r.con?`<b>${r.con}</b>`:'0'}</td>
    <td>${r.due?dvn(r.due):''}${r.late?' <b>trễ</b>':''}</td><td>${r.dg?dvn(r.dg):''}</td>
@@ -1703,7 +1704,7 @@ rBoard=function(){if(bvMode!=='ma'){_rBoardMa();const b=$('v-board').querySelect
   ${L.length>1500?'<p class="hint">Đang hiện 1.500 dòng đầu, lọc thêm hoặc tải Excel để xem hết.</p>':''}
   <p class="hint">Mỗi dòng là một mã hàng. Các dòng cùng đơn nằm liền nhau. Bấm vào dòng để xem đủ thông tin chia theo nhóm. Cột xuất hóa đơn và khách thanh toán do kế toán cập nhật ở tab Kế toán, ở đây chỉ xem.</p></div>`};
 Chg.bf=(d,v)=>{BF[d.f]=v;rBoard()};
-Act.bfclr=()=>{BF={sale:'',cust:'',from:'',to:'',st:'',late:false,inv:'',paid:'',bx:'',q:'',miss:false,due:false};rBoard()};
+Act.bfclr=()=>{BF={sale:'',cust:'',from:'',to:'',st:'',late:false,inv:'',paid:'',bx:'',q:'',miss:false,due:false,nopo:false};rBoard()};
 Act.maxls=()=>{const cols=window._maCols||[],q=v=>'"'+String(v).replace(/"/g,'""')+'"',lines=[cols.map(q).join(',')];
  document.querySelectorAll('#maT tbody tr').forEach(tr=>lines.push([...tr.children].map(td=>q(td.textContent.replace(/\s+/g,' ').trim())).join(',')));
  const csv='﻿'+lines.join('\r\n'),fn='don-hang-CS1-'+today+'.csv';(async()=>{try{const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:fn,data:new Blob([csv],{type:'text/csv'})});toast('Đã tải '+fn);return}}catch(e){}
