@@ -1677,7 +1677,7 @@ rBoard=function(){if(bvMode!=='ma'){_rBoardMa();const b=$('v-board').querySelect
  const uniq=a=>[...new Set(a.filter(Boolean))],S_=(k,opts,all)=>`<select data-c="bf" data-f="${k}"><option value="">${all}</option>${opts.map(x=>{const[v,t]=Array.isArray(x)?x:[x,x];return `<option value="${esc(v)}" ${f[k]===v?'selected':''}>${esc(t)}</option>`}).join('')}</select>`;
  const tot=gia?L.reduce((a,r)=>a+calcP(r.o,r.p).amt,0):0,nm=A.filter(r=>r.miss.length).length;
  const sw=`<div class="row sp" style="margin-bottom:10px"><div class="row"><button class="pri" data-a="bvmode" data-x="ma">Theo mã</button><button data-a="bvmode" data-x="ds">Theo đơn</button><button data-a="bvmode" data-x="the">Thẻ theo giai đoạn</button></div></div>`;
- const bvk=isCom()||isMgr(),jg=gia&&L.some(r=>r.p.jigTt||r.p.jigNg);
+ const bvk=isCom()||isMgr(),jg=false /* 23/12 chị: bỏ 2 cột đơn giá jig, đã có ô Nơi làm (TTPC gia công / thuê ngoài); số cũ vẫn giữ trong dữ liệu */;
  const H=['Ngày nhận','Sale','Khách','Người đặt','Số đơn','Số PO','Mã hàng',...(bvk?['Số bản vẽ khách']:[]),'Tên chi tiết','Vật liệu','ĐVT','SL đặt','Nơi làm','Công đoạn mới nhất (Faceworks)','Đã giao','Còn lại','Giao dự kiến','Giao thực tế',...(gia?['Giá vốn / chiếc','Giá bán','Thành tiền','% LN']:[]),...(jg?['Đơn giá jig TTPC GC','Đơn giá jig đặt ngoài']:[]),'Bên xuất','Xuất HĐ','Tình trạng thanh toán','Ghi chú'];
  window._maCols=H;
  $('v-board').innerHTML=sw+saleOverBanner(OV,1)+`<div class="panel"><div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap">
@@ -3325,9 +3325,14 @@ Chg.dtkh=(d,v)=>{dtKh=v||'';rDt()};
 const TKG=[['may','TK máy'],['jig','TK bộ jig+jig'],['mayfl','TK máy + Follow'],['jigfl','TK bộ jig, jig + Follow'],['fl','Follow']];
 function tkGrp(p){const t=diN(p.tkTxt||''),may=/\bmay\b/.test(t),fl=/follow|theo doi/.test(t);
  if(may)return fl?'mayfl':'may';if(p.tkL==='jig')return 'jig';if(p.tkL==='jigfl')return 'jigfl';if(p.tkL==='fl')return 'fl';return ''}
+/* 23/12 chị chốt: doanh thu tính khi đã xuất HĐ (khách lấy VAT) theo tháng xuất HĐ; khách lẻ / không lấy HĐ theo tháng đã thanh toán; nội bộ theo tháng giao. Bỏ mã khách hủy PO. */
+function dtRec(o,p,cu){if(p.huy||['yc','bg','ch','truot','cu'].includes(o.st))return null;cu=cu||CU(o.cust);const u=calcP(o,p).unit||+p.price||0,sq=shipQ(o,p);let m='';
+ if(cu.int){const sh=(o.ships||[]).filter(s=>s.items.some(i=>i.pid===p.id));m=sh.length?sh[sh.length-1].d:''}
+ else if(p.inv&&p.inv.d)m=p.inv.d;else if(p.noinv||cu.noHD)m=p.paidKt&&p.paidKt.d||'';
+ return m?{m:String(m).slice(0,7),v:(sq||+p.qty||0)*u}:null}
 function namHtml(){const y=dtM.slice(0,4),M=[...Array(12)].map((_,i)=>y+'-'+pad(i+1)),Z=()=>({po:0,cp:0,hd:0,chd:0,may:0,jig:0,mayfl:0,jigfl:0,fl:0}),T={};M.forEach(m=>T[m]=Z());
  S.O.forEach(o=>{if(dtKh&&o.cust!==dtKh)return;const cu=CU(o.cust);o.parts.forEach(p=>{const u=calcP(o,p).unit||+p.price||0;
-  {const x=T[String(o.poD||o.created||'').slice(0,7)];if(x)x[o.po?'po':'cp']+=(+p.qty||0)*u}
+  {const r=dtRec(o,p,cu);if(r){const x=T[r.m];if(x)x[o.po?'po':'cp']+=r.v}}
   (o.ships||[]).forEach(s=>{const q=s.items.filter(i=>i.pid===p.id).reduce((a,i)=>a+(+i.q||0),0);if(!q)return;const x=T[String(s.d||'').slice(0,7)];if(!x)return;
    if(!p.inv&&!p.noinv&&!cu.noHD&&!cu.int)x.chd+=q*u});
   if(p.inv&&p.inv.d){const x=T[String(p.inv.d).slice(0,7)];if(x){const v=(shipQ(o,p)||+p.qty||0)*u;x.hd+=v;const g=tkGrp(p);if(g)x[g]+=v}}})});
@@ -3336,7 +3341,7 @@ function namHtml(){const y=dtM.slice(0,4),M=[...Array(12)].map((_,i)=>y+'-'+pad(
  const kh=[...new Set(S.O.map(o=>o.cust))].sort();
  return `<div class="panel"><div class="row sp" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Bảng tổng doanh thu ${dtKh?esc(CU(dtKh).n):'tất cả khách CS1'} năm ${y}</h2>
  <label>Khách<select data-c="dtkh"><option value="">Tất cả khách</option>${kh.map(k=>`<option value="${esc(k)}" ${dtKh===k?'selected':''}>${esc(k+' · '+CU(k).n)}</option>`).join('')}</select></label></div>
- <p class="hint">Giống sheet "TỔNG DOANH THU" trong file đơn hàng từng khách. Trước VAT. Doanh thu tính theo tháng nhận đơn (số lượng đặt × đơn giá). Chưa xuất HĐ tính theo tháng giao. Xuất HĐ và thiết kế tính theo tháng xuất hóa đơn. Đổi năm bằng ô Tháng ở trên.</p>
+ <p class="hint">Giống sheet "TỔNG DOANH THU" trong file đơn hàng từng khách. Trước VAT. Doanh thu tính theo tháng xuất hóa đơn (khách lấy VAT); khách lẻ, không lấy hóa đơn tính theo tháng đã thanh toán; nội bộ theo tháng giao. Chưa xuất HĐ tính theo tháng giao. Xuất HĐ và thiết kế tính theo tháng xuất hóa đơn. Đổi năm bằng ô Tháng ở trên.</p>
  <div class="scroll"><table class="lines"><thead><tr><th rowspan="2">Tháng</th><th colspan="3">Doanh thu</th><th colspan="3">Xuất HĐ</th><th colspan="6">Thiết kế</th></tr>
  <tr><th>Đã có PO</th><th>Chưa có PO</th><th>Tổng</th><th>Đã xuất</th><th>Chưa xuất</th><th>Tổng</th>${TKG.map(([,n])=>`<th>${n}</th>`).join('')}<th>Tổng</th></tr></thead>
  <tbody>${M.map(m=>row(m.slice(5),T[m])).join('')}${row('TỔNG',tot,1)}</tbody></table></div></div>`}
@@ -3483,8 +3488,8 @@ function khSearch(sel){if(!sel||sel.dataset.ks||sel.options.length<8)return;sel.
 {const _bd=bbDlg;bbDlg=function(){const r=_bd.apply(this,arguments);document.querySelectorAll('dialog select[data-c=bbk]').forEach(khSearch);return r}}
 
 /* ===== 5. Báo cáo năm so với năm trước, theo Sale (tab Doanh thu › Bảng tổng năm) ===== */
-function saleYr(y){const M=[...Array(12)].map((_,i)=>y+'-'+pad(i+1)),T={};S.O.forEach(o=>{if(['yc','bg','ch','truot','cu'].includes(o.st))return;const m=String(o.poD||o.created||'').slice(0,7);if(!M.includes(m))return;
- const s=o.qBy||o.by||'(chưa ghi)';o.parts.forEach(p=>{if(pHuy(p))return;const v=(+p.qty||0)*(calcP(o,p).unit||+p.price||0);(T[s]=T[s]||M.map(()=>0))[M.indexOf(m)]+=v})});return T}
+function saleYr(y){const M=[...Array(12)].map((_,i)=>y+'-'+pad(i+1)),T={};S.O.forEach(o=>{if(dtKh&&o.cust!==dtKh)return;const cu=CU(o.cust),s=o.qBy||o.by||'(chưa ghi)';
+ o.parts.forEach(p=>{const r=dtRec(o,p,cu);if(!r||!M.includes(r.m))return;(T[s]=T[s]||M.map(()=>0))[M.indexOf(r.m)]+=r.v})});return T}
 function yoyHtml(){const y=dtM.slice(0,4),py=String(+y-1),A=saleYr(y),B=saleYr(py),sales=[...new Set([...Object.keys(A),...Object.keys(B)])].sort();
  const sum=T=>[...Array(12)].map((_,i)=>Object.values(T).reduce((a,v)=>a+v[i],0)),a=sum(A),b=sum(B),mx=Math.max(1,...a,...b),tA=a.reduce((x,v)=>x+v,0),tB=b.reduce((x,v)=>x+v,0);
  const W=760,Hh=220,L=56,bw=(W-L-10)/12,bh=v=>Math.round((Hh-30)*v/mx),C1='#257de0',C2='#f47230';
@@ -3495,7 +3500,7 @@ function yoyHtml(){const y=dtM.slice(0,4),py=String(+y-1),A=saleYr(y),B=saleYr(p
  const tk=[0,.5,1].map(f=>`<line x1="${L}" x2="${W}" y1="${Hh-20-(Hh-30)*f}" y2="${Hh-20-(Hh-30)*f}" stroke="currentColor" stroke-opacity=".12"/><text x="${L-6}" y="${Hh-16-(Hh-30)*f}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">${fmT(mx*f)}</text>`).join('');
  const pct=(x,z)=>z?((x-z)/z*100).toFixed(0)+'%':'';
  return `<div class="panel"><h2>So với năm trước, theo Sale (năm ${y} và ${py})</h2>
- <p class="hint">Doanh thu đơn đã chốt theo tháng nhận đơn (số lượng đặt × đơn giá, trước VAT, bỏ mã khách hủy PO). Rê chuột lên cột để xem số tiền.</p>
+ <p class="hint">Cùng cách tính với bảng trên: theo tháng xuất hóa đơn (khách lẻ theo tháng đã thanh toán), trước VAT, bỏ mã khách hủy PO. Rê chuột lên cột để xem số tiền.</p>
  <div class="row" style="gap:14px;margin-bottom:4px"><span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${C1}"></i> ${y}: <b>${fm(tA)}</b></span><span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${C2}"></i> ${py}: <b>${fm(tB)}</b></span>${tB?`<span>${tA>=tB?'Tăng':'Giảm'} ${pct(tA,tB).replace('-','')}</span>`:''}</div>
  <div class="scroll"><svg viewBox="0 0 ${W} ${Hh}" style="width:100%;max-width:${W}px;height:auto" role="img" aria-label="Doanh thu từng tháng năm ${y} so với ${py}">${tk}${bars}</svg></div>
  <div class="scroll"><table class="lines"><thead><tr><th>Sale</th><th class="n">Năm ${py}</th><th class="n">Năm ${y}</th><th class="n">Tăng / giảm</th>${[...Array(12)].map((_,i)=>`<th class="n">T${i+1}/${y}</th>`).join('')}</tr></thead>
@@ -3508,15 +3513,39 @@ const PO_H={ten:/^(ten hang|ten san pham|ten chi tiet|ten vat tu|description|ite
 let POI=null;
 Act.poimp=d=>{const o=OB(d.o);if(!o||!(isCom()||isMgr()))return;POI={o:o.id,rows:[],po:o.po||''};
  openDlg(`<h2>Nhập dòng hàng từ file PO của khách</h2><p class="hint" style="margin-top:0">Chọn file Excel (.xlsx) khách gửi. Web tự tìm cột tên hàng, mã, số lượng, đơn giá, ĐVT, ngày giao và số PO. Mã đã có trong đơn (trùng tên hoặc trùng mã) thì cập nhật số lượng, giá; mã mới thì thêm dòng.</p>
- <input type="file" id="poF" accept=".xlsx"><div id="poPrev" style="margin-top:8px"></div>`);
- $('poF').onchange=async()=>{const f=$('poF').files[0];if(!f)return;try{poParse(xlRows(await unzipXlsx(await f.arrayBuffer())))}catch(e){toast('Không đọc được file: '+(e.message||e))}}};
-function poParse(rows){const o=OB(POI.o);let hi=-1,H={};
- for(let i=0;i<Math.min(rows.length,40)&&hi<0;i++){const h={};Object.entries(rows[i]).forEach(([c,v])=>{const n=nmKey(String(v).replace(/\(.*?\)/g,''));for(const[k,re]of Object.entries(PO_H))if(re.test(n)&&!h[k])h[k]=c});if(h.ten&&h.sl){hi=i;H=h}}
- const all=rows.map(r=>Object.values(r).join(' ')).join(' \n ');const pm=all.match(/(?:s[oố]\s*po|po\s*(?:no\.?|number|#)?)\s*[:：]?\s*([A-Z0-9][A-Z0-9\-\/\.]{3,})/i);if(pm&&!POI.po)POI.po=pm[1];
- if(hi<0){$('poPrev').innerHTML='<p class="bad">Không tìm thấy dòng tiêu đề có cột Tên hàng và Số lượng. Chị kiểm tra lại file.</p>';return}
- const xd=v=>{v=String(v||'').trim();if(/^\d{5}$/.test(v)){return new Date(Math.round((+v-25569)*864e5)).toISOString().slice(0,10)}const m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);return m?((m[3].length===2?'20'+m[3]:m[3])+'-'+pad(+m[2])+'-'+pad(+m[1])):''};
- POI.rows=rows.slice(hi+1).map(r=>({ten:String(r[H.ten]||'').replace(/\s+/g,' ').trim(),ma:String(H.ma?r[H.ma]||'':'').trim(),sl:num(r[H.sl]),dg:H.dg?num(r[H.dg]):0,dvt:H.dvt?String(r[H.dvt]||'').trim():'',ngay:H.ngay?xd(r[H.ngay]):''}))
-  .filter(x=>x.ten&&x.sl>0&&!/^(tong|total|cong)/.test(nmKey(x.ten))).map(x=>{const p=o.parts.find(p=>(x.ma&&(p.dwgKh===x.ma||p.dwg===x.ma))||nmKey(p.name)===nmKey(x.ten));return Object.assign(x,{pid:p?p.id:'',on:true})});
+ <input type="file" id="poF" accept=".xlsx,.pdf"><div id="poPrev" style="margin-top:8px"></div>`);
+ $('poF').onchange=async()=>{const f=$('poF').files[0];if(!f)return;try{const r=await poFile(f);if(r.po&&!POI.po)POI.po=r.po;if(!r.items){$('poPrev').innerHTML='<p class="bad">Không tìm thấy dòng tiêu đề có cột Tên hàng và Số lượng. PDF ảnh chụp / scan thì web không đọc được.</p>';return}
+  const o=OB(POI.o);POI.rows=r.items.map(x=>{const p=o.parts.find(p=>(x.ma&&(p.dwgKh===x.ma||p.dwg===x.ma))||nmKey(p.name)===nmKey(x.ten));return Object.assign(x,{pid:p?p.id:'',on:true})});poPrev()}catch(e){toast('Không đọc được file: '+(e.message||e))}}};
+/* đọc bảng PO (các dòng dạng {cột:giá trị}) → {items, po}; dùng chung cho nút trong báo giá và nút trên Bảng đơn hàng */
+const pnum=v=>{if(typeof v==='number')return v;const t=String(v??'').replace(/[^\d.,-]/g,'');if(!t)return 0;const x=/^-?\d{1,3}([.,]\d{3})+$/.test(t)?Number(t.replace(/[.,]/g,'')):Number(t.replace(/\.(?=.*[.,])/g,'').replace(',','.'));return isNaN(x)?0:x};
+function poRead(rows,text){let hi=-1,H={};
+ for(let i=0;i<Math.min(rows.length,60)&&hi<0;i++){const h={};Object.entries(rows[i]).forEach(([c,v])=>{const n=nmKey(String(v).replace(/\(.*?\)/g,''));for(const[k,re]of Object.entries(PO_H))if(re.test(n)&&!h[k])h[k]=c});if(h.ten&&h.sl){hi=i;H=h}}
+ const all=(text||'')+' \n '+rows.map(r=>Object.values(r).join(' ')).join(' \n ');const pm=all.match(/(?:s[oố]\s*po|p\.?o\.?\s*(?:no\.?|number|#)|purchase order\s*(?:no\.?|number|#)?|đơn đặt hàng số)\s*[:：.]?\s*([A-Z0-9][A-Z0-9\-\/_\.]{3,})/i);
+ if(hi<0)return{items:null,po:pm?pm[1]:''};
+ const xd=v=>{v=String(v||'').trim();if(/^\d{5}$/.test(v)){return new Date(Math.round((+v-25569)*864e5)).toISOString().slice(0,10)}let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);return m?((m[3].length===2?'20'+m[3]:m[3])+'-'+pad(+m[2])+'-'+pad(+m[1])):''};
+ const items=rows.slice(hi+1).map(r=>({ten:String(r[H.ten]||'').replace(/\s+/g,' ').trim(),ma:String(H.ma?r[H.ma]||'':'').trim(),sl:pnum(r[H.sl]),dg:H.dg?pnum(r[H.dg]):0,dvt:H.dvt?String(r[H.dvt]||'').trim():'',ngay:H.ngay?xd(r[H.ngay]):''}))
+  .filter(x=>x.ten&&x.sl>0&&!/^(tong|total|cong|sub ?total|thue|vat)/.test(nmKey(x.ten)));
+ return{items,po:pm?pm[1]:''}}
+/* PDF xuất từ phần mềm (không phải ảnh scan): đọc chữ theo dòng, chia cột theo dòng tiêu đề. Thư viện pdf.js để ở ../vendor (web thật) */
+let _pdfjs=null;
+async function pdfRows(buf){
+ if(!_pdfjs){_pdfjs=await import(new URL(window.__PDFJS||'../vendor/pdf.min.mjs',location.href).href);_pdfjs.GlobalWorkerOptions.workerSrc=new URL(window.__PDFJSW||'../vendor/pdf.worker.min.mjs',location.href).href}
+ const doc=await _pdfjs.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise,lines=[];let text='';
+ for(let pg=1;pg<=doc.numPages;pg++){const tc=await(await doc.getPage(pg)).getTextContent();
+  const it=tc.items.filter(i=>String(i.str).trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0})).sort((a,b)=>b.y-a.y||a.x-b.x),R=[];
+  it.forEach(i=>{const r=R.find(r=>Math.abs(r.y-i.y)<=3);r?r.c.push(i):R.push({y:i.y,c:[i]})});
+  R.sort((a,b)=>b.y-a.y).forEach(r=>{r.c.sort((a,b)=>a.x-b.x);const cs=[];r.c.forEach(i=>{const c=cs[cs.length-1];if(c&&i.x-(c.x+c.w)<6){c.s+=(i.x-(c.x+c.w)>1.5?' ':'')+i.s;c.w=i.x+i.w-c.x}else cs.push({s:i.s,x:i.x,w:i.w})});lines.push(cs);text+=cs.map(c=>c.s).join(' ')+'\n'})}
+ let hi=0,best=-1;lines.forEach((cs,i)=>{const sc=Object.values(PO_H).filter(re=>cs.some(c=>re.test(nmKey(c.s))&&c.s.length<40)).length;if(sc>best){best=sc;hi=i}});
+ const hd=lines[hi]||[],bd=hd.map((c,i)=>[i?(hd[i-1].x+hd[i-1].w+c.x)/2:-1e9,i===hd.length-1?1e9:(c.x+c.w+hd[i+1].x)/2]);
+ const rows=lines.map((cs,i)=>{const o={};if(i===hi){hd.forEach((c,k)=>o[k]=c.s);return o}
+  cs.forEach(c=>{let bi=0,bo=-1e9;bd.forEach(([a,b],k)=>{const v=Math.min(b,c.x+c.w)-Math.max(a,c.x);if(v>bo){bo=v;bi=k}});o[bi]=o[bi]?o[bi]+' '+c.s:c.s});return o});
+ return{rows,text}}
+async function poFile(f){const buf=await f.arrayBuffer();
+ if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){const{rows,text}=await pdfRows(buf);return poRead(rows,text)}
+ return poRead(xlRows(await unzipXlsx(buf)))}
+function poParse(rows){const o=OB(POI.o),r=poRead(rows);if(r.po&&!POI.po)POI.po=r.po;
+ if(!r.items){$('poPrev').innerHTML='<p class="bad">Không tìm thấy dòng tiêu đề có cột Tên hàng và Số lượng. Chị kiểm tra lại file.</p>';return}
+ POI.rows=r.items.map(x=>{const p=o.parts.find(p=>(x.ma&&(p.dwgKh===x.ma||p.dwg===x.ma))||nmKey(p.name)===nmKey(x.ten));return Object.assign(x,{pid:p?p.id:'',on:true})});
  poPrev()}
 function poPrev(){const o=OB(POI.o);$('poPrev').innerHTML=POI.rows.length?`<label>Số PO<input id="poNo" value="${esc(POI.po)}"></label>
  <div class="scroll"><table class="lines"><thead><tr><th></th><th>Tên hàng</th><th>Mã khách</th><th>ĐVT</th><th class="n">SL</th><th class="n">Đơn giá</th><th>Ngày giao</th><th>Làm gì</th></tr></thead><tbody>${POI.rows.map((x,i)=>{const p=x.pid&&PB(o,x.pid);
@@ -3529,7 +3558,7 @@ Act.posave=()=>{const o=OB(POI.o);if(!o)return;const on=new Set([...document.que
  const po=(($('poNo')||{}).value||'').trim();if(po&&!o.po){o.po=po;o.poD=o.poD||today}if(o.st==='yc'&&o.parts.length)o.st='bg';
  $('dlg').close();ok('Đã đưa vào đơn: thêm '+a+' dòng, cập nhật '+u+' dòng'+(po?' · PO '+po:''))};
 {const _s=sBg;sBg=function(o){_s(o);const b=$('subBody');if(!b||!(isCom()||isMgr())||!['yc','bg','ch'].includes(o.st))return;
- b.insertAdjacentHTML('afterbegin',`<p style="margin:0 0 8px"><button class="sm" data-a="poimp" data-o="${o.id}">Nhập dòng hàng từ file PO / file Excel khách gửi</button></p>`)}}
+ b.insertAdjacentHTML('afterbegin',`<p style="margin:0 0 8px"><button class="sm" data-a="poimp" data-o="${o.id}">Nhập dòng hàng từ file PO (Excel / PDF) khách gửi</button></p>`)}}
 
 /* ===== 23/12: khách hỏi giá nhiều mã nhưng chỉ chốt một phần. Ở bước "Khách chốt" tích mã khách lấy;
    mã không tích tách sang một báo giá riêng ghi "khách không lấy" (vẫn giữ để tra lịch sử giá), không vào đơn hàng ===== */
@@ -3551,6 +3580,42 @@ Act.chotall=d=>{const o=OB(d.o);if(!o)return;const all=o.parts.every(p=>!p.noCh)
  c.parts.forEach(p=>delete p.noCh);delete c.maAuto;S.O.push(c);
  o.docs=(o.docs||[]).filter(x=>!docs.includes(x));o.split=(o.split||[]).concat([{id:c.id,n:drop.length,d:today}]);
  save();toast('Đã chốt '+keep.length+' mã. '+drop.length+' mã khách không lấy tách sang báo giá '+c.code);rerender()}}
+
+/* ===== 23/12: "Nhập PO từ Excel / PDF" trên Bảng đơn hàng (như TTVINA). Sale chọn khách, thả file PO:
+   web tự tìm báo giá đang mở / đơn làm trước chưa PO có mã trùng, điền số PO, ngày, SL, giá, ngày giao.
+   Mã trong báo giá mà PO không có → bỏ tích "Mã khách chốt". Sale không phải gõ số PO nữa. ===== */
+let PB2=null;
+const pb2Cand=k=>S.O.filter(o=>o.cust===k&&(['yc','bg','ch'].includes(o.st)||(['qt','run'].includes(o.st)&&!o.po)));
+Act.pobd=()=>{if(!(isCom()||isMgr()))return;PB2={k:BF.cust||'',po:'',poD:today,items:[]};pb2Dlg()};
+Chg.pb2k=(d,v)=>{PB2.k=v;pb2Match();pb2Dlg()};
+function pb2Match(){const C=pb2Cand(PB2.k);PB2.items.forEach(x=>{x.m=null;for(const o of C){const p=o.parts.find(p=>(x.ma&&(p.dwgKh===x.ma||p.dwg===x.ma))||nmKey(p.name)===nmKey(x.ten));if(p){x.m={o:o.id,p:p.id};break}}})}
+function pb2Dlg(){const ks=S.cust.filter(c=>!c.int&&!c.off).sort((a,b)=>String(a.n).localeCompare(String(b.n))),C=pb2Cand(PB2.k);
+ const hit=PB2.items.filter(x=>x.m),miss=PB2.items.filter(x=>!x.m);
+ openDlg(`<h2>Nhập PO của khách từ file Excel / PDF</h2>
+ <p class="hint" style="margin-top:0">Chọn khách rồi chọn file PO (Excel hoặc PDF xuất từ phần mềm; PDF ảnh chụp / scan thì không đọc được). Web tự tìm số PO, các dòng hàng, rồi ghép vào báo giá đang mở hoặc đơn làm trước chưa có PO của khách này.</p>
+ <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label>Khách<select data-c="pb2k"><option value="">-- chọn khách --</option>${ks.map(c=>`<option value="${esc(c.k)}" ${PB2.k===c.k?'selected':''}>${esc(c.k)} · ${esc(c.n||'')}</option>`).join('')}</select></label>
+ <label>File PO<input type="file" id="pb2F" accept=".xlsx,.pdf" ${PB2.k?'':'disabled'}></label>
+ <label>Số PO<input id="pb2No" value="${esc(PB2.po)}"></label><label>Ngày PO<input type="date" id="pb2D" value="${esc(PB2.poD)}"></label></div>
+ ${PB2.k&&!C.length?'<p class="bad">Khách này không có báo giá đang mở hoặc đơn chưa PO nào.</p>':''}
+ ${PB2.items.length?`<div class="scroll" style="margin-top:8px"><table class="lines"><thead><tr><th></th><th>Tên hàng trong PO</th><th>Mã khách</th><th class="n">SL</th><th class="n">Đơn giá</th><th>Ngày giao</th><th>Ghép vào</th></tr></thead><tbody>${PB2.items.map((x,i)=>{const o=x.m&&OB(x.m.o),p=o&&PB(o,x.m.p);
+  return `<tr><td>${x.m?`<input type="checkbox" class="pb2On" data-i="${i}" checked>`:''}</td><td>${esc(x.ten)}</td><td>${esc(x.ma)}</td><td class="n">${x.sl}</td><td class="n">${x.dg?fm(x.dg):''}</td><td>${x.ngay?dvn(x.ngay):''}</td>
+  <td>${p?`<span class="tag ${['yc','bg','ch'].includes(o.st)?'':'good'}">${['yc','bg','ch'].includes(o.st)?'Báo giá':'Đơn làm trước'} ${esc(o.oc||o.code)} · ${esc(p.dwg||p.name)}</span>${+p.qty!==x.sl?' <small>SL '+p.qty+' → '+x.sl+'</small>':''}${x.dg&&+p.price&&+p.price!==x.dg?' <small class="bad">giá '+fm(p.price)+' → '+fm(x.dg)+'</small>':''}`:'<span class="tag bad">Chưa có báo giá mã này</span>'}</td></tr>`}).join('')}</tbody></table></div>
+  <p>${hit.length} dòng ghép được${miss.length?`, <b class="bad">${miss.length} dòng chưa có báo giá</b> (lập báo giá cho các mã này trước rồi nhập lại file)`:''}.</p>
+  <button class="pri" data-a="pb2save" ${hit.length?'':'disabled'}>Ghi PO vào báo giá / đơn</button>`:''}`);
+ const f=$('pb2F');if(f)f.onchange=async()=>{const fl=f.files[0];if(!fl)return;try{const r=await poFile(fl);if(!r.items){toast('Không thấy cột Tên hàng và Số lượng trong file');return}
+  PB2.items=r.items;PB2.po=($('pb2No').value||'').trim()||r.po||'';PB2.poD=$('pb2D').value||today;pb2Match();pb2Dlg()}catch(e){toast('Không đọc được file: '+(e.message||e))}};
+ document.querySelectorAll('dialog select[data-c=pb2k]').forEach(khSearch)}
+Act.pb2save=()=>{const po=($('pb2No').value||'').trim(),pd=$('pb2D').value||today;if(!po){toast('Nhập số PO (web chưa tìm thấy trong file)');return}
+ const on=new Set([...document.querySelectorAll('.pb2On:checked')].map(c=>+c.dataset.i)),by={};
+ PB2.items.forEach((x,i)=>{if(!x.m||!on.has(i))return;(by[x.m.o]=by[x.m.o]||[]).push(x)});
+ const msg=[];Object.entries(by).forEach(([oid,L])=>{const o=OB(oid),q=['yc','bg','ch'].includes(o.st),got=new Set(L.map(x=>x.m.p));
+  L.forEach(x=>{const p=PB(o,x.m.p);if(q||(+x.sl>=shipQ(o,p)))p.qty=x.sl;if(x.dg)p.price=x.dg;if(x.dvt&&!p.dvt)p.dvt=x.dvt;if(x.ngay)p.dueP=x.ngay;if(x.ma&&!p.dwgKh)p.dwgKh=x.ma;delete p.noCh});
+  if(q)o.parts.forEach(p=>{if(!got.has(p.id))p.noCh=1});
+  o.po=po;o.poD=pd;o.noPO=0;const dd=L.map(x=>x.ngay).filter(Boolean).sort();if(!o.due&&dd.length)o.due=dd[dd.length-1];
+  msg.push((o.oc||o.code)+(q?' (báo giá: '+got.size+'/'+o.parts.length+' mã khách chốt, mở báo giá bấm Khách chốt)':' (đơn làm trước: đã có PO)'))});
+ $('dlg').close();ok('Đã ghi PO '+po+' vào: '+msg.join('; '))};
+{const _rb=rBoard;rBoard=function(){_rb.apply(this,arguments);if(!(isCom()||isMgr()))return;const b=$('v-board').querySelector('[data-a=bbmulti]');
+ if(b&&!$('v-board').querySelector('[data-a=pobd]'))b.insertAdjacentHTML('afterend','<button data-a="pobd" style="margin-left:8px">Nhập PO từ Excel / PDF</button>')}}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
