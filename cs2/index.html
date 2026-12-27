@@ -900,7 +900,7 @@ function khoImport(book){const TH=findSheet(book,/T[ỔO]NG H[ỢO]P NXT/)||find
  TH.slice(hr+2).forEach((r,i)=>{if(!r||!/^(NVL|CCDC)/i.test(mk(r[0])))return;const old=mk(r[0]),cc=/^CCDC/.test(old),vv=r[vc],vn=xNum(vv),why=[];let qv=r[qc],qn=xNum(qv);
   if(/#REF|#VALUE|#N\/A/i.test(String(vv)))why.push('Ô thành tiền lỗi #REF!');if(!why.length&&((!(qn>0)&&!(vn>0))||(qn<0.01&&Math.abs(vn)<5000)))return;
   let it=byOld(old),isNew=false;if(!it){if(KIMP.mk&&String(r[1]||'').trim()){it=nw[old]||(nw[old]=cc?mkItem(old,r[1],0,0,0,dc>=0?r[dc]:''):mkItem(old,r[1],r[2],r[3],r[4]));isNew=true}else why.push('Mã chưa có trong danh mục')}
-  let miss='';if(tc>=0&&it&&it.dvt!=='m²'){const tv=r[tc];qv=tv;qn=xNum(tv);if(!(qn>0)&&/#REF/i.test(String(tv)))miss='Hàng tính theo '+it.dvt+', cột TẤM lỗi #REF! nên chưa có số lượng'}
+  let miss='';if(tc>=0&&it&&it.dvt!=='m²'){const tv=r[tc];if(String(tv??'').trim()!==''||!(qn>=0.01)){qv=tv;qn=xNum(tv)}if(!(qn>0)&&/#REF/i.test(String(tv)))miss='Hàng tính theo '+it.dvt+', cột TẤM lỗi #REF! nên chưa có số lượng'}
   if(!miss&&/#REF|#VALUE|#N\/A/i.test(String(qv)))miss='Ô số lượng lỗi #REF!';
   if(!miss&&!(qn>0))miss='Số lượng bằng 0 nhưng còn tiền '+money(vn);
   if(!why.length&&!(qn>0)&&!(vn>0))return;if(miss)qn=0;
