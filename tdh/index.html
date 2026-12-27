@@ -13,8 +13,8 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1}
-.band{padding-block:clamp(16px,2.6vw,30px);padding-inline:max(4vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(14px,2vw,26px);padding-inline:16px}
+.wrap{max-width:1500px;margin:0 auto}
 header{background:var(--co);color:#fff}
 header .wrap{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:end;justify-content:space-between}
 header h1{font-size:clamp(30px,4.5vw,46px);font-weight:700}
@@ -23,7 +23,7 @@ header p{margin:6px 0 0;color:#dfe6ff;max-width:64ch}
 .kpi div{font-size:13px;color:#dfe6ff}.kpi b{display:block;font:700 26px "Space Grotesk",sans-serif;color:#fff}
 .who{display:flex;gap:8px;align-items:center;font-size:13px;color:#dfe6ff}.who select{width:auto;margin:0;background:#0d2fb0;color:#fff;border-color:#5b7cf0}
 nav{background:var(--zone);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px max(4vw,16px)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px 16px}
 nav button{flex:none;border:0;background:none;color:var(--ink);font-weight:600}
 nav button[aria-current=true]{background:var(--co);color:#fff}
 .panel{background:var(--zone);padding:18px;border:1px solid var(--line);margin-bottom:16px}
@@ -84,7 +84,7 @@ section[hidden]{display:none}
 .split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
 .appr{display:flex;gap:10px;flex-wrap:wrap}.appr div{border:1px solid var(--line);background:var(--bg);padding:8px 12px;flex:1 1 200px}
-dialog{border:1px solid var(--line);background:#fff;color:#000;max-width:min(860px,96vw);width:100%;padding:20px}
+dialog{border:1px solid var(--line);background:#fff;color:#000;max-width:min(980px,96vw);width:100%;padding:20px}
 dialog::backdrop{background:#0008}
 .paper{font:14px/1.45 "Times New Roman",Times,serif}.paper h3{text-align:center;font:bold 20px "Times New Roman",serif;margin:10px 0}
 .paper table,.paper th,.paper td{border-color:#000;background:#fff;color:#000}
@@ -116,7 +116,6 @@ dialog::backdrop{background:#0008}
 <nav><div class="wrap" id="tabs"></div></nav>
 
 <main class="band"><div class="wrap">
-<p class="hint" style="margin:0 0 12px">Bản mẫu bấm thử. Máy TDH26-xx, khách, giá trị hợp đồng và các dòng vật tư lấy từ file Task Tracker và bảng mua hàng TĐH 2026; các hồ sơ BG26-xx, giờ công và đơn giá giờ là số mẫu. Dữ liệu chỉ lưu trên máy đang mở.</p>
 
 <div id="pickBar" class="panel" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--gold);border-color:var(--gold);color:#101418">
   <div style="flex:1 1 320px"><label for="pk" style="color:#101418;font-size:15px;font-weight:600">Chọn máy để mở (bóc BOM, gửi yêu cầu mua, nhập giờ công…)</label><select id="pk"></select></div>
@@ -522,7 +521,7 @@ function docPanel(p,full){const D=p.docs=p.docs||[];const ed=isMgr()||meIs('rk')
    <span style="flex:none;width:46px;text-align:center;background:${co};color:#fff;font:700 12px/28px Inter">${ic}</span>
    <div style="flex:1;min-width:0"><b style="word-break:break-all">${esc(d.name)}</b><br><small class="mute">${fsz(d.size)} · ${esc(d.by)} · ${dvn(d.d)}${d.note?' · '+esc(d.note):''}</small></div>
    <button class="sm" data-dopen="${d.id}">Mở / tải về</button>${full&&(isMgr()||d.by===S.me)?`<button class="x" data-ddel="${d.id}" aria-label="Xóa">✕</button>`:''}</div>`}).join('')}</div>`).join(''):`<p class="hint">Chưa có file nào.${full&&ed?' Thiết kế đi khảo sát về thì tải sơ đồ khối, nguyên lý, quy trình lên đây để GĐ xem.':''}</p>`}
- ${full?'<p class="hint">Bản mẫu này lưu file ngay trên máy đang mở web. Bản dùng thật sẽ lưu lên máy chủ chung để GĐ mở ở bất kỳ máy hay điện thoại nào. Mỗi lần tải lên, GĐ, Phó GĐ và trưởng phòng nhận thông báo.</p>':''}</div>`}
+ ${full?'<p class="hint">File lưu trên máy chủ chung, ai có quyền xem máy này đều mở được.</p>':''}</div>`}
 function docBind(p){const B=$('subBody');
  const u=$('dUp');if(u)u.onclick=async()=>{const fs=[...$('dFile').files];if(!fs.length){toast('Chọn file trước');return}
   const big=fs.find(f=>f.size>50*1048576);if(big){toast(big.name+' lớn hơn 50 MB, nên gửi link Drive');return}
