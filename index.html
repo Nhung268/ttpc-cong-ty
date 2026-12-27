@@ -522,7 +522,7 @@ function accDialog(id,mode,after){
 }
 
 /* ---------- Sao lưu theo phân hệ: mỗi phân hệ một file Excel (.xlsx) đủ dữ liệu, mở được trên Google Drive ---------- */
-const BK_GR=[['chung','Danh mục chung và tài khoản',/^khung_/],['cs1','CS1 Gia công CNC',/^cs1_/],['tdh','CS1 Tự động hóa',/^tdh_/],['cs2','Sản xuất CS2',/^cs2_/],['ktc','Kế toán TTPC',/^ktc_/],['mh','Mua hàng chung',/^mh_/],['ns','Nhân sự',/^ns_/]];
+const BK_GR=[['chung','Danh mục chung và tài khoản',/^khung_/],['cs1','CS1 Gia công CNC',/^cs1_/],['tdh','CS1 Tự động hóa',/^tdh_/],['cs2','Sản xuất CS2',/^cs2_/],['ktc','Kế toán TTPC',/^ktc_/],['mh','Mua hàng chung',/^mh_/],['ns','Nhân sự (không gồm hồ sơ, lương)',/^ns_/,(t,r)=>t!=='ns_state'||!['hs','luong'].includes(r.k)],['nsr','Nhân sự RIÊNG TƯ: hồ sơ, CCCD, lương',/^ns_state$/,(t,r)=>['hs','luong'].includes(r.k)]];
 const BK_NAME={khung_staff:'Nhân viên',khung_area_role:'Vai trò từng khu',khung_role_tab:'Mẫu quyền vai trò',khung_user_tab:'Quyền riêng từng người',khung_sale:'Sale sản xuất',khung_customer:'Khách hàng',khung_customer_alias:'Tên khác của khách',khung_material:'Mã vật tư',khung_supplier:'Nhà cung cấp',khung_log:'Nhật ký web tổng'};
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=~0;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(~c)>>>0}})();
 function zipStore(files){ // files: [{name, data:Uint8Array}] -> Blob (không nén, đủ cho Excel và Drive)
@@ -573,7 +573,7 @@ async function bkFetch(t){ // sắp theo cột khóa để chia trang không só
 const bkDay=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 async function bkBuild(gid,tables,onStep){
  const g=BK_GR.find(x=>x[0]===gid),ts=tables.filter(t=>g[2].test(t)),sheets=[],sum=[];
- for(const t of ts){onStep&&onStep(t);let rows=[];try{rows=await bkFetch(t)}catch(e){sum.push([BK_NAME[t]||t,t,'Không đọc được: '+e.message]);continue}
+ for(const t of ts){onStep&&onStep(t);let rows=[];try{rows=await bkFetch(t);if(g[3])rows=rows.filter(r=>g[3](t,r))}catch(e){sum.push([BK_NAME[t]||t,t,'Không đọc được: '+e.message]);continue}
   const fl=bkFlatten(t,rows);sheets.push(...fl);fl.forEach((s,i)=>sum.push([s.name,i?t+' (bảng con)':t,s.rows.length]))}
  const now=new Date().toLocaleString('vi-VN');
  const readme={name:'Đọc trước',head:['Mục','Nội dung'],rows:[['Phân hệ',g[1]],['Sao lưu lúc',now],['Người tải',P(ME)?.ho_ten||ME],['Cách dùng','Mỗi trang tính là một bảng dữ liệu của phân hệ. Dòng đầu là tên cột. Bảng có chữ "bảng con" là các dòng chi tiết (ví dụ các dòng hàng của một đơn), cột "thuộc dòng" chỉ dòng gốc.'],['Khi web gặp sự cố','Mở file này trên Google Drive (Mở bằng Google Trang tính), chia sẻ cho người cần dùng tạm. Khi web chạy lại, báo Admin để nhập lại phần phát sinh.'],['Lưu ý bảo mật','File có thể có dữ liệu nhạy cảm. Chỉ chia sẻ cho đúng người, không để chế độ "bất kỳ ai có đường liên kết".'],[],['Trang tính','Bảng trên máy chủ','Số dòng'],...sum]};
