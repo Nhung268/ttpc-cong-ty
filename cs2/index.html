@@ -115,8 +115,9 @@ const QP={mat:[{k:'TD',n:'Thép tấm',d:7.85,g:18000},{k:'I2',n:'Inox 201',d:7.
  sonT:[{t:0,g:11500},{t:1.2,g:8000},{t:1.8,g:7500},{t:2.1,g:6500},{t:3.1,g:5500}],sonTu:.7,sonKg:9000,inoxK:{I2:1.2,I3:1.2,IB:1.2,NH:1.3},nb:4,lnMin:30};
 
 let SET={},QS=[],QL=[],OL=[],RT=[],KH=[],STAFF=[],SALES=[];
+const qAll=async mk=>{let out=[];for(let i=0;;i+=1000){const d=await q(mk().range(i,i+999));out=out.concat(d||[]);if(!d||d.length<1000)return out}};
 async function load(){
- const [s,qs,ql,ol,rt,kh,st,sl]=await Promise.all([q(sb.from('cs2_setting').select('*')),CAN.bg?q(sb.from('cs2_quote').select('*').order('id',{ascending:false})):[],CAN.bg?q(sb.from('cs2_quote_line').select('*').order('stt')):[],q(sb.from('cs2_order_line').select('*').order('id')),q(sb.from('cs2_return').select('*').order('luc',{ascending:false})),q(sb.from('khung_customer').select('*').order('ten')),q(sb.from('khung_staff').select('ma_hs,ho_ten,dang_lam')),q(sb.from('khung_sale').select('ma_hs').eq('area','cs2'))]);
+ const [s,qs,ql,ol,rt,kh,st,sl]=await Promise.all([q(sb.from('cs2_setting').select('*')),CAN.bg?qAll(()=>sb.from('cs2_quote').select('*').order('id',{ascending:false})):[],CAN.bg?qAll(()=>sb.from('cs2_quote_line').select('*').order('stt').order('id')):[],qAll(()=>sb.from('cs2_order_line').select('*').order('id')),qAll(()=>sb.from('cs2_return').select('*').order('luc',{ascending:false}).order('id')),qAll(()=>sb.from('khung_customer').select('*').order('ten').order('ma')),q(sb.from('khung_staff').select('ma_hs,ho_ten,dang_lam')),q(sb.from('khung_sale').select('ma_hs').eq('area','cs2'))]);
  SET={};s.forEach(r=>SET[r.k]=r.v);Object.assign(QP,SET.bang_gia||{});QS=qs;QL=ql;OL=ol;RT=rt;KH=kh;STAFF=st;SALES=sl.map(x=>x.ma_hs);
 }
 const staffName=m=>(STAFF.find(s=>s.ma_hs===m)||{}).ho_ten||m||'';
@@ -422,7 +423,7 @@ CAN.kho=isAd||['ql','kho'].includes(R);CAN.khoa=isAd||R==='ql';
 let KI=[],KT=[],PD=[],KL=[],NCC=[],KLOADED=false,KSV='ton';
 const KF={q:'',g:'',only:true,the:'',ky:today().slice(0,7),pf:{t:'',d:'',w:'',l:'',all:false}},KK={};
 const draft={N:[],X:[]},KH2={N:{ngay:today(),loai:'N',ncc:'',tt:'CK công ty',gc:''},X:{ngay:today(),kieu:'sx',who:'',don:'',gia:'kg'}};
-async function kload(){const [a,b,c,d,e]=await Promise.all([q(sb.from('cs2_item').select('*').order('code')),q(sb.from('cs2_kho_tx').select('*').order('ngay').order('id')),q(sb.from('cs2_phoi_du').select('*').order('id')),q(sb.from('cs2_kho_khoa').select('thang')),q(sb.from('khung_supplier').select('ma,ten,alias,dung').order('ten'))]);KI=a;KT=b;PD=c;KL=d.map(x=>x.thang);NCC=e;KLOADED=true}
+async function kload(){const [a,b,c,d,e]=await Promise.all([qAll(()=>sb.from('cs2_item').select('*').order('code')),qAll(()=>sb.from('cs2_kho_tx').select('*').order('ngay').order('id')),qAll(()=>sb.from('cs2_phoi_du').select('*').order('id')),q(sb.from('cs2_kho_khoa').select('thang')),q(sb.from('khung_supplier').select('ma,ten,alias,dung').order('ten'))]);KI=a;KT=b;PD=c;KL=d.map(x=>x.thang);NCC=e;KLOADED=true}
 const itemOf=c=>KI.find(i=>i.code===c);
 const findItem=s=>{s=String(s||'').trim();if(!s)return null;return itemOf(s)||KI.find(i=>i.ma_cu===s||i.ma_cu==='NVLTT'+s)||KI.find(i=>i.code.toLowerCase()===s.toLowerCase())||null};
 const karea=i=>i&&i.dvt==='m²'&&num(i.rong)&&num(i.dai)?num(i.rong)*num(i.dai)/1e6:0;
