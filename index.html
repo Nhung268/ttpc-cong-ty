@@ -196,11 +196,13 @@ const saveUI=()=>{try{localStorage.setItem('ttpc-khung-ui',JSON.stringify(UI))}c
 
 let D=null,ME=null;
 async function q(p){const{data,error}=await p;if(error)throw new Error(error.message);return data}
+// Máy chủ trả tối đa 1.000 dòng mỗi lần: đọc hết bằng cách chia trang. mk() tạo câu truy vấn mới (đã có .order theo cột duy nhất) cho mỗi trang.
+async function qAll(mk){const out=[];for(let a=0;;a+=1000){const d=await q(mk().range(a,a+999));out.push(...d);if(d.length<1000)return out}}
 async function load(){
  const [staff,ar,rt,sale,kh,ka,vt,ncc,ut]=await Promise.all([
-  q(sb.from('khung_staff').select('*').order('ma_hs')),q(sb.from('khung_area_role').select('*')),q(sb.from('khung_role_tab').select('*')),
-  q(sb.from('khung_sale').select('*')),q(sb.from('khung_customer').select('*').order('ma')),q(sb.from('khung_customer_alias').select('*')),
-  q(sb.from('khung_material').select('*').order('ma')),q(sb.from('khung_supplier').select('*').order('ma')),q(sb.from('khung_user_tab').select('*'))]);
+  qAll(()=>sb.from('khung_staff').select('*').order('ma_hs')),qAll(()=>sb.from('khung_area_role').select('*').order('ma_hs').order('area')),qAll(()=>sb.from('khung_role_tab').select('*').order('area').order('role').order('tab')),
+  qAll(()=>sb.from('khung_sale').select('*').order('area').order('ma_hs')),qAll(()=>sb.from('khung_customer').select('*').order('ma')),qAll(()=>sb.from('khung_customer_alias').select('*').order('ma_kh').order('area').order('ten')),
+  qAll(()=>sb.from('khung_material').select('*').order('ma')),qAll(()=>sb.from('khung_supplier').select('*').order('ma')),qAll(()=>sb.from('khung_user_tab').select('*').order('ma_hs').order('area').order('tab'))]);
  D={staff,ar,rt,sale,kh,ka,vt,ncc,ut,log:[]};
 }
 async function logIt(viec){try{await sb.from('khung_log').insert({ma_hs:ME,viec})}catch(e){}}
@@ -416,7 +418,7 @@ function khForm(k){
   if(isNew&&D.kh.some(x=>x.ma===ma)){$('#dup').textContent='Mã '+ma+' đã có.';return}
   const row={ma,ten,loai:$('#f3').value,thanh_toan:$('#f4').value.trim()||null,dung:[...document.querySelectorAll('.fd:checked')].map(x=>x.value),updated_at:new Date().toISOString()};
   try{if(isNew)await q(sb.from('khung_customer').insert(row));else await q(sb.from('khung_customer').update(row).eq('ma',ma));
-   await logIt((isNew?'Thêm khách ':'Sửa khách ')+ma);D.kh=await q(sb.from('khung_customer').select('*').order('ma'));d.close();render();toast('Đã lưu '+ma)}catch(e){$('#dup').textContent='Không lưu được: '+e.message}};
+   await logIt((isNew?'Thêm khách ':'Sửa khách ')+ma);D.kh=await qAll(()=>sb.from('khung_customer').select('*').order('ma'));d.close();render();toast('Đã lưu '+ma)}catch(e){$('#dup').textContent='Không lưu được: '+e.message}};
 }
 
 /* ---------- Quản trị ---------- */
@@ -516,7 +518,7 @@ function accDialog(id,mode,after){
  <p id="ae" class="sm" style="color:var(--bad);min-height:20px"></p><div class="row"><button class="pri" id="as">${mode==='create'?'Tạo tài khoản':'Lưu mật khẩu mới'}</button><button id="ac">Hủy</button></div>`;
  d.showModal();$('#ac').onclick=()=>d.close();
  $('#as').onclick=async()=>{const a=$('#a1').value;if(a.length<8){$('#ae').textContent='Cần ít nhất 8 ký tự';return}if(a!==$('#a2').value){$('#ae').textContent='Hai mật khẩu không giống nhau';return}
-  $('#as').disabled=true;try{await fn({action:mode,ma_hs:id,password:a});if(mode==='create'){D.staff=await q(sb.from('khung_staff').select('*').order('ma_hs'))}d.close();toast(mode==='create'?'Đã tạo tài khoản cho '+p.ho_ten:'Đã đặt lại mật khẩu');after()}catch(e){$('#ae').textContent=e.message;$('#as').disabled=false}};
+  $('#as').disabled=true;try{await fn({action:mode,ma_hs:id,password:a});if(mode==='create'){D.staff=await qAll(()=>sb.from('khung_staff').select('*').order('ma_hs'))}d.close();toast(mode==='create'?'Đã tạo tài khoản cho '+p.ho_ten:'Đã đặt lại mật khẩu');after()}catch(e){$('#ae').textContent=e.message;$('#as').disabled=false}};
 }
 
 /* ---------- Sao lưu theo phân hệ: mỗi phân hệ một file Excel (.xlsx) đủ dữ liệu, mở được trên Google Drive ---------- */
@@ -565,7 +567,9 @@ function bkFlatten(table,rows){ // -> [{name, head, rows}] : bảng chính + b�
  const sh=(name,list)=>{const head=[...new Set(list.flatMap(o=>Object.keys(o)))];return{name,head,rows:list.map(o=>head.map(h=>o[h]))}};
  const base=BK_NAME[table]||table;return[sh(base,main),...Object.entries(kids).map(([k,l])=>sh(base+' - '+k.split('.').pop(),l))];
 }
-async function bkFetch(t){const out=[];for(let a=0;;a+=1000){const d=await q(sb.from(t).select('*').range(a,a+999));out.push(...d);if(d.length<1000)break}return out}
+async function bkFetch(t){ // sắp theo cột khóa để chia trang không sót/trùng dòng
+ let col=null;for(const c of ['id','ma','k','ma_hs','key']){const{error}=await sb.from(t).select(c).limit(1);if(!error){col=c;break}}
+ return qAll(()=>{let b=sb.from(t).select('*');return col?b.order(col):b})}
 const bkDay=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 async function bkBuild(gid,tables,onStep){
  const g=BK_GR.find(x=>x[0]===gid),ts=tables.filter(t=>g[2].test(t)),sheets=[],sum=[];
