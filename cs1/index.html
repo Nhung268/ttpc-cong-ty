@@ -4019,13 +4019,15 @@ Act.tmlfill=()=>{const l=tmCur;if(!l)return;const ng=tmNg(l);openDlg(`<h2>Điề
  ${[['giaN','Giá nhập'],['vatN','VAT nhập %'],['nb','% nội bộ'],...TM_K.map((k,j)=>[k,'% '+(ng[j]||'người '+(j+1))]),['tndn','% TNDN'],['gg','Gửi giá / đv'],['cpv','Chi phí / đv']].map(([k,t])=>`<label>${esc(t)}<input class="tmlf" data-k="${k}"></label>`).join('')}</div>
  <p class="row" style="margin-top:12px;gap:8px"><button class="pri" data-a="tmlfillok">Điền vào ${l.lines.length} dòng</button> <button data-a="ktclose">Hủy</button></p>`)};
 Act.tmlfillok=()=>{const l=tmCur;if(!l)return;document.querySelectorAll('.tmlf').forEach(e=>{const v=e.value.trim();if(v==='')return;const k=e.dataset.k;l.lines.forEach(y=>{y[k]=TM_LNUM.includes(k)?num(v):+v.replace(',','.')||0})});save();$('dlg').close();rTm();toast('Đã điền')};
+/* 27/12/2026 23:42 chị Nhung: bỏ tab Thương mại (không cần nữa). Ẩn khỏi menu; dữ liệu cs1_tm giữ nguyên, không xóa. */
+{const i=TABS.findIndex(t=>t[0]==='tm');if(i>=0)TABS.splice(i,1)}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
 const R=window.__R,ME=R.ME,sb=KHUNG.sb,J=x=>JSON.stringify(x);
 /* Đợt 1 (01/01/2027): báo giá, đơn hàng, giao hàng. Các mục dưới đây mở ở đợt sau nên ẩn. */
 /* 27/12 mở đợt 2: kho vật liệu + thành phẩm, KPI, giờ máy Faceworks. Vẫn ẩn: kho dao cụ (phần mềm riêng), Đề nghị mua (chị chốt: lập phiếu ở Mua hàng chung), Kế toán (trang Kế toán TTPC). */
-const DOT2=['kho_dao','kv_mua','kt','may','qc'];if(R.tmOff)DOT2.push('tm','tm_all'); /* bảng Thương mại chưa có trên máy chủ: tạm ẩn */
+const DOT2=['kho_dao','kv_mua','kt','may','qc','tm','tm_all']; /* 27/12 chị bỏ tab Thương mại: ẩn, dữ liệu cs1_tm giữ nguyên */
 const ALL=[...new Set(Object.values(S.perm).flat())];
 /* dữ liệu thật thay dữ liệu mẫu */
 S.O=R.don.map(r=>r.data);
