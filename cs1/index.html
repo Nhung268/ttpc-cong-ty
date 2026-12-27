@@ -257,11 +257,12 @@ function qNo(c){const mm=today.slice(5,7)+'.'+today.slice(0,4),n=Math.max(0,...S
 const TABS=[['yc','Yêu cầu & báo giá'],['board','Bảng đơn hàng'],['kho','Kho'],['kt','Kế toán'],['kpi','KPI'],['bc','Báo cáo'],['flow','Quy trình'],['perm','Phân quyền & cài đặt']];
 const OSUB=[['tq','Tổng quan','o_tq'],['bg','Chi tiết & báo giá','o_bg'],['gh','Giao hàng & thanh toán','o_gh'],['ll','Lãi lỗ','o_ll']];
 let view='board',cur=null,sub='tq';
+const canV=t=>t==='kpi'?['kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd'].some(x=>can(x)):can(t);
 function route(){const h=location.hash.slice(1);
  if(h.startsWith('o-')){cur=OB(h.slice(2));view=cur?'o':'board'}else view=TABS.some(t=>t[0]===h)?h:'board';
- if(view!=='o'&&!can(view))view=TABS.map(t=>t[0]).find(can)||'flow';
- if(view==='o'&&!can('o_tq'))view=TABS.map(t=>t[0]).find(can)||'flow';
- $('tabs').innerHTML=TABS.filter(t=>can(t[0])).map(t=>`<button data-a="go" data-v="${t[0]}" aria-current="${view===t[0]}">${t[1]}</button>`).join('')+(view==='o'?`<button aria-current="true">${esc(cur.oc||cur.code)}</button>`:'');
+ if(view!=='o'&&!canV(view))view=TABS.map(t=>t[0]).find(canV)||'flow';
+ if(view==='o'&&!can('o_tq'))view=TABS.map(t=>t[0]).find(canV)||'flow';
+ $('tabs').innerHTML=TABS.filter(t=>canV(t[0])).map(t=>`<button data-a="go" data-v="${t[0]}" aria-current="${view===t[0]}">${t[1]}</button>`).join('')+(view==='o'?`<button aria-current="true">${esc(cur.oc||cur.code)}</button>`:'');
  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+view);
  head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn()})[view]()}
 function rerender(){head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn()})[view]()}
