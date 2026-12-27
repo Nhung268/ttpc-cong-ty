@@ -3898,6 +3898,61 @@ const tmBgOk=b=>{if(!b.kh||!b.lines.some(x=>x.ten&&tmN(x.gia))){toast('Cần có
 {const _c=Act.tmbgchot;Act.tmbgchot=()=>{const b=tmBgCur;if(!b)return;if(b.st==='nhap'){if(!tmBgOk(b))return;b.ap=b.ap||{by:S.me,d:today}}_c();if(b.lot)toast('Đã tạo đơn hàng, giá nhập và % từng mã đã mang sang.')}}
 {const _h=tmBgHtml;tmBgHtml=function(b){return _h(b.st==='nhap'?{...b,st:'gui'}:b)}}
 Act.tmbgprev=d=>{const b=S.tm.bg.find(x=>x.id===d.id);if(!b)return;tmPrintDlg(tmBgHtml(b),'Báo giá '+b.code,'')};
+/* ===== 27/12 chị: tải thẳng file theo dõi đơn đang dùng (mẫu "ĐƠN HÀNG SIFLEX 2026": TT, NGÀY NHẬN, SỐ PO, TÊN HÀNG, ĐVT, SỐ LƯỢNG, ĐƠN GIÁ,
+   THÀNH TIỀN, NGÀY GIAO, HÓA ĐƠN bên xuất/ngày xuất, THANH TOÁN trạng thái/ngày, GHI CHÚ) hoặc file PO Excel/PDF của khách vào Bảng đơn hàng.
+   Gom các dòng cùng ngày nhận + số PO + bên xuất thành 1 đơn. Giá nhập và % từng người chị điền sau trong từng đơn
+   (có nút chép số sang các đơn khác cùng tên hàng). Dòng đã nhập rồi (cùng khách, ngày, tên, SL, giá) bỏ qua. ===== */
+let TMF=null;
+const TMF_H={ngay:/^ngay nhan|^ngay dat|^ngay po/,po:/^so po|^po$|^so don/,ten:/^ten hang|^ten san pham|^mo ta/,dvt:/^dvt|^don vi/,sl:/^so luong|^sl$/,dg:/^don gia/,tt:/^thanh tien/,giao:/^ngay giao/,hd:/^hoa don|^ben xuat/,tts:/^thanh toan|^trang thai/,ghi:/^ghi chu/};
+function tmfY(s,y){s=String(s||'').trim();if(/^\d{5}$/.test(s))return new Date(Math.round((+s-25569)*864e5)).toISOString().slice(0,10);let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];
+ m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?/);if(!m)return '';const yy=m[3]?(m[3].length===2?'20'+m[3]:m[3]):y;return yy+'-'+pad(+m[2])+'-'+pad(+m[1])}
+function tmfRead(rows,y){let hi=-1,H={};for(let i=0;i<Math.min(rows.length,30)&&hi<0;i++){const h={};Object.entries(rows[i]).forEach(([c,v])=>{const n=nmKey(String(v));for(const[k,re]of Object.entries(TMF_H))if(re.test(n)&&!h[k])h[k]=c});if(h.ten&&h.sl&&h.ngay){hi=i;H=h}}
+ if(hi<0)return null;const cols=Object.keys(rows[hi]).concat(Object.keys(rows[hi+1]||{})),nx=c=>{const i=tmColIdx(c)+1;let s='',n=i+1;while(n>0){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s};
+ const sub=rows[hi+1]||{};Object.entries(sub).forEach(([c,v])=>{const n=nmKey(String(v));if(/^ngay xuat/.test(n))H.hdD=c;if(/^ngay thanh toan/.test(n))H.ttD=c;if(/^ben xuat/.test(n))H.hd=c;if(/^trang thai/.test(n))H.tts=c});
+ if(H.hd&&!H.hdD)H.hdD=nx(H.hd);if(H.tts&&!H.ttD)H.ttD=nx(H.tts);
+ const g=(r,k)=>H[k]?String(r[H[k]]??'').replace(/\s+/g,' ').trim():'',out=[];let lastD='';
+ rows.slice(hi+1).forEach(r=>{const ten=g(r,'ten'),sl=pnum(g(r,'sl'));if(!ten||!(sl>0)||/^(tong|total)/.test(nmKey(ten)))return;let d=tmfY(g(r,'ngay'),y)||lastD;lastD=d;
+  let dg=pnum(g(r,'dg'));const tt=pnum(g(r,'tt'));if(!dg&&tt)dg=Math.round(tt/sl);
+  const fix=x=>{if(x&&d&&x<d&&(new Date(d)-new Date(x))>200*864e5)x=(+x.slice(0,4)+1)+x.slice(4);return x};
+  const gRaw=g(r,'giao'),giao=/^\d{1,2}[\/\-.]\d{1,2}([\/\-.]\d{2,4})?$|^\d{5}$/.test(gRaw)?fix(tmfY(gRaw,y)):'';
+  const ben=/t\s*&\s*t|vina/i.test(g(r,'hd'))?'T&T Vina':g(r,'hd')?'TTPC':'',hdD=fix(tmfY(g(r,'hdD'),y)),tts=nmKey(g(r,'tts')),ttD=fix(tmfY(g(r,'ttD'),y));
+  out.push({d,po:g(r,'po'),ten,dvt:g(r,'dvt'),sl,dg,giao,giaoTxt:giao?'':gRaw,ben,hdD,paid:/da thanh toan/.test(tts)||(!!ttD&&!/chua/.test(tts)),ttD,ghi:g(r,'ghi')})});
+ return out}
+function tmfSrc(kh,x){return [nmKey(kh),x.d,nmKey(x.ten),x.sl,x.dg].join('|')}
+function tmfBuild(){const kh=TMF.kh.trim(),cf=S.tm.cfg,have=new Set();S.tm.lots.forEach(l=>(l.lines||[]).forEach(y=>{if(y.src)have.add(y.src)}));
+ const G=new Map();let dup=0;TMF.rows.forEach(x=>{const src=tmfSrc(kh,x);if(have.has(src)){dup++;return}const k=[x.d,x.po,x.ben||TMF.ben,x.hdD,x.paid?x.ttD:''].join('|');if(!G.has(k))G.set(k,[]);G.get(k).push(Object.assign({},x,{src}))});
+ return {G:[...G.values()],dup}}
+function tmfPrev(){const b=$('tmfPrev');if(!b)return;const {G,dup}=tmfBuild(),tot=G.flat().reduce((a,x)=>a+x.sl*x.dg,0);
+ b.innerHTML=`<p><b>${G.length}</b> đơn mới, <b>${G.flat().length}</b> dòng hàng, tổng ${fm(tot)} đ${dup?`, ${dup} dòng đã có trên web sẽ bỏ qua`:''}.</p>
+ <div class="scroll" style="max-height:300px"><table class="stack"><thead><tr><th>Ngày nhận</th><th>Số PO</th><th>Bên xuất HĐ</th><th>Hàng</th><th class="n">Thành tiền</th><th>HĐ / thanh toán</th></tr></thead><tbody>
+ ${G.map(L=>`<tr><td>${dvn(L[0].d)}</td><td>${esc(L[0].po)}</td><td>${esc(L[0].ben||TMF.ben)}</td><td>${L.map(x=>esc(x.ten)+' × '+fm(x.sl)).join('<br>')}</td><td class="n">${fm(L.reduce((a,x)=>a+x.sl*x.dg,0))}</td><td>${L[0].hdD?'HĐ '+dvn(L[0].hdD):''}${L[0].paid?'<br>đã TT '+dvn(L[0].ttD):''}</td></tr>`).join('')}</tbody></table></div>
+ <p class="row" style="gap:8px;margin-top:10px"><button class="pri" data-a="tmfok" ${G.length?'':'disabled'}>Nhập ${G.length} đơn</button> <button data-a="ktclose">Hủy</button></p>`}
+Act.tmfopen=()=>{TMF=null;openDlg(`<h2>Tải file đơn hàng (Excel / PDF)</h2><p class="hint" style="margin-top:0">Chọn file theo dõi đơn đang dùng (như file "ĐƠN HÀNG SIFLEX 2026": mỗi dòng 1 mã hàng) hoặc file PO khách gửi (Excel hoặc PDF xuất từ phần mềm). Web gom các dòng cùng ngày nhận, số PO, bên xuất thành 1 đơn. Giá nhập và % từng người chị điền sau trong từng đơn.</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><label>Khách hàng *<input id="tmfKh" placeholder="vd SI FLEX"></label><label>Bên xuất HĐ (khi file không ghi)<select id="tmfBen">${TM_BEN.map(b=>`<option>${b}</option>`).join('')}</select></label><label>File<input type="file" id="tmfF" accept=".xlsx,.pdf"></label></div><div id="tmfPrev" style="margin-top:10px"></div>`);
+ const upd=()=>{if(!TMF)return;TMF.kh=$('tmfKh').value;TMF.ben=$('tmfBen').value;tmfPrev()};$('tmfKh').oninput=upd;$('tmfBen').onchange=upd;
+ $('tmfF').onchange=async()=>{const f=$('tmfF').files[0];if(!f)return;const y=((f.name.match(/20\d\d/)||[])[0])||today.slice(0,4);try{const buf=await f.arrayBuffer();let rows=null,name='';
+  if(/\.pdf$/i.test(f.name)){const r=await pdfRows(buf);rows=tmfRead(r.rows,y);if(!rows){const p=poRead(r.rows,r.text);if(p.items)rows=p.items.map(x=>({d:x.ngay||today,po:p.po||'',ten:x.ten,dvt:x.dvt,sl:x.sl,dg:x.dg,giao:x.ngay||'',giaoTxt:'',ben:'',hdD:'',paid:false,ttD:'',ghi:''}))}}
+  else{const fl=await unzipXlsx(buf),R=xlRows(fl);try{const w=new DOMParser().parseFromString(fl['xl/workbook.xml']||'','application/xml').getElementsByTagName('sheet')[0];name=w?w.getAttribute('name'):''}catch(e){}
+   rows=tmfRead(R,y);if(!rows){const p=poRead(R);if(p.items)rows=p.items.map(x=>({d:today,po:p.po||'',ten:x.ten,dvt:x.dvt,sl:x.sl,dg:x.dg,giao:x.ngay||'',giaoTxt:'',ben:'',hdD:'',paid:false,ttD:'',ghi:''}))}}
+  if(!rows||!rows.length){$('tmfPrev').innerHTML='<p class="bad">Không tìm thấy dòng tiêu đề có cột Tên hàng và Số lượng. PDF ảnh chụp / scan thì web không đọc được.</p>';return}
+  if(!$('tmfKh').value.trim()&&name&&!/^sheet/i.test(name))$('tmfKh').value=name.trim();TMF={rows,kh:$('tmfKh').value,ben:$('tmfBen').value};tmfPrev()}catch(e){toast('Không đọc được file: '+(e.message||e))}}};
+Act.tmfok=()=>{if(!TMF)return;if(!TMF.kh.trim()){toast('Gõ tên khách hàng');return}const {G}=tmfBuild(),cf=S.tm.cfg;let n=0;
+ G.sort((a,b)=>a[0].d.localeCompare(b[0].d)).forEach(L=>{const x0=L[0],ym=(x0.d||today).slice(2,7).replace('-',''),k=S.tm.lots.filter(l=>(l.code||'').startsWith('TM-'+ym)).length+1;
+  const l={id:uid('tm'),code:'TM-'+ym+'-'+String(k).padStart(2,'0'),v27:1,ben:x0.ben||TMF.ben,kh:TMF.kh.trim(),po:x0.po,ngay:x0.d||today,giao:L.map(x=>x.giao).filter(Boolean).sort().pop()||'',ktt:L.every(x=>x.paid)?(x0.ttD||x0.hdD||x0.d):'',
+   hdSo:x0.hdD?'Đã xuất':'',hdNgay:x0.hdD||'',ghi:[...new Set(L.map(x=>[x.giaoTxt&&'Giao: '+x.giaoTxt,x.ghi].filter(Boolean).join('. ')).filter(Boolean))].join('; '),
+   phiGc:0,phiGiao:0,qua:0,chia:cf.chia,ck:[],gh:[],imp:1,ng:TM_K.map(()=>''),
+   lines:L.map(x=>({ten:x.ten,dvt:x.dvt,slN:x.sl,giaN:0,vatN:8,ncc:'',slB:x.sl,giaB:x.dg,vatB:8,nb:'',tndn:'',src:x.src}))};S.tm.lots.push(l);n++});
+ save();$('dlg').close();TMF=null;tmSub='lo';tmCur=null;rTm();toast('Đã nhập '+n+' đơn. Mở từng đơn điền giá nhập và % từng người.')};
+/* chép giá nhập, chi phí, % sang các đơn khác cùng tên hàng (chỉ ô còn trống) */
+Act.tmlcopy=()=>{const l=tmCur;if(!l)return;let n=0;const ks=['cpv','gg','nb','tndn',...TM_K];
+ l.lines.forEach(y=>{if(!tmN(y.giaN)&&!ks.some(k=>tmN(y[k])))return;S.tm.lots.forEach(z=>{if(z===l||tmOld(z))return;let hit=0;(z.lines||[]).forEach(w=>{if(nmKey(w.ten)!==nmKey(y.ten)||tmN(w.giaN))return;w.giaN=y.giaN;ks.forEach(k=>{if(y[k]!==''&&y[k]!=null)w[k]=y[k]});hit=1;n++});
+  if(hit&&!(z.ng||[]).some(Boolean))z.ng=tmNg(l).slice()})});save();rTm();toast(n?'Đã chép sang '+n+' dòng cùng tên hàng ở các đơn khác':'Không có dòng cùng tên hàng nào còn trống giá nhập')};
+{const _l=tmList;tmList=function(){return _l().replace('<button class="pri" data-a="tmnew">+ Đơn hàng mới</button>','<button class="pri" data-a="tmnew">+ Đơn hàng mới</button> <button data-a="tmfopen">Tải file đơn hàng (Excel / PDF)</button>')}}
+{const _d=tmDetail;tmDetail=function(l){const h=_d(l);if(tmOld(l))return h;return h.replace('<p class="row" style="gap:8px"><button data-a="tmadd">+ Dòng hàng</button></p>','<p class="row" style="gap:8px"><button data-a="tmadd">+ Dòng hàng</button> <button data-a="tmlfill">Điền nhanh mọi dòng</button> <button data-a="tmlcopy" title="Giá nhập, chi phí, gửi giá, % của các mã trong đơn này chép sang các đơn khác cùng tên hàng còn trống giá nhập">Chép số sang đơn khác cùng tên hàng</button></p>')}}
+Act.tmlfill=()=>{const l=tmCur;if(!l)return;const ng=tmNg(l);openDlg(`<h2>Điền nhanh mọi dòng</h2><p class="hint">Gõ số vào ô cần điền, ô để trống thì giữ nguyên.</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+ ${[['giaN','Giá nhập'],['vatN','VAT nhập %'],['nb','% nội bộ'],...TM_K.map((k,j)=>[k,'% '+(ng[j]||'người '+(j+1))]),['tndn','% TNDN'],['gg','Gửi giá / đv'],['cpv','Chi phí / đv']].map(([k,t])=>`<label>${esc(t)}<input class="tmlf" data-k="${k}"></label>`).join('')}</div>
+ <p class="row" style="margin-top:12px;gap:8px"><button class="pri" data-a="tmlfillok">Điền vào ${l.lines.length} dòng</button> <button data-a="ktclose">Hủy</button></p>`)};
+Act.tmlfillok=()=>{const l=tmCur;if(!l)return;document.querySelectorAll('.tmlf').forEach(e=>{const v=e.value.trim();if(v==='')return;const k=e.dataset.k;l.lines.forEach(y=>{y[k]=TM_LNUM.includes(k)?num(v):+v.replace(',','.')||0})});save();$('dlg').close();rTm();toast('Đã điền')};
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
