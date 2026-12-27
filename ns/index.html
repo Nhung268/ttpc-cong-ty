@@ -2794,37 +2794,88 @@ $('me').addEventListener('change',e=>{S.me=e.target.value;save();render()});
 $('dlgClose').addEventListener('click',()=>$('dlg').close());
 render();
 
-window.__NS_GET=()=>S;
+window.__NS_GET=()=>S;window.__NS_RENDER=()=>render();
 }
 
 };
 </script>
 <script>
-/* real.js: lưu dữ liệu Nhân sự lên máy chủ (bảng ns_state, chống ghi đè bằng version) */
+/* real.js: lưu dữ liệu Nhân sự lên máy chủ, TÁCH THEO QUYỀN (bảng ns_state, mỗi phần 1 dòng, chống ghi đè bằng version).
+   S     : việc hằng ngày, danh sách người, HĐ không có tiền  → mọi vai trò Nhân sự
+   cc    : chấm công, người mới & nghỉ việc                    → admin, gd, hcns, hcns2
+   lv    : level, thâm niên, phiếu đánh giá                    → admin, gd, hcns, gdsx
+   hs    : hồ sơ cá nhân, HĐ có lương, giấy tờ, BHXH, thuế...  → admin, gd, hcns
+   luong : lương cơ bản/trách nhiệm/phụ cấp, khung lương       → admin
+   Máy chủ (RLS ns_doc) chỉ gửi những dòng đúng quyền. Lưu trùng lúc: tự lấy bản mới, ghép 3 chiều, lưu lại. */
 (()=>{
- let t=0,busy=false,again=false,dead=false;
+ const TPL={"hd":[],"lv":[],"dai":[],"tts":[],"flags":{},"ok":{},"sens":{},"gt":{},"nvt":{},"at":[],"atNhom":{},"np":[],"tc":[],"td":{"req":[],"cand":[]},"dt":{"kh":[],"mx":{},"kem":{},"hn":{}},"evg":{},"pdg":{"edit":{},"dat":{}},"bhx":{},"cd":[],"ts":{"dm":[],"cp":[]},"ktl":[],"dbn":{},"exit":{},"ca":{},"vang":[],"nlc":{},"tcb":{},"khoiP":{},"pv":{},"tl":[],"tnBd":{},"sub":{},"log":[],"hsf":{},"gth":[],"ls":[],"npt":{},"anhP":{},"ksk":{},"kskMien":{},"cc":{},"ccUT":{},"ccMap":{},"ccMien":{},"ccGhi":{},"ccKhong":{},"le":{},"leTB":{},"ccGT":[],"ccOL":[],"onb":{},"ofb":{},"bct":{}};
+ const ROLES={S:['admin','gd','hcns','hcns2','gdsx','tbp'],cc:['admin','gd','hcns','hcns2'],lv:['admin','gd','hcns','gdsx'],hs:['admin','gd','hcns'],luong:['admin']};
+ const LOCAL=['me','tab','sub','anhP'];
+ const BASEK=['v','st','users','perm','cfg','vang','np','tc','tcb','nlc','ca','le','leTB','dai','flags','khoiP','tts'];
+ const CCK=['cc','ccGT','ccGhi','ccKhong','ccMap','ccMien','ccOL','ccUT','onb','ofb','nvt'];
+ const LVK=['lv','tnBd','pdg','pdgNhap'];
+ const LUONG_SENS=['lcb','ltn','pc','bhLuong'],LUONG_HD=['lcb','ltn','pc','bhCt','bhNv'],LUONG_CFG=['bl','khung'];
+ const J=x=>JSON.stringify(x),C=x=>x===undefined?undefined:JSON.parse(J(x));
+ const omit=(o,ks)=>{const r={};Object.keys(o||{}).forEach(k=>{if(!ks.includes(k))r[k]=o[k]});return r};
+ const pick=(o,ks)=>{const r={};ks.forEach(k=>{if(o&&o[k]!==undefined&&o[k]!=='')r[k]=o[k]});return r};
+ function split(S){
+  const R={S:{},cc:{},lv:{},hs:{},luong:{}};
+  Object.keys(S).forEach(k=>{if(LOCAL.includes(k))return;const v=S[k];
+   if(BASEK.includes(k)||/^m\d+$/.test(k))R.S[k]=v;else if(CCK.includes(k))R.cc[k]=v;else if(LVK.includes(k))R.lv[k]=v;else R.hs[k]=v});
+  R.S.cfg=omit(S.cfg,LUONG_CFG);R.luong.cfg=pick(S.cfg,LUONG_CFG);
+  R.S.hdLite=(S.hd||[]).map(h=>omit(h,LUONG_HD));
+  R.hs.sens={};R.luong.sens={};Object.keys(S.sens||{}).forEach(id=>{const a=omit(S.sens[id],LUONG_SENS),b=pick(S.sens[id],LUONG_SENS);if(Object.keys(a).length)R.hs.sens[id]=a;if(Object.keys(b).length)R.luong.sens[id]=b});
+  if(S.tl!==undefined){R.luong.tl=S.tl;delete R.hs.tl}
+  return R}
+ function join(R){
+  const S=C(TPL);Object.assign(S,C(R.S||{}),C(R.cc||{}),C(R.lv||{}),C(omit(R.hs||{},['sens'])));
+  S.cfg=Object.assign({},(R.S||{}).cfg||{},((R.luong||{}).cfg)||{});LUONG_CFG.forEach(k=>{if(!S.cfg[k])S.cfg[k]={}});
+  S.hd=R.hs&&R.hs.hd?C(R.hs.hd):C((R.S||{}).hdLite||[]);delete S.hdLite;
+  S.sens={};const a=(R.hs||{}).sens||{},b=(R.luong||{}).sens||{};new Set([...Object.keys(a),...Object.keys(b)]).forEach(id=>S.sens[id]=Object.assign({},a[id],b[id]));
+  if(R.luong&&R.luong.tl!==undefined)S.tl=C(R.luong.tl);
+  return S}
+ // ghép 3 chiều: base = bản lúc tải, mine = của mình, theirs = bản mới trên máy chủ
+ function merge3(b,m,t){
+  const jb=J(b),jm=J(m),jt=J(t);if(jm===jb)return C(t);if(jt===jb||jt===jm)return C(m);
+  if(Array.isArray(m)&&Array.isArray(t)){const B=new Set((Array.isArray(b)?b:[]).map(J)),M=new Set(m.map(J)),out=t.filter(x=>!(B.has(J(x))&&!M.has(J(x))));const T=new Set(t.map(J));m.forEach(x=>{if(!B.has(J(x))&&!T.has(J(x)))out.push(C(x))});return out}
+  if(m&&t&&typeof m==='object'&&typeof t==='object'&&!Array.isArray(m)&&!Array.isArray(t)){const o={},bb=(b&&typeof b==='object')?b:{};new Set([...Object.keys(m),...Object.keys(t),...Object.keys(bb)]).forEach(k=>{
+    const inM=k in m,inT=k in t,inB=k in bb;
+    if(!inM&&inB&&J(bb[k])===J(t[k]))return; if(!inT&&inB&&J(bb[k])===J(m[k]))return;
+    if(!inM&&!inT)return; if(!inM){o[k]=C(t[k]);return} if(!inT){o[k]=C(m[k]);return}
+    o[k]=merge3(bb[k],m[k],t[k])});return o}
+  return C(m)}
+ window.__NS_SPLIT=split;window.__NS_JOIN=join;window.__NS_MERGE=merge3;
+ const V={},BASE={};let role='',t=0,busy=false,again=false,dead=false;
+ window.__NS_ROWS=(rows,r)=>{role=r;const R={};rows.forEach(x=>{R[x.k]=x.data;V[x.k]=x.version;BASE[x.k]=C(x.data)});return join(R)};
+ const allowed=()=>Object.keys(ROLES).filter(k=>ROLES[k].includes(role));
  const badge=document.createElement('div');badge.style.cssText='position:fixed;right:12px;bottom:12px;background:#fff;border:1px solid #ccd;border-radius:8px;padding:6px 10px;font:13px system-ui;z-index:50;box-shadow:0 2px 6px #0002';badge.textContent='Đã lưu trên máy chủ';
- document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(badge));if(document.body)document.body.appendChild(badge);
+ if(document.body)document.body.appendChild(badge);else document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(badge));
  const show=(m,c)=>{badge.innerHTML=m;badge.style.borderColor=c||'#ccd'};
+ async function saveRow(k,mine){
+  const sb=KHUNG.sb;
+  for(let lan=0;lan<5;lan++){
+   if(!V[k]){if(role!=='admin')return;const{data,error}=await sb.from('ns_state').insert({k,data:mine}).select('version').single();
+    if(error)throw new Error(error.message);V[k]=data.version;BASE[k]=C(mine);return}
+   const{data,error}=await sb.from('ns_state').update({data:mine}).eq('k',k).eq('version',V[k]).select('version');
+   if(error)throw new Error(error.message);
+   if(data.length){V[k]=data[0].version;BASE[k]=C(mine);return}
+   // có người vừa lưu phần này: lấy bản mới, ghép phần mình sửa vào
+   const{data:cur,error:e2}=await sb.from('ns_state').select('data,version').eq('k',k).single();if(e2)throw new Error(e2.message);
+   mine=merge3(BASE[k],mine,cur.data);V[k]=cur.version;BASE[k]=C(cur.data);
+   const S=window.__NS_GET(),R=split(S);R[k]=mine;const N=join(Object.fromEntries(allowed().map(x=>[x,R[x]])));
+   LOCAL.forEach(x=>{if(S[x]!==undefined)N[x]=S[x]});Object.keys(S).forEach(x=>delete S[x]);Object.assign(S,N);
+   if(window.__NS_RENDER)try{window.__NS_RENDER()}catch(e){}
+  }
+  throw new Error('nhiều người cùng lưu, thử lại sau ít giây')}
  async function push(){
   if(dead||!window.__NS_GET)return;if(busy){again=true;return}busy=true;show('Đang lưu…');
-  const sb=KHUNG.sb,S=window.__NS_GET();
-  try{
-   if(!window.__NSV){
-    const{data,error}=await sb.from('ns_state').insert({k:'S',data:S}).select('version').single();
-    if(error)throw new Error(error.message);window.__NSV=data.version;
-   }else{
-    const{data,error}=await sb.from('ns_state').update({data:S}).eq('k','S').eq('version',window.__NSV).select('version');
-    if(error)throw new Error(error.message);
-    if(!data.length){dead=true;show('⚠ Có người khác vừa sửa dữ liệu Nhân sự. Thay đổi vừa rồi của chị CHƯA lưu. <button class="sm" onclick="location.reload()">Tải lại trang</button>','#c62828');busy=false;return}
-    window.__NSV=data[0].version;
-   }
+  try{const R=split(window.__NS_GET());
+   for(const k of allowed()){if(R[k]===undefined)continue;if(V[k]&&J(R[k])===J(BASE[k]))continue;await saveRow(k,R[k])}
    show('Đã lưu trên máy chủ');
   }catch(e){show('⚠ Chưa lưu được: '+String(e.message||e).replace(/</g,'&lt;')+' <button class="sm" onclick="window.__SAVE()">Thử lại</button>','#c62828')}
-  busy=false;if(again){again=false;push()}
- }
+  busy=false;if(again){again=false;push()}}
  window.__SAVE=()=>{if(dead)return;const S0=window.__NS_GET&&window.__NS_GET();if(!S0||!S0.st||!S0.st.length)return;/* chưa nạp dữ liệu ban đầu: không lưu trang trống */clearTimeout(t);show('Chưa lưu…');t=setTimeout(push,800)};
- window.addEventListener('beforeunload',e=>{if(busy||t&&badge.textContent.startsWith('Chưa lưu')){e.preventDefault();e.returnValue=''}});
+ window.addEventListener('beforeunload',e=>{if(busy||badge.textContent.startsWith('Chưa lưu')){e.preventDefault();e.returnValue=''}});
  window.__NS_EMPTY=()=>{badge.style.maxWidth='420px';show('<b>Trang Nhân sự chưa có dữ liệu trên máy chủ.</b><br>Admin vào <b>Khác › Cài đặt › Làm lại từ đầu</b>, phần "Sao lưu / chuyển dữ liệu", bấm <b>Nạp lại từ file</b> và chọn file dữ liệu ban đầu.','#e0a800')};
 })();
 </script>
@@ -2836,16 +2887,18 @@ window.__NS_GET=()=>S;
   const ME=await KHUNG.ready('ns'),sb=KHUNG.sb;
   const OK=['admin','gd','hcns','hcns2','gdsx','tbp'];
   if(!OK.includes(ME.role)){st.innerHTML='Tài khoản này không dùng trang Nhân sự.<br>Nhân viên báo nghỉ qua trưởng bộ phận hoặc nhân sự.<br><a href="../">Về trang chủ web tổng</a>';return}
-  const{data,error}=await sb.from('ns_state').select('data,version').eq('k','S').maybeSingle();
+  const{data:rows,error}=await sb.from('ns_state').select('k,data,version');
   if(error)throw new Error(error.message);
-  if(!data&&ME.role!=='admin'){st.innerHTML='Trang Nhân sự chưa có dữ liệu. Admin cần nạp dữ liệu ban đầu trước.<br><a href="../">Về trang chủ web tổng</a>';return}
-  window.__NSV=data?data.version:0;window.__NSME=ME;
+  const has=rows.some(r=>r.k==='S');
+  if(!has&&ME.role!=='admin'){st.innerHTML='Trang Nhân sự chưa có dữ liệu. Admin cần nạp dữ liệu ban đầu trước.<br><a href="../">Về trang chủ web tổng</a>';return}
+  window.__NSME=ME;
   try{localStorage.removeItem('nhan-su-v1')}catch(e){}
-  const S=data?data.data:null;
+  const S=has?window.__NS_ROWS(rows,ME.role):null;if(!has)window.__NS_ROWS([],ME.role);
   if(S){
    S.me=ME.ma_hs;S.users=S.users||[];let u=S.users.find(x=>x.hs===ME.ma_hs);
    if(!u){u={hs:ME.ma_hs,role:ME.role,bps:[]};S.users.push(u)}else u.role=ME.role;
    if(ME.tabs!==null){S.perm=S.perm||{};S.perm[ME.role]=ME.tabs.slice()}
+   S.tab=S.tab||'tq';S.sub=S.sub||{};
   }
   window.__NS_S=S;
   const me=document.getElementById('me');me.style.display='none';
