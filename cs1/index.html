@@ -94,6 +94,26 @@ dialog::backdrop{background:#0008}
 .flow b{font-family:"Space Grotesk",sans-serif}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.flow div{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Giao diện sáng giống TTVINA (chủ yêu cầu 27/12/2026) */
+:root,:root[data-theme=dark]{color-scheme:light;--bg:#fff;--ink:#1d2330;--mute:#6b7280;--zone:#f3f4f6;--line:#e5e7eb;--co:#1f6feb;--co2:#1f6feb;--good:#15803d;--bad:#b91c1c;--warn:#b45309}
+body{background:#f6f7f9;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+h1,h2,h3{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+header h1{font-size:22px}
+header p,.kpi div,.who{color:var(--mute)}
+.kpi b{color:var(--ink);font-family:inherit;font-size:20px}
+.who select{background:#fff;color:var(--ink);border-color:var(--line)}
+nav{background:#fff}
+nav button{border-radius:999px;color:#374151}
+nav button[aria-current=true]{background:#e8f0fe;color:#1f6feb}
+.panel{background:#fff;border-radius:12px}
+.panel h2{font-size:17px}
+th{background:#f3f4f6;color:#374151;font-size:12px}
+input,select,textarea{font-size:14px;min-height:38px;border-radius:8px;border-color:#d1d5db}
+button{min-height:38px;border-radius:8px}
+button.pri{background:#1f6feb;border-color:#1f6feb}
+dialog{border-radius:12px}
+nav .wrap{padding:8px 16px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="../supabase.js"></script><script src="../khung-core.js"></script>
 </head><body>
