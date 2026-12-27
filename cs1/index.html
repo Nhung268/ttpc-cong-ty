@@ -763,7 +763,7 @@ function xlRows(files){const P=new DOMParser(),ss=[];
  if(files['xl/sharedStrings.xml'])[...P.parseFromString(files['xl/sharedStrings.xml'],'application/xml').getElementsByTagName('si')].forEach(si=>ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join('')));
  const sh=Object.keys(files).filter(k=>k.includes('worksheets')).sort()[0];if(!sh)return [];
  const doc=P.parseFromString(files[sh],'application/xml');
- return [...doc.getElementsByTagName('row')].map(r=>{const o={};[...r.getElementsByTagName('c')].forEach(c=>{const col=(c.getAttribute('r')||'').replace(/\d+/g,''),t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];
+ return [...doc.getElementsByTagName('row')].map(r=>{const o={};Object.defineProperty(o,'_r',{value:+r.getAttribute('r')||0,enumerable:false});[...r.getElementsByTagName('c')].forEach(c=>{const col=(c.getAttribute('r')||'').replace(/\d+/g,''),t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];
   o[col]=t==='inlineStr'?[...c.getElementsByTagName('t')].map(x=>x.textContent).join(''):t==='s'&&v?ss[+v.textContent]:v?xlNum(v.textContent,t):''});return o})}
 /* ô số Google Sheets xuất ra dạng "9.0", "7200000.0", "1.2E7": đổi về số nguyên "9" để num() kiểu VN (dấu chấm = hàng nghìn) không nhân 10 */
 function xlNum(x,t){if(t&&t!=='n')return x;if(/^-?\d+\.0+$/.test(x))return x.replace(/\.0+$/,'');if(/e/i.test(x)&&!isNaN(+x)&&Number.isInteger(+x))return String(+x);return x}
@@ -2192,7 +2192,7 @@ async function diRead(f){const isCsv=/\.csv$/i.test(f.name);let sheets=[];
  for(const sh of sheets){const hi=sh.rows.findIndex(r=>{const v=Object.values(r).map(diN);return v.includes('ten hang')&&v.includes('so luong')});if(hi<0)continue;
   const H={};const cols=Object.keys(sh.rows[hi]).sort((a,b)=>a.length-b.length||a.localeCompare(b));cols.forEach(c=>{const h=diN(sh.rows[hi][c]);for(const [k,re] of Object.entries(DI_H))if(re.test(h)&&!H[k])H[k]=c});
   if(H.hd){const i=cols.indexOf(H.hd);if(cols[i+1])H.hdD=cols[i+1]}
-  return {H,rows:sh.rows.slice(hi+1)}}
+  DI.sheet=sh.name;return {H,rows:sh.rows.slice(hi+1)}}
  throw new Error('Không thấy dòng tiêu đề có "TÊN HÀNG" và "SỐ LƯỢNG". Hãy tải đúng sheet TỔNG HỢP.')}
 function diBuild(H,rows){const out=[];rows.forEach((r,i)=>{const g=k=>H[k]?diClean(r[H[k]]):'';const ten=g('ten').replace(/\n+/g,' '),slT=g('sl');
  if(!ten&&!slT)return;if(/^\d+$/.test(ten)&&/^\d+$/.test(g('ngay')||'0'))return;
@@ -2268,6 +2268,38 @@ Act.disave=()=>{if(meRk()!=='admin'){toast('Chỉ Admin nhập đơn cũ');retur
 /* nút trên Bảng đơn hàng, chỉ Admin */
 const _rBoardDI=rBoard;rBoard=function(){_rBoardDI.apply(this,arguments);if(meRk()!=='admin')return;const b=document.querySelector('#v-board [data-a=maxls]');if(!b||$('diF'))return;
  b.insertAdjacentHTML('afterend',` <label class="btn" title="Dùng một lần khi chuyển sang web: thả file đơn hàng cũ (mẫu QT-05-BM01) của từng khách" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:1px solid var(--line);padding:4px 10px">Nhập đơn hàng cũ (Excel)<input type="file" id="diF" accept=".xlsx,.csv" style="display:none" data-c="diimp"></label>`)};
+
+/* ===== 27/12 chị hỏi: ảnh trong cột HÌNH ẢNH của file đơn cũ có lên web không.
+   Ảnh đặt NỔI trên ô (Chèn ảnh › Ảnh trên các ô) có trong file .xlsx tải về: web đọc vị trí dòng của ảnh và gắn vào đúng mã hàng (tab ảnh của mã).
+   Ảnh đặt TRONG ô của Google Sheets thì Google không đưa vào file .xlsx khi tải về, web không lấy được. ===== */
+async function unzipBin(buf,want){const dv=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
+ for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}if(e<0)return {};
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={},td=new TextDecoder();
+ for(let k=0;k<n;k++){const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+  const name=td.decode(u8.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(!want(name))continue;
+  const ds=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true),raw=u8.subarray(ds,ds+csz);
+  out[name]=meth===0?raw.slice():new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
+ return out}
+async function xlImgs(buf,sheet){const res=new Map();if(!sheet)return res;const P=new DOMParser(),td=new TextDecoder(),dir=s=>s.slice(0,s.lastIndexOf('/')+1),rel=s=>dir(s)+'_rels/'+s.slice(s.lastIndexOf('/')+1)+'.rels';
+ const norm=(base,t)=>{if(t.startsWith('/'))return t.slice(1);const a=(dir(base)+t).split('/'),o=[];a.forEach(x=>{if(x==='..')o.pop();else if(x&&x!=='.')o.push(x)});return o.join('/')};
+ const Z=await unzipBin(buf,n=>n===rel(sheet)||/^xl\/drawings\//.test(n)||/^xl\/media\//.test(n));const sr=Z[rel(sheet)];if(!sr)return res;
+ const R=x=>[...P.parseFromString(td.decode(x),'application/xml').getElementsByTagName('Relationship')];
+ for(const d of R(sr).filter(r=>/drawing$/.test(r.getAttribute('Type'))&&!/vml/i.test(r.getAttribute('Target')))){const dp=norm(sheet,d.getAttribute('Target'));if(!Z[dp])continue;
+  const dr={};if(Z[rel(dp)])R(Z[rel(dp)]).forEach(r=>dr[r.getAttribute('Id')]=norm(dp,r.getAttribute('Target')));
+  const doc=P.parseFromString(td.decode(Z[dp]),'application/xml'),all=doc.getElementsByTagName('*');
+  [...all].filter(x=>/(^|:)(oneCellAnchor|twoCellAnchor)$/.test(x.tagName)).forEach(a=>{const fr=[...a.getElementsByTagName('*')].find(x=>/(^|:)from$/.test(x.tagName));if(!fr)return;
+   const row=+([...fr.getElementsByTagName('*')].find(x=>/(^|:)row$/.test(x.tagName))||{}).textContent;const bl=[...a.getElementsByTagName('*')].find(x=>/(^|:)blip$/.test(x.tagName));if(!bl)return;
+   const id=bl.getAttribute('r:embed')||[...bl.attributes].find(x=>/embed$/.test(x.name))?.value,mp=dr[id];if(!mp||!Z[mp])return;
+   const ext=(mp.split('.').pop()||'png').toLowerCase();(res.get(row+1)||res.set(row+1,[]).get(row+1)).push({blob:new Blob([Z[mp]],{type:'image/'+(ext==='jpg'?'jpeg':ext)}),ext})})}
+ return res}
+{const _imp=Chg.diimp;Chg.diimp=async(d,v)=>{await _imp(d,v);const f=$('diF')&&$('diF').files[0];if(!f||/\.csv$/i.test(f.name)||!DI.rows.length)return;
+ try{const M=await xlImgs(await f.arrayBuffer(),DI.sheet);let n=0;DI.rows.forEach(x=>{const r=DI.raw[x.i]&&DI.raw[x.i]._r;x.imgs=r&&M.get(r)||null;if(x.imgs)n+=x.imgs.length});DI.nImg=n;DI.nImgAll=[...M.values()].reduce((a,v)=>a+v.length,0);diDlg()}catch(e){console.warn(e)}}}
+{const _dd=diDlg;diDlg=function(){_dd();if(DI.nImg==null)return;const b=document.querySelector('#dlgBody .hint, #dlgBody p');if(!b)return;
+ b.insertAdjacentHTML('beforebegin',`<p class="hint" style="background:#eef6ff;padding:6px 10px">Ảnh trong file: đọc được <b>${DI.nImgAll}</b> ảnh đặt nổi trên ô, gắn được vào <b>${DI.rows.filter(x=>x.imgs).length}</b> dòng hàng. Ảnh đặt <i>trong ô</i> của Google Sheets thì Google không đưa vào file .xlsx tải về nên web không lấy được.</p>`)}}
+{const _sv=Act.disave;Act.disave=async()=>{const K=new Map();DI.rows.forEach(x=>{if(x.imgs&&x.on&&!x.dup)K.set(x.key,x.imgs)});const before=new Set(S.O.map(o=>o.id));_sv();if(!K.size)return;let n=0;
+ for(const o of S.O.filter(o=>!before.has(o.id)))for(const p of o.parts){const L=K.get(p.impK);if(!L)continue;for(const [i,im] of L.entries()){const id=uid('d');try{await fPut(id,im.blob)}catch(e){continue}
+  o.docs.push({id,name:'Anh_'+String(p.dwg||p.name).replace(/[^\wÀ-ỹ.-]+/g,'_').slice(0,40)+(L.length>1?'_'+(i+1):'')+'.'+im.ext,by:S.me,d:today,pid:p.id,dwg:p.dwg,kind:'anh',imp:1});n++}}
+ save();if(n)toast('Đã gắn '+n+' ảnh vào mã hàng')}}
 /* ---------- 16/12/2026 chị Nhung: cảnh báo quá hạn thanh toán (Sale + Kế toán) và Theo dõi hợp đồng (Kế toán) ----------
    Giống TTVINA: hạn thanh toán = ngày xuất HĐ + số ngày nợ kế toán nhập cho từng dòng (inv.nd).
    Chưa nhập số ngày nợ thì chưa có hạn, chưa cảnh báo. Khách không lấy HĐ: ngày giao + số ngày nợ (p.ndKt). */
