@@ -3761,6 +3761,111 @@ Act.lgfind=()=>{LGQ={q:($('lgQ').value||'').trim(),rows:null,busy:0};rBc()};
   bcSub='tq';_r.apply(this,arguments);bcSub=me[0];const vb=$('v-bc'),nv=vb.querySelector('.sub');if(!nv)return;nv.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current','false'));
   NEW.filter(n=>n[2]()).forEach(n=>nv.insertAdjacentHTML('beforeend',`<button data-a="bcsub" data-s="${n[0]}" aria-current="${n[0]===me[0]}">${n[1]}</button>`));vb.innerHTML=nv.outerHTML+me[3]()}}
 
+/* ---------- app27 (27/12/2026, chị Nhung): tab Thương mại tính giá kiểu TTVINA ----------
+ Mỗi mã hàng một dòng: giá nhập, chi phí/đv, gửi giá/đv, % nội bộ, % người nhận 1 đến 5, % TNDN, LN muốn %, giá báo.
+ Tên người nhận 1 đến 5 đặt một lần cho cả báo giá / lô (vd 1 = AT, 2 = AS). Mã nào không chia cho ai thì để trống.
+ Giá báo gợi ý tính sao cho LN sau TNDN đúng bằng LN muốn: (giá nhập × (1 − %TNDN) + chi phí + gửi giá) ÷ (1 − % nội bộ − %1 … %5 − %TNDN − LN muốn), làm tròn lên (10đ khi dưới 10 nghìn, 100đ khi dưới 1 triệu, 1.000đ từ 1 triệu).
+ Gõ tay giá báo thì giữ giá đã gõ; xóa ô thì web tính lại theo gợi ý. */
+const TM_K=['k1','k2','k3','k4','k5'];
+const tmNbD=()=>{const v=S.tm.cfg.nb;return v==null||v===''?2:tmN(v)};
+const tmLnMin=()=>{const v=S.tm.cfg.lnMin;return v==null||v===''?10:tmN(v)};
+const tmTnD=()=>tmN(S.tm.cfg.tndn);
+const tmNg=o=>{const m=S.tm.cfg.ma||[];o.ng=o.ng||TM_K.map((k,j)=>m[j]&&!/^kh[aá]c$/i.test(m[j])?m[j]:'');while(o.ng.length<TM_K.length)o.ng.push('');return o.ng};
+/* tính 1 dòng báo giá */
+function tmQL(x){const gN=tmN(x.giaN),cp=tmN(x.cpv),gg=tmN(x.gg),nb=x.nb==null||x.nb===''?tmNbD():tmN(x.nb),ks=TM_K.map(k=>tmN(x[k])),tn=x.tndn==null||x.tndn===''?tmTnD():tmN(x.tndn),lm=x.lnM==null||x.lnM===''?tmLnMin():tmN(x.lnM);
+ const sp=nb+ks.reduce((a,v)=>a+v,0)+lm,dv=1-(sp+tn)/100,raw=gN&&dv>0?(gN*(1-tn/100)+cp+gg)/dv:0,st=raw<1e4?10:raw<1e6?100:1000,goi=raw?Math.ceil(raw/st)*st:0,gia=tmN(x.gia),sl=tmN(x.sl);
+ const chi=ks.map(k=>gia*k/100),nbU=gia*nb/100,truoc=gia-gN-cp-gg-nbU-chi.reduce((a,v)=>a+v,0),tnU=Math.max(0,gia-gN)*tn/100,lnU=truoc-tnU;
+ return {goi,gia,sl,nb,ks,tn,lm,tien:gia*sl,chi:chi.map(c=>Math.round(c*sl)),nbT:Math.round(nbU*sl),ggT:gg*sl,cpT:cp*sl,nhapT:gN*sl,tnT:Math.round(tnU*sl),ln:Math.round(lnU*sl),pct:gia?lnU/gia*100:0}}
+function tmQAuto(x){if(!x.giaTay){const q=tmQL(x);if(q.goi)x.gia=q.goi}}
+/* ----- bảng hàng báo giá kiểu TTVINA ----- */
+function tmQPanel(b){const lk=b.st!=='nhap',ng=tmNg(b),Q=b.lines.map(tmQL),sm=k=>Q.reduce((a,q)=>a+q[k],0),lnMin=tmLnMin(),dis=lk?'disabled':'';
+ const I=(i,k,v,w,ph)=>`<input data-c="tmqv" data-i="${i}" data-k="${k}" value="${esc(v??'')}" ${ph?`placeholder="${esc(ph)}"`:''} ${dis} style="width:${w}">`;
+ const hd=['#','Tên hàng','ĐVT','SL','Giá nhập','Chi phí / đv (vc, hải quan)','Gửi giá / đv','% nội bộ',...ng.map((n,j)=>'% '+(n||'người '+(j+1))),'% TNDN','LN muốn %','Giá báo','Thành tiền','LN (sau TNDN)','% LN','Ghi chú',''];
+ const rows=b.lines.map((x,i)=>{const q=Q[i],low=q.gia&&q.pct<lnMin;return `<tr><td>${i+1}</td><td>${I(i,'ten',x.ten,'170px')}</td><td>${I(i,'dvt',x.dvt,'48px')}</td><td>${I(i,'sl',x.sl||'','62px')}</td><td>${I(i,'giaN',x.giaN||'','88px')}</td><td>${I(i,'cpv',x.cpv||'','70px')}</td><td>${I(i,'gg',x.gg||'','70px')}</td>
+  <td>${I(i,'nb',x.nb??'','42px',String(tmNbD()))}</td>${TM_K.map(k=>`<td>${I(i,k,x[k]||'','42px')}</td>`).join('')}<td>${I(i,'tndn',x.tndn??'','42px',String(tmTnD()))}</td><td>${I(i,'lnM',x.lnM??'','42px',String(lnMin))}</td>
+  <td>${I(i,'gia',x.giaTay?x.gia:'','95px',q.goi?fm(q.goi):'')}${x.giaTay&&q.goi?`<br><small class="mute">gợi ý ${fm(q.goi)}</small>`:''}</td><td class="n">${fm(q.tien)}</td><td class="n ${low?'bad':''}">${q.gia?fm(q.ln):''}</td><td class="n ${low?'bad':''}">${q.gia?q.pct.toFixed(1)+'%':''}</td><td>${I(i,'ghi',x.ghi,'110px')}</td><td>${lk?'':`<button data-a="tmbgdel" data-i="${i}">✕</button>`}</td></tr>`}).join('');
+ const T=sm('tien'),L=sm('ln'),per=ng.map((n,j)=>({n:n||'Người '+(j+1),t:Q.reduce((a,q)=>a+q.chi[j],0)})).filter(p=>p.t);
+ return `<div class="panel"><h2>Hàng báo giá và tính giá</h2>
+ <div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px">${ng.map((n,j)=>`<label>Người nhận ${j+1}<input data-c="tmqng" data-j="${j}" value="${esc(n)}" ${dis} list="tmNgL" style="width:120px"></label>`).join('')}<datalist id="tmNgL">${(S.tm.cfg.ma||[]).map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+ ${lk?'':'<button data-a="tmqfill">Điền nhanh mọi dòng</button>'}</div>
+ <div class="scroll"><table class="stack" style="min-width:1500px"><thead><tr>${hd.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows}
+ <tr><td colspan="${hd.length-6}"><b>Tổng tiền hàng chưa VAT</b></td><td></td><td class="n"><b>${fm(T)}</b></td><td class="n ${T&&L/T*100<lnMin?'bad':''}"><b>${fm(L)}</b></td><td class="n">${T?(L/T*100).toFixed(1)+'%':''}</td><td colspan="2"></td></tr></tbody></table></div>
+ ${lk?'':'<p class="row"><button data-a="tmbgadd">+ Dòng hàng</button></p>'}
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:8px">
+  <div class="panel" style="margin:0"><small>Tiền nhập</small><br><b>${fm(sm('nhapT'))}</b></div><div class="panel" style="margin:0"><small>Chi phí + gửi giá</small><br><b>${fm(sm('cpT')+sm('ggT'))}</b></div>
+  <div class="panel" style="margin:0"><small>% nội bộ</small><br><b>${fm(sm('nbT'))}</b></div>${per.map(p=>`<div class="panel" style="margin:0"><small>Chi cho ${esc(p.n)}</small><br><b>${fm(p.t)}</b></div>`).join('')}
+  <div class="panel" style="margin:0"><small>Thuế TNDN</small><br><b>${fm(sm('tnT'))}</b></div></div>
+ <p class="hint">Giá báo để trống thì web tự tính sao cho LN sau thuế TNDN đạt đúng LN muốn, sau khi đã trừ % nội bộ, % từng người, gửi giá và chi phí. Gõ tay giá báo thì web giữ giá đó, LN dưới ${lnMin}% tô đỏ. Ô % để trống dùng số mặc định ở Cài đặt (nội bộ ${tmNbD()}%, TNDN ${tmTnD()}%). Mỗi mã gõ % riêng cho từng người nhận, mã nào không chia thì để trống. TNDN tính trên (giá báo − giá nhập). Bản in cho khách chỉ có tên hàng, số lượng, giá báo.</p></div>`}
+const _tmBgEdit27=tmBgEdit;tmBgEdit=function(b){const h=_tmBgEdit27(b),i=h.indexOf('<div class="panel"><h2>Hàng báo giá</h2>');return (i<0?h:h.slice(0,i))+tmQPanel(b)};
+const TM_QNUM=['sl','giaN','cpv','gg','gia'],TM_QPCT=['nb','k1','k2','k3','tndn','lnM'];
+Chg.tmqv=(d,v)=>{const b=tmBgCur;if(!b||b.st!=='nhap')return;const x=b.lines[+d.i];if(!x)return;const k=d.k;
+ if(k==='gia'){if(String(v).trim()===''){x.giaTay=0;x.gia=0}else{x.giaTay=1;x.gia=num(v)}}
+ else if(TM_QNUM.includes(k))x[k]=num(v);else if(TM_QPCT.includes(k))x[k]=String(v).trim()===''?'':+String(v).replace(',','.')||0;else x[k]=v;
+ tmQAuto(x);save();rTm()};
+Chg.tmqng=(d,v)=>{const b=tmBgCur;if(!b||b.st!=='nhap')return;tmNg(b)[+d.j]=v.trim();save();rTm()};
+Act.tmqfill=()=>{const b=tmBgCur;if(!b)return;const ng=tmNg(b);
+ openDlg(`<h2>Điền nhanh mọi dòng</h2><p class="hint">Gõ số vào ô cần điền, ô để trống thì giữ nguyên các dòng.</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+ ${[['nb','% nội bộ'],...TM_K.map((k,j)=>[k,'% '+(ng[j]||'người '+(j+1))]),['tndn','% TNDN'],['lnM','LN muốn %'],['gg','Gửi giá / đv'],['cpv','Chi phí / đv (vc, hải quan)']].map(([k,t])=>`<label>${esc(t)}<input class="tmqf" data-k="${k}"></label>`).join('')}</div>
+ <p class="row" style="margin-top:12px;gap:8px"><button class="pri" data-a="tmqfillok">Điền vào ${b.lines.length} dòng</button> <button data-a="ktclose">Hủy</button></p>`)};
+Act.tmqfillok=()=>{const b=tmBgCur;if(!b)return;document.querySelectorAll('.tmqf').forEach(e=>{const v=e.value.trim();if(v==='')return;const k=e.dataset.k;b.lines.forEach(x=>{x[k]=TM_QNUM.includes(k)?num(v):+v.replace(',','.')||0})});b.lines.forEach(tmQAuto);save();$('dlg').close();rTm();toast('Đã điền')};
+/* duyệt: cảnh báo LN thấp */
+const _tmbgst27=Act.tmbgst;Act.tmbgst=d=>{if(d.v==='duyet'&&tmBgCur){const low=tmBgCur.lines.filter(x=>x.ten&&tmN(x.gia)&&tmQL(x).pct<tmLnMin());if(low.length)toast(low.length+' mã có LN dưới '+tmLnMin()+'%, kiểm lại giá trước khi gửi khách')}_tmbgst27(d)};
+/* khách chốt: mang giá nhập và % từng mã sang lô */
+const _tmbgchot27=Act.tmbgchot;Act.tmbgchot=()=>{const b=tmBgCur;if(!b)return;const src=b.lines.filter(x=>x.ten);_tmbgchot27();const l=S.tm.lots.find(z=>z.id===b.lot);if(!l)return;
+ l.v27=1;l.ng=tmNg(b).slice();l.ck=[];l.qua=0;l.phiGc=0;l.phiGiao=0;l.lines.forEach((y,i)=>{const x=src[i];if(!x)return;const q=tmQL(x);y.giaN=tmN(x.giaN);y.cpv=tmN(x.cpv);y.gg=tmN(x.gg);y.nb=q.nb;y.tndn=q.tn;TM_K.forEach((k,j)=>y[k]=q.ks[j])});save();rTm()};
+/* ----- lô hàng: tính theo từng mã hàng và số lượng (bỏ tính chung cả lô) ----- */
+const TM_OLDF=['tN','tB','vN','phiGc','phiGiao','quaT','tndnT'];
+function tmOld(l){if(l.v27)return false;return !!((l.ck||[]).some(c=>tmN(c.pct)||tmN(c.tien))||TM_OLDF.some(k=>tmN(l[k]))||tmN(l.qua))}
+function tmYL(y){const sl=tmN(y.slB),gB=tmN(y.giaB),gN=tmN(y.giaN),t=sl*gB,tn=y.tndn===''||y.tndn==null?tmTnD():tmN(y.tndn),
+ ks=TM_K.map(k=>Math.round(t*tmN(y[k])/100)),nbp=y.nb===''||y.nb==null?tmNbD():tmN(y.nb),nb=Math.round(t*nbp/100),cp=tmN(y.cpv)*sl,gg=tmN(y.gg)*sl,vat=Math.round(sl*gN*tmN(y.vatN)/100),
+ tndn=Math.round(Math.max(0,gB-gN)*sl*tn/100),ln=t-sl*gN-vat-cp-gg-nb-ks.reduce((a,v)=>a+v,0)-tndn;return {t,ks,nb,cp,gg,tn,tndn,ln,pct:t?ln/t*100:0}}
+function tmLX(l){const per=TM_K.map(()=>0);let nb=0,gg=0,cp=0,tn=0;(l.lines||[]).forEach(y=>{const q=tmYL(y);q.ks.forEach((v,j)=>per[j]+=v);nb+=q.nb;gg+=q.gg;cp+=q.cp;tn+=q.tndn});
+ return {per,ck:per.reduce((a,v)=>a+v,0),nb,gg,cp,tn,ng:l.ng||[]}}
+const _tmCalc27=tmCalc;tmCalc=function(l){if(tmOld(l))return _tmCalc27(l);const ln=l.lines||[],s=f=>ln.reduce((a,x)=>a+f(x),0),x=tmLX(l);
+ const nhap=s(y=>tmN(y.slN)*tmN(y.giaN)),vatN=s(y=>Math.round(tmN(y.slN)*tmN(y.giaN)*tmN(y.vatN)/100)),ban=s(y=>tmN(y.slB)*tmN(y.giaB)),vatB=s(y=>Math.round(tmN(y.slB)*tmN(y.giaB)*tmN(y.vatB)/100));
+ const ton=s(y=>Math.max(0,tmN(y.slN)-tmN(y.slB))*tmN(y.giaN)),cp=x.cp+x.gg,lnST=ban-nhap-vatN-cp-x.nb-x.ck-x.tn,open=!ban,chia=open?0:Math.round(lnST*tmN(l.chia)/100);
+ const miss=[];if(!ban)miss.push('chưa có giá bán');if(!nhap)miss.push('chưa có giá nhập');ln.forEach((y,i)=>{if(tmN(y.slB)>tmN(y.slN)&&tmN(y.slN))miss.push('dòng '+(i+1)+': bán nhiều hơn nhập')});
+ return {open,nhap,vatN,ban,vatB,ton,ck:x.ck,ckL:x.ck,qua:0,tndn:x.tn,cp,nb:x.nb,gg:x.gg,cpv:x.cp,lnST,chia,pct:ban?lnST/ban*100:0,miss,per:x.per}};
+const _tmDetail27=tmDetail;tmDetail=function(l){
+ if(tmOld(l))return _tmDetail27(l).replace('<div class="panel"><h2>Hàng hóa: nhập và bán</h2>','<div class="panel" style="border-color:var(--warn)">Lô này là số cũ tính chung cả lô (nhập từ file Excel cũ), web giữ nguyên để đối chiếu. <button data-a="tmto27">Chuyển sang tính theo từng mã</button></div><div class="panel"><h2>Hàng hóa: nhập và bán</h2>');
+ const c=tmCalc(l),ng=tmNg(l),U=l.ngU=l.ngU||{},cf=S.tm.cfg,lm=tmLnMin();
+ const I=(i,k,v,w,ph)=>`<input data-c="tmlv" data-i="${i}" data-k="${k}" value="${esc(v??'')}" style="width:${w}"${ph!=null&&ph!==''?` placeholder="${esc(ph)}"`:''}>`;
+ const rows=l.lines.map((y,i)=>{const q=tmYL(y);return `<tr><td>${i+1}</td><td>${I(i,'ten',y.ten,'170px')}</td><td>${I(i,'dvt',y.dvt,'48px')}</td><td>${I(i,'slN',y.slN||'','62px')}</td><td>${I(i,'giaN',y.giaN||'','88px')}</td><td>${I(i,'vatN',y.vatN??'','38px')}</td><td>${I(i,'ncc',y.ncc,'100px')}</td>
+  <td>${I(i,'slB',y.slB||'','62px')}</td><td>${I(i,'giaB',y.giaB||'','92px')}</td><td>${I(i,'vatB',y.vatB??'','38px')}</td><td>${I(i,'cpv',y.cpv||'','70px')}</td><td>${I(i,'gg',y.gg||'','70px')}</td><td>${I(i,'nb',y.nb??'','42px',tmNbD())}</td>${TM_K.map(k=>`<td>${I(i,k,y[k]||'','42px')}</td>`).join('')}<td>${I(i,'tndn',y.tndn??'','42px',tmTnD())}</td>
+  <td class="n">${fm(q.t)}</td><td class="n ${q.t&&q.pct<lm?'bad':''}"><b>${q.t?fm(q.ln):''}</b></td><td class="n ${q.t&&q.pct<lm?'bad':''}">${q.t?q.pct.toFixed(1)+'%':''}</td><td class="n">${fm(Math.max(0,tmN(y.slN)-tmN(y.slB)))}</td><td><button data-a="tmdel" data-i="${i}" title="Xóa dòng">✕</button></td></tr>`}).join('');
+ const qt=[['Doanh thu bán (chưa VAT)',c.ban],['Tiền nhập (chưa VAT)',-c.nhap],['VAT đầu vào',-c.vatN],['Chi phí / đv × SL (vc, hải quan)',-c.cpv],['Gửi giá × SL',-c.gg],['% nội bộ',-c.nb],...ng.map((n,j)=>c.per[j]?['Chi cho '+(n||'Người '+(j+1)),-c.per[j]]:null).filter(Boolean),['Thuế TNDN (theo từng mã)',-c.tndn]];
+ return `<p class="row" style="margin:0 0 10px;gap:8px"><button data-a="tmback">← Danh sách lô</button> <button data-a="tmdup">Nhân bản lô</button> <button data-a="tmrm" class="bad">Xóa lô</button></p>
+ ${c.miss.length?`<div class="panel warn" style="border-color:var(--warn)">Chưa đủ số: ${esc(c.miss.join('; '))}.</div>`:''}
+ <div class="panel"><h2>Thông tin lô ${esc(l.code)}</h2><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+  <label>Mã lô${tmIn('code',l.code)}</label><label>Khách hàng${tmIn('kh',l.kh)}</label><label>Bên xuất HĐ<select data-c="tmv" data-p="ben">${TM_BEN.map(b=>`<option ${l.ben===b?'selected':''}>${b}</option>`).join('')}</select></label>
+  <label>Ngày nhận PO${tmIn('ngay',l.ngay,'date')}</label><label>Ngày giao${tmIn('giao',l.giao,'date')}</label><label>Ngày khách thanh toán${tmIn('ktt',l.ktt,'date')}</label>
+  <label>Số hóa đơn${tmIn('hdSo',l.hdSo)}</label><label>Ngày hóa đơn${tmIn('hdNgay',l.hdNgay,'date')}</label><label>% chia ${esc(cf.dt)} (trên LN sau thuế)${tmIn('chia',l.chia)}</label><label>Ghi chú${tmIn('ghi',l.ghi)}</label></div></div>
+ <div class="panel"><h2>Hàng hóa: tính theo từng mã và số lượng</h2><div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px">${ng.map((n,j)=>`<label>Người nhận ${j+1}<input data-c="tmlng" data-j="${j}" value="${esc(n||'')}" list="tmNgL2" style="width:110px"></label>`).join('')}<datalist id="tmNgL2">${(cf.ma||[]).map(m=>`<option value="${esc(m)}">`).join('')}</datalist></div>
+ <div class="scroll"><table class="stack" style="min-width:1700px"><thead><tr><th>#</th><th>Tên hàng</th><th>ĐVT</th><th>SL nhập</th><th>Giá nhập</th><th>VAT nhập %</th><th>Nhà cung cấp</th><th>SL bán</th><th>Giá bán</th><th>VAT bán %</th><th>Chi phí / đv (vc, hải quan)</th><th>Gửi giá / đv</th><th>% nội bộ</th>${ng.map((n,j)=>`<th>% ${esc(n||'người '+(j+1))}</th>`).join('')}<th>% TNDN</th><th class="n">Tiền bán</th><th class="n">LN</th><th class="n">% LN</th><th class="n">Tồn</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+ <p class="row" style="gap:8px"><button data-a="tmadd">+ Dòng hàng</button></p>
+ <p class="hint">Mọi khoản đều tính trên từng mã: % nội bộ và % từng người nhận nhân với tiền bán chưa VAT của mã đó (SL bán × giá bán); chi phí và gửi giá nhân với SL bán; TNDN = (giá bán − giá nhập) × SL bán × %TNDN (ô % nội bộ, % TNDN để trống dùng mặc định ${tmNbD()}% và ${tmTnD()}%). Mã nào không chia cho ai thì để trống. LN dưới ${lm}% tô đỏ.</p></div>
+ <div class="panel"><h2>Chi cho người nhận</h2><table class="stack" style="max-width:560px"><thead><tr><th>Người nhận</th><th class="n">Số tiền</th><th>Ngày chi (UNC)</th></tr></thead><tbody>${ng.map((n,j)=>c.per[j]?`<tr><td>${esc(n||'Người '+(j+1))}</td><td class="n"><b>${fm(c.per[j])}</b></td><td><input type="date" data-c="tmlu" data-n="${esc(n||'Người '+(j+1))}" value="${esc(U[n||'Người '+(j+1)]||'')}"></td></tr>`:'').join('')||'<tr><td colspan="3" class="mute">Chưa có mã nào chia %.</td></tr>'}</tbody></table></div>
+ <div class="panel"><h2>Quyết toán lô (cộng từ các mã)</h2><table class="stack" style="max-width:560px"><tbody>${qt.map(r=>`<tr><td>${r[0]}</td><td class="n">${fm(r[1])}</td></tr>`).join('')}
+  <tr><td><b>Lợi nhuận sau thuế</b></td><td class="n ${c.lnST<0?'bad':'good'}"><b>${fm(c.lnST)}</b> (${c.pct.toFixed(1)}%)</td></tr>
+  <tr><td>Phần chia ${esc(cf.dt)} (${tmN(l.chia)}%)</td><td class="n"><b>${fm(c.chia)}</b></td></tr>
+  <tr><td class="mute">Hàng còn tồn (theo giá nhập)</td><td class="n mute">${fm(c.ton)}</td></tr></tbody></table></div>`};
+const TM_LNUM=['slN','giaN','slB','giaB','cpv','gg'],TM_LPCT=['vatN','vatB','nb','tndn',...TM_K];
+Chg.tmlv=(d,v)=>{if(!tmCur)return;const y=tmCur.lines[+d.i];if(!y)return;const k=d.k;v=String(v).trim();
+ y[k]=TM_LNUM.includes(k)?num(v):TM_LPCT.includes(k)?(v===''?'':+v.replace(',','.')||0):v;save();rTm()};
+Chg.tmlng=(d,v)=>{if(!tmCur)return;tmNg(tmCur)[+d.j]=v.trim();save();rTm()};
+Chg.tmlu=(d,v)=>{if(!tmCur)return;tmCur.ngU=tmCur.ngU||{};tmCur.ngU[d.n]=v;save()};
+Act.tmto27=()=>{const l=tmCur;if(!l)return;openDlg(`<h2>Chuyển lô ${esc(l.code)} sang tính theo từng mã?</h2><p>Các số tính chung cả lô (tổng tiền cả lô, CSKH theo % cả lô, phí gia công, phí giao, quà tiếp khách) sẽ bỏ. Chị cần gõ lại giá, % từng người cho từng mã. Số LN cũ trong file Excel vẫn giữ để so.</p><p class="row" style="gap:8px"><button class="pri" data-a="tmto27ok">Chuyển</button> <button data-a="ktclose">Thôi</button></p>`)};
+Act.tmto27ok=()=>{const l=tmCur;if(!l)return;l.v27=1;l.ck=[];TM_OLDF.forEach(k=>delete l[k]);l.qua=0;$('dlg').close();save();rTm()};
+const _tmnew27=Act.tmnew;Act.tmnew=()=>{_tmnew27();const l=tmCur;if(!l)return;l.v27=1;l.ck=[];l.qua=0;l.phiGc=0;l.phiGiao=0;delete l.tndn;tmNg(l);l.lines.forEach(y=>{y.nb='';y.tndn=''});save();rTm()};
+/* báo cáo: tiền chi theo từng người nhận (cả % cả lô cũ và % từng mã) */
+const _tmBc27=tmBc;tmBc=function(){const G={};S.tm.lots.forEach(l=>{const c=_tmCalc27(l),x=tmLX(l);(l.ck||[]).forEach(z=>{const t=tmN(z.tien)||Math.round(c.ban*tmN(z.pct)/100);if(!t)return;const g=G[z.ma||'(trống)']=G[z.ma||'(trống)']||{t:0,n:0,da:0};g.t+=t;g.n++;if(z.unc)g.da+=t});
+  (l.ng||[]).forEach((n,j)=>{const t=x.per[j];if(!t)return;n=n||'Người '+(j+1);const g=G[n]=G[n]||{t:0,n:0,da:0};g.t+=t;g.n++;if((l.ngU||{})[n])g.da+=t})});
+ const R=Object.entries(G).sort((a,b)=>b[1].t-a[1].t);
+ return _tmBc27()+`<div class="panel"><h2>Tiền chi theo người nhận</h2><table class="stack" style="max-width:700px"><thead><tr><th>Người nhận</th><th class="n">Số lô</th><th class="n">Phải chi</th><th class="n">Đã chi (có ngày UNC)</th><th class="n">Còn phải chi</th></tr></thead><tbody>${R.map(([k,g])=>`<tr><td>${esc(k)}</td><td class="n">${g.n}</td><td class="n">${fm(g.t)}</td><td class="n">${fm(g.da)}</td><td class="n"><b>${fm(g.t-g.da)}</b></td></tr>`).join('')||'<tr><td colspan="5" class="mute">Chưa có.</td></tr>'}</tbody></table></div>`};
+/* cài đặt: % nội bộ và LN tối thiểu mặc định */
+const _tmCd27=tmCd;tmCd=function(){const cf=S.tm.cfg;return _tmCd27().replace('<p class="hint">Chỉ Admin',`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px"><label>% nội bộ mặc định (báo giá)<input data-c="tmcf27" data-f="nb" value="${tmNbD()}"></label><label>LN tối thiểu % (dưới mức này tô đỏ)<input data-c="tmcf27" data-f="lnMin" value="${tmLnMin()}"></label></div><p class="hint">Chỉ Admin`)};
+Chg.tmcf27=(d,v)=>{S.tm.cfg[d.f]=+String(v).replace(',','.')||0;save();rTm()};
+
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
 const R=window.__R,ME=R.ME,sb=KHUNG.sb,J=x=>JSON.stringify(x);
