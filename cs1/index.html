@@ -3865,6 +3865,26 @@ const _tmBc27=tmBc;tmBc=function(){const G={};S.tm.lots.forEach(l=>{const c=_tmC
 /* cài đặt: % nội bộ và LN tối thiểu mặc định */
 const _tmCd27=tmCd;tmCd=function(){const cf=S.tm.cfg;return _tmCd27().replace('<p class="hint">Chỉ Admin',`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px"><label>% nội bộ mặc định (báo giá)<input data-c="tmcf27" data-f="nb" value="${tmNbD()}"></label><label>LN tối thiểu % (dưới mức này tô đỏ)<input data-c="tmcf27" data-f="lnMin" value="${tmLnMin()}"></label></div><p class="hint">Chỉ Admin`)};
 Chg.tmcf27=(d,v)=>{S.tm.cfg[d.f]=+String(v).replace(',','.')||0;save();rTm()};
+/* ===== 27/12 chị hỏi: báo giá Thương mại in PDF phải đủ thông tin công ty và con dấu như các phân hệ khác.
+   TTPC: đầu phiếu giống hệt báo giá CS1 (logo, trụ sở, nhà máy, email, website, điện thoại, hotline), dấu + chữ ký ở "Duyệt báo giá", dấu treo trên biên bản giao hàng.
+   T&T Vina: Admin tải logo, ảnh dấu + chữ ký, ảnh dấu tròn ở Thương mại › Cài đặt (không nhúng sẵn dấu thật). ===== */
+const tmImg=(ben,k)=>ben==='T&T Vina'?(S.tm.cfg.tv||{})[k]||'':k==='logo'?LOGO:k==='stamp'?S.cfg.stamp||'':S.cfg.stampDn||S.cfg.stamp||'';
+tmHead=function(ben){const c=tmCty(ben),lg=tmImg(ben,'logo');
+ if(ben!=='T&T Vina'){const C=CTY_BG;return `<table class="hd"><tr><td style="width:24%;border-right:1px solid #000" class="c"><img src="${LOGO}" class="logo" alt="Logo TTPC"></td><td class="tmCn"><div class="cn">CÔNG TY TNHH DỊCH VỤ VÀ THƯƠNG MẠI THIẾT BỊ<br>CÔNG NGHIỆP TTPC</div><div>Trụ sở : ${esc(C.ts)}</div><div>Nhà máy : ${esc(C.nx)}</div><div>Email: ${esc(C.mail)} &nbsp; Website : ${esc(C.web)}</div><div>Điện thoại : ${esc(C.dt)} &nbsp;&nbsp; Hotline ${esc(C.hot)}</div></td></tr></table>`}
+ return `<table class="hd"><tr>${lg?`<td style="width:24%;border-right:1px solid #000" class="c"><img src="${lg}" class="logo" alt="Logo"></td>`:''}<td class="tmCn"><div class="cn">${esc(c.ten||'(chưa nhập tên công ty T&T Vina: vào Thương mại › Cài đặt)')}</div>${c.dc?`<div>Địa chỉ : ${esc(c.dc)}</div>`:''}${c.mst?`<div>MST : ${esc(c.mst)}</div>`:''}<div>${c.mail?'Email: '+esc(c.mail)+' &nbsp; ':''}${c.dt?'Điện thoại : '+esc(c.dt):''}</div></td></tr></table>`};
+{const _bg=tmBgHtml;tmBgHtml=function(b){let h=_bg(b);if(b.st==='nhap')return h;const st=tmImg(b.ben,'stamp'),ph='<div style="height:30mm"></div></td></tr></table>';
+ if(b.ben==='TTPC'&&st)return h;
+ const rep=st?`<img src="${st}" class="gd" alt="Dấu và chữ ký"></td></tr></table>`:`<div style="height:30mm;display:flex;align-items:center;justify-content:center;color:#c00;font-weight:normal;font-style:italic">(chưa có ảnh dấu + chữ ký ${b.ben==='TTPC'?'TTPC: Admin tải ở Phân quyền &amp; cài đặt':'T&amp;T Vina: Admin tải ở Thương mại › Cài đặt'})</div></td></tr></table>`;
+ const i=h.lastIndexOf(ph);return i<0?h:h.slice(0,i)+rep+h.slice(i+ph.length)}}
+{const _bb=tmBbHtml;tmBbHtml=function(l,g){let h=_bb(l,g);const d=tmImg(l.ben,'dau');if(!d)return h;
+ return h.replace('<td class="tmCn">',`<td class="tmCn" style="position:relative;padding-left:22mm"><img src="${d}" alt="Dấu treo" style="position:absolute;left:2mm;top:-2mm;height:26mm;width:auto;mix-blend-mode:multiply;opacity:.95;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact">`)}}
+{const _r=rTm;rTm=function(){_r.apply(this,arguments);if(!(tmSub==='cd'&&!tmCur&&tmAll()))return;const el=$('v-tm'),tv=S.tm.cfg.tv||{};
+ const box=(k,t,hint)=>`<div><b>${t}</b><div style="margin:6px 0">${tv[k]?`<img src="${tv[k]}" alt="${t}" style="max-height:90px;display:block;margin-bottom:6px"><button class="sm" data-a="tmimgx" data-k="${k}">Xóa ảnh</button>`:'<span class="mute">Chưa có ảnh.</span>'}</div><input type="file" accept="image/*" id="tmImg_${k}"> <button class="sm" data-a="tmimgup" data-k="${k}">Tải lên</button><p class="hint">${hint}</p></div>`;
+ el.insertAdjacentHTML('beforeend',`<div class="panel"><h2>Logo và con dấu T&amp;T Vina (in trên báo giá, biên bản giao hàng)</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">
+ ${box('logo','Logo','Hiện ở góc trái đầu phiếu.')}${box('stamp','Dấu + chữ ký giám đốc','In ở ô "Duyệt báo giá" khi báo giá đã duyệt. Nên dùng ảnh PNG nền trong.')}${box('dau','Dấu tròn (dấu treo)','Đóng trùm lên đầu tên công ty trên biên bản giao hàng. PNG nền trong.')}</div>
+ <p class="hint">Bên TTPC dùng logo, dấu + chữ ký và dấu tròn đã tải ở Phân quyền &amp; cài đặt (giống báo giá CS1 và phiếu xuất kho kiêm BBGH).</p></div>`)}}
+Act.tmimgup=d=>{const f=$('tmImg_'+d.k)&&$('tmImg_'+d.k).files[0];if(!f){toast('Chọn ảnh trước');return}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const w=Math.min(600,im.width),c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*w/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.tm.cfg.tv=S.tm.cfg.tv||{};S.tm.cfg.tv[d.k]=c.toDataURL('image/png');save();rTm();toast('Đã lưu ảnh')};im.onerror=()=>toast('Không đọc được ảnh');im.src=r.result};r.readAsDataURL(f)};
+Act.tmimgx=d=>{if(S.tm.cfg.tv)delete S.tm.cfg.tv[d.k];save();rTm();toast('Đã xóa ảnh')};
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
