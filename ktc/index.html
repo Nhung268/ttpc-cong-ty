@@ -469,8 +469,11 @@ render();
   const ME=await KHUNG.ready('ktc'),sb=KHUNG.sb;
   const q=async p=>{const{data,error}=await p;if(error)throw new Error(error.message);return data};
   const qq=async p=>{try{return await q(p)}catch(e){return null}};
-  const[kv,don,kh,kc,sup,c2,td,tm]=await Promise.all([q(sb.from('ktc_kv').select('k,data,version')),qq(sb.from('cs1_don').select('id,data')),qq(sb.from('cs1_khach').select('k,data')),
-   q(sb.from('khung_customer').select('*')),qq(sb.from('khung_supplier').select('ma,ten,dung')),qq(sb.from('cs2_order_line').select('*')),qq(sb.rpc('tdh_kt_list')),qq(sb.rpc('ktc_tm_partners'))]);
+  /* Supabase trả tối đa 1.000 dòng mỗi lần: đọc từng trang 1.000 dòng cho đến hết (27/12/2026) */
+  const qa=async(f,key)=>{let all=[];for(let i=0;;i+=1000){let b=f();if(typeof b.range!=='function'){const{data,error}=await b;if(error)throw new Error(error.message);return data};if(key)b=b.order(key);const{data,error}=await b.range(i,i+999);if(error)throw new Error(error.message);all=all.concat(data||[]);if(!data||data.length<1000)return all}};
+  const qqa=async(f,key)=>{try{return await qa(f,key)}catch(e){return null}};
+  const[kv,don,kh,kc,sup,c2,td,tm]=await Promise.all([qa(()=>sb.from('ktc_kv').select('k,data,version'),'k'),qqa(()=>sb.from('cs1_don').select('id,data'),'id'),qqa(()=>sb.from('cs1_khach').select('k,data'),'k'),
+   qa(()=>sb.from('khung_customer').select('*'),'ma'),qqa(()=>sb.from('khung_supplier').select('ma,ten,dung'),'ma'),qqa(()=>sb.from('cs2_order_line').select('*'),'id'),qqa(()=>sb.rpc('tdh_kt_list'),'id'),qq(sb.rpc('ktc_tm_partners'))]);
   /* việc kế toán đã ghi */
   const S={st:{},inp:{},hdC:[],hdEx:[],role:ME.role},ver={};
   kv.forEach(r=>{ver[r.k]=r.version;const[t,...x]=r.k.split(':'),id=x.join(':');

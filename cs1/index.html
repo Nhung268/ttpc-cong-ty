@@ -4142,7 +4142,7 @@ async function flush(){if(busy){again=true;return}busy=true;
 /* ---- tự tải phần người khác vừa sửa (mỗi 30 giây và khi quay lại trang) ---- */
 let last=R.at,lastKv=(R.kv||[]).reduce((m,r)=>r.updated_at>m?r.updated_at:m,'2000-01-01');
 async function pull(){if(busy||document.hidden)return;
- const{data}=await sb.from('cs1_don').select('id,data,version,updated_at').gt('updated_at',last);
+ let data=[];for(let i=0;;i+=1000){const{data:d}=await sb.from('cs1_don').select('id,data,version,updated_at').gt('updated_at',last).order('id').range(i,i+999);if(!d)break;data=data.concat(d);if(d.length<1000)break}
  let ch=0;(data||[]).forEach(r=>{if(r.updated_at>last)last=r.updated_at;
   const o=S.O.find(x=>x.id===r.id);if(o&&J(o)!==snap.O.get(o.id))return; /* mình đang sửa dở đơn này: giữ bản của mình */
   if(snap.ver.get(r.id)===r.version)return;
@@ -4173,15 +4173,17 @@ route();
  try{
   const ME=await KHUNG.ready('cnc'),sb=KHUNG.sb;
   const q=async p=>{const{data,error}=await p;if(error)throw new Error(error.message);return data};
+  /* Supabase trả tối đa 1.000 dòng mỗi lần: đọc từng trang 1.000 dòng cho đến hết (27/12/2026) */
+  const qa=async(f,key)=>{let all=[];for(let i=0;;i+=1000){let b=f();if(typeof b.range!=='function'){const{data,error}=await b;if(error)throw new Error(error.message);return data};if(key)b=b.order(key);const{data,error}=await b.range(i,i+999);if(error)throw new Error(error.message);all=all.concat(data||[]);if(!data||data.length<1000)return all}};
   const[don,kh,cfgR,tb,ar,sale,st0,kc]=await Promise.all([
-   q(sb.from('cs1_don').select('id,data,version,updated_at')),
-   q(sb.from('cs1_khach').select('k,data')),
-   q(sb.from('cs1_cfg').select('k,data')),
-   q(sb.from('cs1_tb').select('id,txt,link,at,doc').eq('to_ma',ME.ma_hs).eq('doc',false).order('at')),
-   q(sb.from('khung_area_role').select('ma_hs,role').eq('area','cnc')),
-   q(sb.from('khung_sale').select('ma_hs').eq('area','cnc')),
-   q(sb.from('khung_staff').select('ma_hs,ho_ten,is_admin,dang_lam,khoa')),
-   q(sb.from('khung_customer').select('*'))]);
+   qa(()=>sb.from('cs1_don').select('id,data,version,updated_at'),'id'),
+   qa(()=>sb.from('cs1_khach').select('k,data'),'k'),
+   qa(()=>sb.from('cs1_cfg').select('k,data'),'k'),
+   qa(()=>sb.from('cs1_tb').select('id,txt,link,at,doc').eq('to_ma',ME.ma_hs).eq('doc',false).order('at'),'id'),
+   qa(()=>sb.from('khung_area_role').select('ma_hs,role').eq('area','cnc'),'ma_hs'),
+   qa(()=>sb.from('khung_sale').select('ma_hs').eq('area','cnc'),'ma_hs'),
+   qa(()=>sb.from('khung_staff').select('ma_hs,ho_ten,is_admin,dang_lam,khoa'),'ma_hs'),
+   qa(()=>sb.from('khung_customer').select('*'),'ma')]);
   /* dấu kế toán (Kế toán TTPC): đã xuất HĐ, không lấy HĐ, khách đã trả, số ngày nợ → hiện trên đơn để Sale biết (vd trả % khách). Chỉ đọc. */
   let KM={};try{const{data:mk}=await sb.rpc('cs1_kt_marks');(mk||[]).forEach(x=>{KM[x.id]=x.d||{}})}catch(e){}
   window.__KTOV=o=>{(o.parts||[]).forEach(p=>{const m=KM['CS1-'+o.id+':'+p.id];if(!m)return;
@@ -4202,7 +4204,7 @@ route();
   kc.filter(x=>(x.dung||[]).includes('cnc')&&!linked.has(x.ma)).forEach(x=>{const nb=x.loai==='Nội bộ';let k=nb?'TDH':x.ma.replace(/^KH-/,'');while(cust.some(c=>c.k===k))k+='1';
    cust.push({k,ma:x.ma,n:nb?'TĐH nội bộ (CS1)':x.ten,mst:x.mst,ct:x.lien_he,sdt:x.sdt,email:x.email,vat:tn(x.vat_pct)??10,term:x.han_no_ngay??(parseInt(x.thanh_toan)||30),tn:x.tiem_nang?1:0,int:x.loai==='Nội bộ'?1:0})});
   let tm=null,tmOff=false;if(ME.can('tm_all')){try{const{data:t,error:te}=await sb.from('cs1_tm').select('k,data').eq('k','tm');if(te)tmOff=true;else if(t&&t[0])tm=t[0].data}catch(e){tmOff=true}}
-  let kv=[];try{const{data:kr,error:ke}=await sb.from('cs1_kv').select('k,data,version,updated_at');if(!ke)kv=kr||[]}catch(e){}
+  let kv=[];try{kv=await qa(()=>sb.from('cs1_kv').select('k,data,version,updated_at'),'k')}catch(e){}
   window.__R={ME,don,cust,khRows:kh,cfg,tb,staff,at,tm,tmOff,kv};
   /* đầu trang: bỏ ô "Đang dùng với tư cách", hiện tên người đăng nhập + nút đăng xuất */
   const me=document.getElementById('me');me.style.display='none';
