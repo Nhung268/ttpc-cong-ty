@@ -2292,11 +2292,24 @@ async function xlImgs(buf,sheet){const res=new Map();if(!sheet)return res;const 
    const id=bl.getAttribute('r:embed')||[...bl.attributes].find(x=>/embed$/.test(x.name))?.value,mp=dr[id];if(!mp||!Z[mp])return;
    const ext=(mp.split('.').pop()||'png').toLowerCase();(res.get(row+1)||res.set(row+1,[]).get(row+1)).push({blob:new Blob([Z[mp]],{type:'image/'+(ext==='jpg'?'jpeg':ext)}),ext})})}
  return res}
-{const _imp=Chg.diimp;Chg.diimp=async(d,v)=>{await _imp(d,v);const f=$('diF')&&$('diF').files[0];if(!f||/\.csv$/i.test(f.name)||!DI.rows.length)return;
+{const _imp=Chg.diimp;Chg.diimp=async(d,v)=>{DI.zipN=null;await _imp(d,v);const f=$('diF')&&$('diF').files[0];if(!f||/\.csv$/i.test(f.name)||!DI.rows.length)return;
  try{const M=await xlImgs(await f.arrayBuffer(),DI.sheet);let n=0;DI.rows.forEach(x=>{const r=DI.raw[x.i]&&DI.raw[x.i]._r;x.imgs=r&&M.get(r)||null;if(x.imgs)n+=x.imgs.length});DI.nImg=n;DI.nImgAll=[...M.values()].reduce((a,v)=>a+v.length,0);diDlg()}catch(e){console.warn(e)}}}
-{const _dd=diDlg;diDlg=function(){_dd();if(DI.nImg==null)return;const b=document.querySelector('#dlgBody .hint, #dlgBody p');if(!b)return;
- b.insertAdjacentHTML('beforebegin',`<p class="hint" style="background:#eef6ff;padding:6px 10px">Ảnh trong file: đọc được <b>${DI.nImgAll}</b> ảnh đặt nổi trên ô, gắn được vào <b>${DI.rows.filter(x=>x.imgs).length}</b> dòng hàng. Ảnh đặt <i>trong ô</i> của Google Sheets thì Google không đưa vào file .xlsx tải về nên web không lấy được.</p>`)}}
-{const _sv=Act.disave;Act.disave=async()=>{const K=new Map();DI.rows.forEach(x=>{if(x.imgs&&x.on&&!x.dup)K.set(x.key,x.imgs)});const before=new Set(S.O.map(o=>o.id));_sv();if(!K.size)return;let n=0;
+{const _dd=diDlg;diDlg=function(){_dd();if(DI.nImg==null)return;const b=document.querySelector('#dlgBody .hint, #dlgBody p');if(!b)return;const nz=DI.rows.filter(x=>x.imgs2).length,nx=DI.rows.filter(x=>x.imgs).length;
+ b.insertAdjacentHTML('beforebegin',`<div class="hint" style="background:#eef6ff;padding:8px 10px;margin-bottom:8px"><b>Ảnh hàng:</b> trong file Excel có ${DI.nImgAll} ảnh đặt nổi trên ô, gắn được ${nx} dòng.${DI.zipN!=null?` File ảnh (.zip) có ${DI.zipN} ảnh, gắn được <b>${nz}</b> dòng.`:''}
+ <br>Ảnh đặt <i>trong ô</i> Google không đưa vào file Excel. Để lấy hết ảnh một lần: trong Google Sheets bấm <b>Tệp › Tải xuống › Trang web (.html)</b>, được 1 file .zip, rồi chọn file đó ở đây:
+ <label class="btn" style="display:inline-flex;gap:6px;cursor:pointer;border:1px solid var(--line);padding:2px 10px;margin-left:6px;background:#fff">Chọn file ảnh .zip<input type="file" id="diZ" accept=".zip" style="display:none" data-c="dizip"></label></div>`)}}
+/* file "Trang web (.html)" Google xuất ra: mỗi sheet 1 file .html + thư mục resources/cellImage_*.jpg; ô đầu mỗi dòng ghi số dòng thật của sheet */
+async function htmlZipImgs(buf){const Z=await unzipBin(buf,n=>/\.html?$/i.test(n)||/resources\//.test(n)),td=new TextDecoder(),res=new Map();let n=0;
+ const hs=Object.keys(Z).filter(k=>/\.html?$/i.test(k)).map(k=>({k,t:td.decode(Z[k])})).filter(h=>/<img/.test(h.t));
+ const pick=hs.find(h=>/T[ỔO]NG\s*H[ỢO]P/i.test(h.k))||hs.sort((a,b)=>(b.t.match(/<img/g)||[]).length-(a.t.match(/<img/g)||[]).length)[0];if(!pick)return {res,n};
+ const dir=pick.k.slice(0,pick.k.lastIndexOf('/')+1);
+ pick.t.split(/<tr[\s>]/).forEach(tr=>{const m=tr.match(/<th[^>]*id="\d+R\d+"[^>]*>(?:<div[^>]*>)?(\d+)/);if(!m)return;const r=+m[1];
+  [...tr.matchAll(/<img[^>]*src="([^"]+)"/g)].forEach(im=>{const src=decodeURIComponent(im[1]),key=Object.keys(Z).find(k=>k===dir+src||k.endsWith('/'+src)||k===src);if(!key)return;
+   const ext=(src.split('.').pop()||'jpg').toLowerCase();(res.get(r)||res.set(r,[]).get(r)).push({blob:new Blob([Z[key]],{type:'image/'+(ext==='jpg'?'jpeg':ext)}),ext});n++})});
+ return {res,n}}
+Chg.dizip=async()=>{const f=$('diZ')&&$('diZ').files[0];if(!f)return;try{const {res,n}=await htmlZipImgs(await f.arrayBuffer());DI.zipN=n;
+ DI.rows.forEach(x=>{const r=DI.raw[x.i]&&DI.raw[x.i]._r;x.imgs2=r&&res.get(r)||null});diDlg();if(!n)toast('Không thấy ảnh trong file .zip này')}catch(e){toast('Không đọc được file .zip: '+(e.message||e))}};
+{const _sv=Act.disave;Act.disave=async()=>{const K=new Map();DI.rows.forEach(x=>{const L=x.imgs2&&x.imgs2.length?x.imgs2:(x.imgs||[]); /* dòng có ảnh trong file .zip thì lấy ảnh .zip, tránh trùng ảnh */if(L.length&&x.on&&!x.dup)K.set(x.key,L)});const before=new Set(S.O.map(o=>o.id));_sv();if(!K.size)return;let n=0;
  for(const o of S.O.filter(o=>!before.has(o.id)))for(const p of o.parts){const L=K.get(p.impK);if(!L)continue;for(const [i,im] of L.entries()){const id=uid('d');try{await fPut(id,im.blob)}catch(e){continue}
   o.docs.push({id,name:'Anh_'+String(p.dwg||p.name).replace(/[^\wÀ-ỹ.-]+/g,'_').slice(0,40)+(L.length>1?'_'+(i+1):'')+'.'+im.ext,by:S.me,d:today,pid:p.id,dwg:p.dwg,kind:'anh',imp:1});n++}}
  save();if(n)toast('Đã gắn '+n+' ảnh vào mã hàng')}}
