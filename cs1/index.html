@@ -3958,7 +3958,8 @@ Act.tmlfillok=()=>{const l=tmCur;if(!l)return;document.querySelectorAll('.tmlf')
 {
 const R=window.__R,ME=R.ME,sb=KHUNG.sb,J=x=>JSON.stringify(x);
 /* Đợt 1 (01/01/2027): báo giá, đơn hàng, giao hàng. Các mục dưới đây mở ở đợt sau nên ẩn. */
-const DOT2=['kho_dao','kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_mua','kv_gia','kv_bc','kv_tien','kv_gnhap','kt','kpi','kpi_bd','kpi_cd','kpi_dl','kpi_xet','kpi_yt','fw','may','qc'];if(R.tmOff)DOT2.push('tm','tm_all'); /* bảng Thương mại chưa có trên máy chủ: tạm ẩn */
+/* 27/12 mở đợt 2: kho vật liệu + thành phẩm, KPI, giờ máy Faceworks. Vẫn ẩn: kho dao cụ (phần mềm riêng), Đề nghị mua (chị chốt: lập phiếu ở Mua hàng chung), Kế toán (trang Kế toán TTPC). */
+const DOT2=['kho_dao','kv_mua','kt','may','qc'];if(R.tmOff)DOT2.push('tm','tm_all'); /* bảng Thương mại chưa có trên máy chủ: tạm ẩn */
 const ALL=[...new Set(Object.values(S.perm).flat())];
 /* dữ liệu thật thay dữ liệu mẫu */
 S.O=R.don.map(r=>r.data);
@@ -3971,8 +3972,30 @@ S.staff.find(s=>s.n===S.me).rk=ME.role;
 S.perm=Object.assign({},S.perm,{[ME.role]:(ME.tabs===null?ALL:ME.tabs).filter(t=>!DOT2.includes(t))});
 S.notif=R.tb.map(t=>({id:'tb'+t.id,sid:t.id,to:S.me,txt:t.txt,link:t.link||'toi',t:new Date(t.at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}),read:t.doc}));
 /* xóa dữ liệu mẫu của các mục đợt sau, để không lẫn vào gợi ý tồn kho, giá vốn */
-if(S.kv){for(const k of Object.keys(S.kv))if(Array.isArray(S.kv[k]))S.kv[k]=[]}
+if(S.kv){for(const k of Object.keys(S.kv))if(Array.isArray(S.kv[k]))S.kv[k]=[];if(S.kv.tp)S.kv.tp={lots:[],tx:[]};if(S.kv.seq)for(const k of Object.keys(S.kv.seq))S.kv.seq[k]=0}
 if(S.fw)S.fw.rows=[],S.fw.files=[];
+if(S.kpi){S.kpi.ppl=[];S.kpi.m={};S.kpi.off=[]}
+/* ---- đợt 2: kho, KPI, Faceworks nằm ở bảng cs1_kv (k='kho' | 'kpi' | 'fwc' | 'fw:YYYY-MM'); máy chủ chỉ cho người có quyền mục đó đọc/ghi ---- */
+const KVT={kho:['kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_gia','kv_bc','kv_tien','kv_gnhap'],kpi:['kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd'],fw:['fw','kpi_bd','kpi_dl','kpi_xet','kpi_cd']};
+const kvOk=k=>(KVT[k==='kho'||k==='kpi'?k:'fw']||[]).some(t=>can(t));
+const KVR={};(R.kv||[]).forEach(r=>KVR[r.k]=r);
+const kvApply=(k,d)=>{if(k==='kho'){S.kv=Object.assign(S.kv||{},d)}
+ else if(k==='kpi'){const{_mail,_sent,_zalo,...x}=d;S.kpi=Object.assign(S.kpi||{},x);S.kpiMail=_mail||{};S.kpiSent=_sent||{};S.kpiZalo=_zalo||{}}
+ else if(k==='fwc'){S.fw.std=d.std||S.fw.std;S.fw.qcRate=d.qcRate??S.fw.qcRate;S.fw.files=d.files||[]}
+ else if(k.startsWith('fw:')){const m=k.slice(3);S.fw.rows=S.fw.rows.filter(r=>(r.s||'').slice(0,7)!==m).concat(d.rows||[])}};
+const kvGet=()=>{const o={};if(kvOk('kho'))o.kho=S.kv;if(kvOk('kpi'))o.kpi=Object.assign({},S.kpi,{_mail:S.kpiMail||{},_sent:S.kpiSent||{},_zalo:S.kpiZalo||{}});
+ if(kvOk('fw')){o.fwc={std:S.fw.std,qcRate:S.fw.qcRate,files:S.fw.files};const g={};(S.fw.rows||[]).forEach(r=>{const m=(r.s||'').slice(0,7)||'khac';(g[m]=g[m]||[]).push(r)});
+  Object.keys(KVR).filter(k=>k.startsWith('fw:')).forEach(k=>{if(!g[k.slice(3)])g[k.slice(3)]=[]});Object.entries(g).forEach(([m,rows])=>o['fw:'+m]={rows})}return o};
+Object.keys(KVR).sort().forEach(k=>kvApply(k,KVR[k].data));
+/* gộp 3 chiều: bản gốc lần tải trước, bản trên máy mình, bản mới trên máy chủ (mảng có id thì gộp theo từng dòng) */
+const m3=(b,l,s)=>{const jb=J(b),jl=J(l),js=J(s);if(jl===jb)return s;if(js===jb||jl===js)return l;
+ if(Array.isArray(l)&&Array.isArray(s)){const id=x=>x&&typeof x==='object'?x.id:undefined;if(!l.concat(s).every(x=>id(x)!==undefined))return l;
+  const B=new Map((Array.isArray(b)?b:[]).map(x=>[id(x),x])),L=new Map(l.map(x=>[id(x),x])),out=[];
+  s.forEach(x=>{const i=id(x);if(L.has(i))out.push(B.has(i)?m3(B.get(i),L.get(i),x):L.get(i));else if(!B.has(i))out.push(x)});
+  l.forEach(x=>{const i=id(x);if(!s.some(y=>id(y)===i)&&!B.has(i))out.push(x)});return out}
+ if(l&&s&&typeof l==='object'&&typeof s==='object'&&!Array.isArray(l)&&!Array.isArray(s)){const o={},bb=b&&typeof b==='object'?b:{};new Set([...Object.keys(l),...Object.keys(s)]).forEach(k=>{
+  if(!(k in l)&&k in bb)return;if(!(k in s)&&k in bb&&J(bb[k])===J(l[k]))return;o[k]=m3(bb[k],l[k],s[k])});return o}
+ if(typeof l==='number'&&typeof s==='number'&&typeof b==='number')return Math.max(l,s);return l};
 /* Thương mại (23/12 mở cho anh Thanh): bảng riêng cs1_tm, chỉ người có quyền 'Thương mại · Xem toàn bộ' (Admin, TGĐ) đọc/ghi được */
 S.tm=R.tm||{cfg:Object.assign({},S.tm&&S.tm.cfg,{dt:''}),lots:[],pays:[],bg:[]};['lots','pays','bg'].forEach(k=>{if(!Array.isArray(S.tm[k]))S.tm[k]=[]});
 Act.tmreset=()=>toast('Trang thật không có dữ liệu mẫu');
@@ -3991,7 +4014,8 @@ const takeO=r=>{snap.O.set(r.id,J(r.data));snap.ver.set(r.id,r.version)};
 R.don.forEach(takeO);
 R.khRows.forEach(r=>snap.K.set(r.k,J(r.data)));
 const HV={hist:()=>S.hist.filter(h=>!h.old),histOld:()=>S.hist.filter(h=>h.old)};
-snap.TM=J(S.tm);snap.C={cfg:J(R.cfg.cfg||null),mc:J(R.cfg.mc||null),hist:J(HV.hist()),histOld:J(HV.histOld())};
+snap.TM=J(S.tm);snap.KV={};{const g=kvGet();Object.entries(g).forEach(([k,v])=>snap.KV[k]={j:J(v),d:JSON.parse(J(v)),v:KVR[k]?KVR[k].version:null})}
+snap.C={cfg:J(R.cfg.cfg||null),mc:J(R.cfg.mc||null),hist:J(HV.hist()),histOld:J(HV.histOld())};
 const maOf=n=>(S.staff.find(s=>s.n===n)||{}).ma;
 let tmr=null,busy=false,again=false;
 window.__SAVE=()=>{clearTimeout(tmr);tmr=setTimeout(flush,300)};
@@ -4028,6 +4052,17 @@ async function flush(){if(busy){again=true;return}busy=true;
    const{error}=await sb.from('cs1_cfg').upsert({k,data:v});if(!error)snap.C[k]=j;else toast('Chưa lưu được '+k+': '+error.message)}
   /* Thương mại: chỉ Admin/TGĐ (máy chủ chặn người khác) */
   if(can('tm_all')){const j=J(S.tm);if(snap.TM!==j){const{error}=await sb.from('cs1_tm').upsert({k:'tm',data:S.tm});if(!error)snap.TM=j;else toast('Chưa lưu được Thương mại: '+error.message)}}
+  /* đợt 2: kho, KPI, Faceworks */
+  {const g=kvGet();for(const[k,v]of Object.entries(g)){let j=J(v);const sn=snap.KV[k]||(snap.KV[k]={j:null,d:null,v:null});if(sn.j===j)continue;
+   for(let t=0;t<3;t++){let res;
+    if(sn.v==null)res=await sb.from('cs1_kv').insert({k,data:v}).select('k,data,version');
+    else res=await sb.from('cs1_kv').update({data:v}).eq('k',k).eq('version',sn.v).select('k,data,version');
+    if(res.error&&!/duplicate|23505/.test(res.error.message+res.error.code)){toast('Chưa lưu được '+(k==='kho'?'kho':k==='kpi'?'KPI':'Faceworks')+': '+res.error.message);break}
+    if(!res.error&&res.data&&res.data.length){sn.j=j;sn.d=JSON.parse(j);sn.v=res.data[0].version;break}
+    /* người khác vừa lưu trước: gộp phần của mình vào bản mới rồi lưu lại */
+    const{data:sv}=await sb.from('cs1_kv').select('k,data,version').eq('k',k);if(!sv||!sv[0])break;
+    const mg=m3(sn.d,JSON.parse(j),sv[0].data);kvApply(k,mg);sn.v=sv[0].version;sn.d=JSON.parse(J(sv[0].data));const g2=kvGet();if(!g2[k])break;j=J(g2[k]);
+    if(k!=='kho'&&k!=='kpi'&&k!=='fwc')continue;rerender()}}}
   /* thông báo cho người khác: gửi lên máy chủ; của mình: đánh dấu đã đọc */
   const out=S.notif.filter(n=>n.to!==S.me);S.notif=S.notif.filter(n=>n.to===S.me);
   const sent=new Set();for(const n of out){const ma=maOf(n.to),key=ma+'|'+n.txt;if(!ma||sent.has(key))continue;sent.add(key);
@@ -4037,7 +4072,7 @@ async function flush(){if(busy){again=true;return}busy=true;
  busy=false;if(again){again=false;flush()}}
 
 /* ---- tự tải phần người khác vừa sửa (mỗi 30 giây và khi quay lại trang) ---- */
-let last=R.at;
+let last=R.at,lastKv=(R.kv||[]).reduce((m,r)=>r.updated_at>m?r.updated_at:m,'2000-01-01');
 async function pull(){if(busy||document.hidden)return;
  const{data}=await sb.from('cs1_don').select('id,data,version,updated_at').gt('updated_at',last);
  let ch=0;(data||[]).forEach(r=>{if(r.updated_at>last)last=r.updated_at;
@@ -4045,6 +4080,10 @@ async function pull(){if(busy||document.hidden)return;
   if(snap.ver.get(r.id)===r.version)return;
   if(window.__KTOV)window.__KTOV(r.data);
   if(o){const i=S.O.indexOf(o);S.O[i]=r.data;if(cur&&cur.id===r.id)cur=S.O[i]}else S.O.push(r.data);takeO(r);ch=1});
+ {const{data:kr}=await sb.from('cs1_kv').select('k,data,version,updated_at').gt('updated_at',lastKv);(kr||[]).forEach(r=>{if(r.updated_at>lastKv)lastKv=r.updated_at;
+  const sn=snap.KV[r.k]||(snap.KV[r.k]={j:null,d:null,v:null});if(sn.v===r.version)return;const cur0=kvGet()[r.k];
+  if(cur0!==undefined&&sn.j!==null&&J(cur0)!==sn.j)return; /* mình đang sửa dở: lúc lưu sẽ gộp */
+  kvApply(r.k,r.data);const now=kvGet()[r.k];sn.j=now!==undefined?J(now):null;sn.d=now!==undefined?JSON.parse(sn.j):null;sn.v=r.version;ch=1})}
  const{data:tb}=await sb.from('cs1_tb').select('id,txt,link,at,doc').eq('to_ma',ME.ma_hs).eq('doc',false);
  (tb||[]).forEach(t=>{if(!S.notif.some(n=>n.sid===t.id)){S.notif.push({id:'tb'+t.id,sid:t.id,to:S.me,txt:t.txt,link:t.link||'toi',t:new Date(t.at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}),read:false});ch=1}});
  if(ch&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea,select'))rerender();else if(ch)head()}
@@ -4095,7 +4134,8 @@ route();
   kc.filter(x=>(x.dung||[]).includes('cnc')&&!linked.has(x.ma)).forEach(x=>{const nb=x.loai==='Nội bộ';let k=nb?'TDH':x.ma.replace(/^KH-/,'');while(cust.some(c=>c.k===k))k+='1';
    cust.push({k,ma:x.ma,n:nb?'TĐH nội bộ (CS1)':x.ten,mst:x.mst,ct:x.lien_he,sdt:x.sdt,email:x.email,vat:tn(x.vat_pct)??10,term:x.han_no_ngay??(parseInt(x.thanh_toan)||30),tn:x.tiem_nang?1:0,int:x.loai==='Nội bộ'?1:0})});
   let tm=null,tmOff=false;if(ME.can('tm_all')){try{const{data:t,error:te}=await sb.from('cs1_tm').select('k,data').eq('k','tm');if(te)tmOff=true;else if(t&&t[0])tm=t[0].data}catch(e){tmOff=true}}
-  window.__R={ME,don,cust,khRows:kh,cfg,tb,staff,at,tm,tmOff};
+  let kv=[];try{const{data:kr,error:ke}=await sb.from('cs1_kv').select('k,data,version,updated_at');if(!ke)kv=kr||[]}catch(e){}
+  window.__R={ME,don,cust,khRows:kh,cfg,tb,staff,at,tm,tmOff,kv};
   /* đầu trang: bỏ ô "Đang dùng với tư cách", hiện tên người đăng nhập + nút đăng xuất */
   const me=document.getElementById('me');me.style.display='none';
   me.previousElementSibling.innerHTML='Đăng nhập: <b style="color:#fff">'+ME.ho_ten.replace(/</g,'&lt;')+'</b>';
