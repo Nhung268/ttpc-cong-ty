@@ -3885,6 +3885,19 @@ tmHead=function(ben){const c=tmCty(ben),lg=tmImg(ben,'logo');
  <p class="hint">Bên TTPC dùng logo, dấu + chữ ký và dấu tròn đã tải ở Phân quyền &amp; cài đặt (giống báo giá CS1 và phiếu xuất kho kiêm BBGH).</p></div>`)}}
 Act.tmimgup=d=>{const f=$('tmImg_'+d.k)&&$('tmImg_'+d.k).files[0];if(!f){toast('Chọn ảnh trước');return}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const w=Math.min(600,im.width),c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*w/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.tm.cfg.tv=S.tm.cfg.tv||{};S.tm.cfg.tv[d.k]=c.toDataURL('image/png');save();rTm();toast('Đã lưu ảnh')};im.onerror=()=>toast('Không đọc được ảnh');im.src=r.result};r.readAsDataURL(f)};
 Act.tmimgx=d=>{if(S.tm.cfg.tv)delete S.tm.cfg.tv[d.k];save();rTm();toast('Đã xóa ảnh')};
+/* ===== 27/12 chị: tab Thương mại chỉ anh Thanh dùng, KHÔNG cần bước duyệt báo giá.
+   Báo giá đang soạn in luôn có dấu, không chữ BẢN NHÁP. Nút: "Đã gửi khách (khóa)", "Khách chốt, tạo lô hàng" ngay khi đang soạn; báo giá đã khóa có "Mở lại để sửa". ===== */
+TM_BGST.nhap='Đang soạn';
+const tmBgOk=b=>{if(!b.kh||!b.lines.some(x=>x.ten&&tmN(x.gia))){toast('Cần có tên khách và ít nhất 1 dòng hàng có giá');return false}const low=b.lines.filter(x=>x.ten&&tmN(x.gia)&&tmQL(x).pct<tmLnMin());if(low.length)toast(low.length+' mã có LN dưới '+tmLnMin()+'%, kiểm lại giá');return true};
+{const _e=tmBgEdit;tmBgEdit=function(b){let h=_e(b);
+ h=h.replace('<button class="pri" data-a="tmbgst" data-v="duyet">Duyệt và khóa</button>','<button class="pri" data-a="tmbgst" data-v="gui">Đã gửi khách (khóa giá)</button> <button data-a="tmbgchot">Khách chốt, tạo lô hàng</button>');
+ h=h.replace('<button data-a="tmbgst" data-v="gui">Đã gửi khách</button>','');
+ if(['duyet','gui','huy'].includes(b.st))h=h.replace('<button data-a="tmbgback">← Danh sách báo giá</button>','<button data-a="tmbgback">← Danh sách báo giá</button> <button data-a="tmbgst" data-v="nhap">Mở lại để sửa</button>');
+ return h}}
+{const _s=Act.tmbgst;Act.tmbgst=d=>{const b=tmBgCur;if(!b)return;if(d.v==='gui'&&b.st==='nhap'){if(!tmBgOk(b))return;b.ap={by:S.me,d:today};b.st='gui';save();rTm();return}if(d.v==='nhap'){b.st='nhap';save();rTm();return}_s(d)}}
+{const _c=Act.tmbgchot;Act.tmbgchot=()=>{const b=tmBgCur;if(!b)return;if(b.st==='nhap'){if(!tmBgOk(b))return;b.ap=b.ap||{by:S.me,d:today}}_c();if(b.lot)toast('Đã tạo lô hàng, giá nhập và % từng mã đã mang sang.')}}
+{const _h=tmBgHtml;tmBgHtml=function(b){return _h(b.st==='nhap'?{...b,st:'gui'}:b)}}
+Act.tmbgprev=d=>{const b=S.tm.bg.find(x=>x.id===d.id);if(!b)return;tmPrintDlg(tmBgHtml(b),'Báo giá '+b.code,'')};
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
