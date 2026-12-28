@@ -4021,6 +4021,23 @@ Act.tmlfill=()=>{const l=tmCur;if(!l)return;const ng=tmNg(l);openDlg(`<h2>Điề
 Act.tmlfillok=()=>{const l=tmCur;if(!l)return;document.querySelectorAll('.tmlf').forEach(e=>{const v=e.value.trim();if(v==='')return;const k=e.dataset.k;l.lines.forEach(y=>{y[k]=TM_LNUM.includes(k)?num(v):+v.replace(',','.')||0})});save();$('dlg').close();rTm();toast('Đã điền')};
 /* 27/12/2026 23:42 chị Nhung: bỏ tab Thương mại (không cần nữa). Ẩn khỏi menu; dữ liệu cs1_tm giữ nguyên, không xóa. */
 {const i=TABS.findIndex(t=>t[0]==='tm');if(i>=0)TABS.splice(i,1)}
+/* ---------- app28 (28/12/2026, chị Nhung): mỗi tab nhỏ có ô quyền riêng (khung thêm 8 mã, chép quyền của mục cha) ----------
+   yc_kh (Yêu cầu › Khách hàng), bc_chot, bc_ng (Báo cáo), dt_tk, dt_nam (Doanh thu), fw_may, fw_ng, fw_std (Giờ máy Faceworks). */
+{const SUBK={yc_kh:'yc',bc_chot:'bc',bc_ng:'bc',dt_tk:'dt',dt_nam:'dt',fw_may:'fw',fw_ng:'fw',fw_std:'fw'};
+ /* bản mẫu: vai trò có mục cha thì có luôn mã con (như máy chủ lúc khung thêm) */
+ Object.keys(S.perm||{}).forEach(r=>{const a=S.perm[r];if(!Array.isArray(a))return;Object.entries(SUBK).forEach(([k,p])=>{if(a.includes(p)&&!a.includes(k))a.push(k)})});
+ const hideBtn=(root,act,keys)=>{if(!root)return;Object.entries(keys).forEach(([s,k])=>{if(!can(k))root.querySelectorAll(`[data-a="${act}"][data-s="${s}"]`).forEach(b=>b.remove())})};
+ /* Yêu cầu › Khách hàng */
+ const _yt=ycTabs;ycTabs=function(){if(ycSub==='kh'&&!can('yc_kh'))ycSub='yc';const h=_yt.apply(this,arguments);return can('yc_kh')?h:h.replace(/<button[^>]*data-s="kh"[^>]*>[^<]*<\/button>/,'')};
+ const _ys=Act.ycsub;Act.ycsub=d=>{if(d.s==='kh'&&!can('yc_kh'))return;_ys(d)};
+ /* Báo cáo › Tỷ lệ chốt, Khách trả hàng NG */
+ const BCK={chot:'bc_chot',ng:'bc_ng'};const _b=rBc;rBc=function(){if(BCK[bcSub]&&!can(BCK[bcSub]))bcSub='tq';_b.apply(this,arguments);hideBtn($('v-bc'),'bcsub',BCK)};
+ /* Doanh thu › Thưởng thiết kế, Bảng tổng năm */
+ const DTK={tk:'dt_tk',nam:'dt_nam'};const _d=rDt;rDt=function(){if(DTK[dtSub]&&!can(DTK[dtSub]))dtSub='dt';_d.apply(this,arguments);hideBtn($('v-dt'),'dtsub',DTK)};
+ /* Giờ máy Faceworks › Công suất máy, Theo người, Giờ chuẩn */
+ const FWK={may:'fw_may',ng:'fw_ng',std:'fw_std'};const _f=rFw;rFw=function(){if(FWK[fwSub]&&!can(FWK[fwSub]))fwSub='tom';_f.apply(this,arguments);hideBtn(document,'fwsub',FWK)};
+ window.__CS1SUBK=()=>({yc:ycSub==='kh'?'yc_kh':'yc',bc:BCK[bcSub]||(bcSub==='fw'?(FWK[fwSub]||'fw'):bcSub==='ct'?'ct':'bc'),dt:DTK[dtSub]||'dt',fw:FWK[fwSub]||'fw'});
+}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
@@ -4090,7 +4107,7 @@ window.__SAVE=()=>{clearTimeout(tmr);tmr=setTimeout(flush,300)};
 /* 28/12/2026 (khung): quyền 3 mức Ẩn / Chỉ xem / Được làm. Ở mục "Chỉ xem": không lưu thay đổi, trả về bản cũ, báo người dùng. Máy chủ cũng chặn (khung_can_edit_tab). */
 const CE=t=>typeof ME.canEdit!=='function'||ME.canEdit(t);
 const RO=()=>{const any=a=>a.some(CE);if(view==='o')return!any(['yc','board']);if(view==='kho')return!any(['kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_gia','kv_bc','kv_gnhap','kv_tien']);
- if(view==='kpi')return!any(['kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd']);if(view==='bc')return!any(['bc','fw','ct']);if(view==='flow')return false;return!CE(view)};
+ if(view==='kpi')return!any(['kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd']);const SK=window.__CS1SUBK?window.__CS1SUBK():null;if(SK&&(view==='bc'||view==='yc'||view==='dt'))return!CE(SK[view]);if(view==='bc')return!any(['bc','fw','ct']);if(view==='flow')return false;return!CE(view)};
 window.__CS1RO=RO;
 function roUndo(){let ch=false;
  S.O=S.O.filter(o=>{if(!snap.O.has(o.id)){ch=true;return false}return true});
