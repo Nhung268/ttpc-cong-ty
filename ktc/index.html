@@ -169,12 +169,15 @@ function lines(){return ['CS1','CS2','TDH'].flatMap(cs=>(SRC[cs].orders||[]).map
  const paid=s.paid!==undefined?s.paid:(r.ntt||(r.pay&&r.pay!=='N')?{d:r.ntt||'',m:r.ptt||(r.pay==='CK'?'Chuyển khoản':r.pay==='TM'?'Tiền mặt':r.pay||'')}:null);
  const dq=r.slGiao!=null?+r.slGiao:(r.st==='G'?+r.sl:0);
  return {id:r.id,r,cs,cu,don:r.don,d:r.d,dg:r.giao||'',sale:cs==='CS2'?'CS2':cs==='TDH'?(r.sale||'TĐH'):cs1Sale(r.sale),po:r.po||'',name:s.hdName||r.hdTen||r.ten||'',ma:r.ma||'',dvt:r.dvt||'',qty:+r.sl||0,dq,u:+r.gia||0,amt:Math.round(+r.tien||0),
-  vat:inv?(+inv.vat||0):(r.vat??cu.vat??10),inv,noinv,paid,nd:inv?inv.nd:(s.ndKt!==undefined?s.ndKt:r.payDays),bx:inv?inv.bx||'TTPC':(r.bx||'TTPC')}})).filter(l=>!(l.cu.int))}
+  vat:inv?(+inv.vat||0):(r.vat??cu.vat??10),inv,noinv,paid,pays:s.pays||[],nd:inv?inv.nd:(s.ndKt!==undefined?s.ndKt:r.payDays),bx:inv?inv.bx||'TTPC':(r.bx||'TTPC')}})).filter(l=>!(l.cu.int))}
 /* CS1: 3 sale Mr Hai, Mr Thanh, Mr Phong (chị Nhung 16/12). Bản mẫu CS1 còn tên mẫu nên đổi tên ở đây; web thật lấy theo tài khoản sale. */
 const CS1_SALE={'GĐ sản xuất':'Mr Hai','Nguyễn Văn Hai':'Mr Hai','Nguyễn Văn Thanh':'Mr Thanh','Sale CNC':'Mr Phong','Nguyễn Đình Phong':'Mr Phong'};
 const cs1Sale=n=>CS1_SALE[n]||n||'';
 const setSt=(l,fn)=>{const s=S.st[l.id]=S.st[l.id]||{};if(s.inv===undefined)s.inv=l.inv;fn(s,l)};
 const lVat=l=>Math.round(l.amt*(+l.vat||0)/100);
+/* 28/12 chị Nhung: khách đặt cọc / trả nhiều lần → mỗi lần một dòng (s.pays), đủ tiền mới là Đã thanh toán */
+const lTot=l=>l.amt+(l.inv?lVat(l):0),lDa=l=>(l.pays||[]).reduce((a,p)=>a+(+p.amt||0),0),lCon=l=>l.paid?0:Math.max(0,lTot(l)-lDa(l));
+const payCell=l=>{const P=(l.pays||[]).map(p=>`<div style="white-space:nowrap">${esc(p.k||'Trả')} ${fm(p.amt)} · ${dvn(p.d)}</div>`).join('');return P+(l.paid?tag(dvn(l.paid.d)||'Đã trả','good'):(P?`<div class="warn" style="white-space:nowrap">Còn ${fm(lCon(l))}</div>`:''))};
 const ndOf=l=>l.nd==null||l.nd===''?null:+l.nd;
 const dueOf=l=>{if(l.paid)return null;const n=ndOf(l);if(n==null)return null;const b=l.inv?l.inv.d:(l.noinv&&l.dq>0?l.dg:'');return b?addD(b,n):null};
 const overOf=l=>{const d=dueOf(l);return d&&d<today?dd(d,today):0};
@@ -218,18 +221,18 @@ function rKt(){const f=F,el=$('v');const q=f.q.toLowerCase(),all=lines();
   bar=`<label>Tháng xuất HĐ<input type="month" data-c="f" data-f="mon" value="${f.mon}"></label>`;
   acts=B('invedit','Sửa ngày / số HĐ / VAT / số ngày nợ')+' '+B('invundo','Hủy xuất HĐ');
   cols=['Cơ sở','Ngày xuất','Số HĐ','Bên xuất','Khách','Sale','Đơn','Tên hàng xuất HĐ','SL','Đơn giá','Thành tiền','VAT %','Tiền VAT','Tổng tiền','Số ngày nợ','Khách TT'];
-  html=l=>`<tr>${ck(l)}${CS(l)}<td>${dv(l.inv.d)}</td><td>${esc(l.inv.no||'')}</td><td>${esc(l.bx)}</td><td>${esc(l.cu.k)}</td><td>${esc(l.sale)}</td><td>${esc(l.don)}</td><td style="white-space:normal;min-width:170px">${esc(l.name)}</td><td class="n">${l.qty}</td><td class="n">${fm(l.u)}</td><td class="n">${fm(l.amt)}</td><td class="n">${l.vat}</td><td class="n">${fm(lVat(l))}</td><td class="n"><b>${fm(l.amt+lVat(l))}</b></td><td class="n">${ndOf(l)??''}</td><td>${l.paid?tag(dvn(l.paid.d)||'Đã trả','good'):''}</td></tr>`}
+  html=l=>`<tr>${ck(l)}${CS(l)}<td>${dv(l.inv.d)}</td><td>${esc(l.inv.no||'')}</td><td>${esc(l.bx)}</td><td>${esc(l.cu.k)}</td><td>${esc(l.sale)}</td><td>${esc(l.don)}</td><td style="white-space:normal;min-width:170px">${esc(l.name)}</td><td class="n">${l.qty}</td><td class="n">${fm(l.u)}</td><td class="n">${fm(l.amt)}</td><td class="n">${l.vat}</td><td class="n">${fm(lVat(l))}</td><td class="n"><b>${fm(l.amt+lVat(l))}</b></td><td class="n">${ndOf(l)??''}</td><td style="min-width:190px">${payCell(l)}</td></tr>`}
  else if(f.tab==='hd_khong'){rows=base.filter(l=>!l.inv&&l.noinv&&(f.paid==='yes'?l.paid:!l.paid));
   bar=paidSel+(f.paid==='yes'?'':dueSel);
-  acts=f.paid==='yes'?B('unpay','Bỏ đánh dấu đã thanh toán'):B('pay','Khách đã thanh toán',1)+' '+B('nd','Nhập số ngày nợ')+' '+B('back','Chuyển về Chờ xuất HĐ');
+  acts=f.paid==='yes'?B('unpay','Bỏ đánh dấu đã thanh toán'):B('pay','Khách thanh toán / đặt cọc',1)+' '+B('unpart','Xóa lần trả gần nhất')+' '+B('nd','Nhập số ngày nợ')+' '+B('back','Chuyển về Chờ xuất HĐ');
   cols=['Cơ sở','Ngày nhận','Ngày giao','Khách','Sale','Tên hàng','ĐVT','SL','Đơn giá','Thành tiền','Số ngày nợ','Hạn thanh toán','Ngày khách TT'];
-  html=l=>`<tr>${ck(l)}${CS(l)}<td>${dv(l.d)}</td><td>${dv(l.dg)}</td><td>${esc(l.cu.k)}</td><td>${esc(l.sale)}</td><td style="white-space:normal;min-width:170px">${esc(l.name)}</td><td>${esc(l.dvt)}</td><td class="n">${l.qty}</td><td class="n">${fm(l.u)}</td><td class="n"><b>${fm(l.amt)}</b></td><td class="n">${ndOf(l)??''}</td><td>${hanCell(l)}</td><td>${l.paid?tag(dvn(l.paid.d)||'Đã trả','good'):''}</td></tr>`}
+  html=l=>`<tr>${ck(l)}${CS(l)}<td>${dv(l.d)}</td><td>${dv(l.dg)}</td><td>${esc(l.cu.k)}</td><td>${esc(l.sale)}</td><td style="white-space:normal;min-width:170px">${esc(l.name)}</td><td>${esc(l.dvt)}</td><td class="n">${l.qty}</td><td class="n">${fm(l.u)}</td><td class="n"><b>${fm(l.amt)}</b></td><td class="n">${ndOf(l)??''}</td><td>${hanCell(l)}</td><td style="min-width:190px">${payCell(l)}</td></tr>`}
  else if(f.tab==='cn_kh'){rows=base.filter(l=>l.inv&&(f.paid==='yes'?l.paid:!l.paid));
   bar=paidSel+(f.paid==='yes'?'':dueSel);
-  acts=f.paid==='yes'?B('unpay','Bỏ đánh dấu đã thanh toán'):B('pay','Khách đã thanh toán',1)+' '+B('nd','Nhập số ngày nợ');
-  const by={};rows.forEach(l=>{if(!l.paid){by[l.cu.k]=(by[l.cu.k]||0)+l.amt+lVat(l)}});bar+=`<span class="mute" style="flex-basis:100%">${f.paid==='yes'?'':'Còn nợ theo khách: '+(Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<b>${esc(k)}</b> ${fm(v)}`).join(' · ')||'không có')}</span>`;
+  acts=f.paid==='yes'?B('unpay','Bỏ đánh dấu đã thanh toán'):B('pay','Khách thanh toán / đặt cọc',1)+' '+B('unpart','Xóa lần trả gần nhất')+' '+B('nd','Nhập số ngày nợ');
+  const by={};rows.forEach(l=>{if(!l.paid){by[l.cu.k]=(by[l.cu.k]||0)+lCon(l)}});bar+=`<span class="mute" style="flex-basis:100%">${f.paid==='yes'?'':'Còn nợ theo khách: '+(Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<b>${esc(k)}</b> ${fm(v)}`).join(' · ')||'không có')}</span>`;
   cols=['Cơ sở','Ngày xuất HĐ','Số HĐ','Bên xuất','Khách','Sale','Đơn','Tên hàng','Tổng có VAT','Số ngày nợ','Hạn thanh toán','Số ngày từ khi xuất','Ngày khách TT'];
-  html=l=>`<tr>${ck(l)}${CS(l)}<td>${dv(l.inv.d)}</td><td>${esc(l.inv.no||'')}</td><td>${esc(l.bx)}</td><td>${esc(l.cu.k)}</td><td>${esc(l.sale)}</td><td>${esc(l.don)}</td><td style="white-space:normal;min-width:170px">${esc(l.name)}</td><td class="n"><b>${fm(l.amt+lVat(l))}</b></td><td class="n">${ndOf(l)??''}</td><td>${hanCell(l)}</td><td class="n">${l.paid||!l.inv.d?'':dd(l.inv.d,today)}</td><td>${l.paid?tag(dvn(l.paid.d)||'Đã trả','good'):''}</td></tr>`}
+  html=l=>`<tr>${ck(l)}${CS(l)}<td>${dv(l.inv.d)}</td><td>${esc(l.inv.no||'')}</td><td>${esc(l.bx)}</td><td>${esc(l.cu.k)}</td><td>${esc(l.sale)}</td><td>${esc(l.don)}</td><td style="white-space:normal;min-width:170px">${esc(l.name)}</td><td class="n"><b>${fm(l.amt+lVat(l))}</b></td><td class="n">${ndOf(l)??''}</td><td>${hanCell(l)}</td><td class="n">${l.paid||!l.inv.d?'':dd(l.inv.d,today)}</td><td style="min-width:190px">${payCell(l)}</td></tr>`}
  else{isIn=true;const I=inputs().filter(x=>(!f.cs||x.cs===f.cs)&&(!q||[x.ncc,x.name,x.ref,x.no].join(' ').toLowerCase().includes(q))),nccs=[...new Set(I.map(x=>x.ncc))].sort();
   if(f.tab==='hd_vao'){rows=I.filter(x=>(!f.ncc||x.ncc===f.ncc)&&(!f.mon||(x.d||'').slice(0,7)===f.mon)&&(!f.recv||(f.recv==='yes'?x.recv:!x.recv)));
    bar=`<label>NCC<select data-c="f" data-f="ncc"><option value="">Tất cả</option>${nccs.map(n=>`<option ${f.ncc===n?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label>Tháng<input type="month" data-c="f" data-f="mon" value="${f.mon}"></label><label>Đã nhận HĐ<select data-c="f" data-f="recv"><option value="">Tất cả</option><option value="no" ${f.recv==='no'?'selected':''}>Chưa nhận</option><option value="yes" ${f.recv==='yes'?'selected':''}>Đã nhận</option></select></label>`;
@@ -274,9 +277,17 @@ Act.noinv=()=>doSet(s=>{s.noinv=true},'Đã chuyển {n} dòng sang Không lấy
 Act.back=()=>doSet(s=>{s.noinv=false},'Đã chuyển {n} dòng về Chờ xuất HĐ');
 Act.nd=()=>{const L=selL();if(!L.length)return;dlg(`Nhập số ngày nợ cho ${L.length} dòng`,`<label>Số ngày nợ<input type="number" id="ndV" value="${ndOf(L[0])??L[0].cu.term??30}" style="width:120px"></label><p class="hint">Hạn thanh toán = ${L.some(l=>l.inv)?'ngày xuất HĐ':'ngày giao'} + số ngày nợ.</p>`,'ndok')};
 Act.ndok=()=>{const v=$('ndV').value;if(v===''){toast('Nhập số ngày nợ');return}$('dlg').close();doSet((s,l)=>{if(l.inv)s.inv=Object.assign({},s.inv,{nd:+v});else s.ndKt=+v},'Đã ghi số ngày nợ cho {n} dòng')};
-Act.pay=()=>{const L=selL(),t=L.reduce((a,l)=>a+l.amt+(l.inv?lVat(l):0),0);dlg(`Khách đã thanh toán ${L.length} dòng`,`<div class="row" style="gap:10px"><label>Ngày khách thanh toán<input type="date" id="pyD" value="${today}"></label><label>Hình thức<select id="pyM"><option>Chuyển khoản</option><option>Tiền mặt</option></select></label></div><p class="hint">Tổng ${fm(t)}${L.some(l=>l.inv)?' (đã gồm VAT)':''}.</p>`,'payok')};
-Act.payok=()=>{const dP=$('pyD').value||today,m=$('pyM').value;$('dlg').close();doSet(s=>{s.paid={d:dP,m}},'Đã ghi nhận thanh toán {n} dòng')};
-Act.unpay=()=>doSet(s=>{s.paid=null},'Đã bỏ đánh dấu {n} dòng');
+Act.pay=()=>{const L=selL();if(!L.length)return;const t=L.reduce((a,l)=>a+lTot(l),0),da=L.reduce((a,l)=>a+lDa(l),0),one=L.length===1;
+ const old=one&&L[0].pays.length?`<p class="hint" style="margin-top:0">Đã trả trước: ${L[0].pays.map(p=>`${esc(p.k||'Trả')} ${fm(p.amt)} ngày ${dvn(p.d)}`).join('; ')}</p>`:'';
+ dlg(`Khách thanh toán ${L.length} dòng`,`${old}<div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label>Lần này<select id="pyK" data-c="pyk">${one?'<option value="coc">Đặt cọc</option><option value="mot">Trả một phần</option>':''}<option value="het" selected>Trả hết phần còn lại</option></select></label><label>Ngày khách thanh toán<input type="date" id="pyD" value="${today}"></label><label>Số tiền<input id="pyA" inputmode="numeric" value="${fm(t-da)}" disabled style="width:160px"></label><label>Hình thức<select id="pyM"><option>Chuyển khoản</option><option>Tiền mặt</option></select></label></div><p class="hint">Tổng ${fm(t)}${L.some(l=>l.inv)?' (đã gồm VAT)':''}${da?`, đã trả ${fm(da)}, còn ${fm(t-da)}`:''}. ${one?'Đặt cọc hoặc trả một phần: gõ số tiền khách trả lần này. Khi cộng các lần đủ tổng thì dòng tự chuyển sang Đã thanh toán.':'Đặt cọc / trả một phần thì chọn từng dòng một.'}</p>`,'payok')};
+Chg.pyk=(d,v)=>{const a=$('pyA');if(v==='het'){const L=selL();a.value=fm(L.reduce((x,l)=>x+lTot(l)-lDa(l),0));a.disabled=true}else{a.value='';a.disabled=false;a.focus()}};
+Act.payok=()=>{const dP=$('pyD').value||today,m=$('pyM').value,k=$('pyK').value,by=meName();
+ if(k!=='het'){const amt=+String($('pyA').value).replace(/[^0-9]/g,'');if(!amt){toast('Gõ số tiền khách trả lần này');return}
+  const l=selL()[0];if(amt>lTot(l)-lDa(l)){toast('Số tiền lớn hơn phần còn phải trả ('+fm(lTot(l)-lDa(l))+')');return}
+  $('dlg').close();doSet((s,l)=>{s.pays=(s.pays||[]).concat({k:k==='coc'?'Cọc':'Trả',d:dP,m,amt,by});if(lDa(l)+amt>=lTot(l))s.paid={d:dP,m}},k==='coc'?'Đã ghi tiền cọc':'Đã ghi tiền trả một phần');return}
+ $('dlg').close();doSet((s,l)=>{const con=lTot(l)-lDa(l);if(con>0&&(s.pays||[]).length)s.pays=s.pays.concat({k:'Trả',d:dP,m,amt:con,by});s.paid={d:dP,m}},'Đã ghi nhận thanh toán {n} dòng')};
+Act.unpay=()=>doSet(s=>{s.paid=null;s.pays=[]},'Đã bỏ đánh dấu {n} dòng (xóa cả các lần cọc, trả)');
+Act.unpart=()=>doSet(s=>{if((s.pays||[]).length)s.pays=s.pays.slice(0,-1)},'Đã xóa lần trả gần nhất của {n} dòng');
 const doInp=(fn,msg)=>{let n=0;SEL.forEach(id=>{const s=S.inp[id]=S.inp[id]||{};fn(s);n++});SEL.clear();save();render();toast(msg.replace('{n}',n))};
 Act.recv=()=>dlg(`Đã nhận HĐ đầu vào (${SEL.size} dòng)`,`<div class="row" style="gap:10px"><label>Số HĐ đầu vào<input id="irN"></label><label>Ngày HĐ<input type="date" id="irD" value="${today}"></label></div>`,'recvok');
 Act.recvok=()=>{const no=$('irN').value.trim(),dR=$('irD').value;$('dlg').close();doInp(s=>{s.recv=1;s.no=no;s.d=dR},'Đã đánh dấu {n} dòng')};
