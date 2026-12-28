@@ -6,6 +6,7 @@
 <title>Sản xuất CS2 – TTPC</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23e8590c%27/%3E%3Cpath%20d%3D%27M10%2050V30l12%207v-7l12%207v-7l12%207V16h8v34z%27%20fill%3D%27%23fff%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2762%27%20font-family%3D%27Arial%27%20font-weight%3D%27700%27%20font-size%3D%270%27%20fill%3D%27%23fff%27%3E%3C/text%3E%3C/svg%3E">
 <style>
+#main.kxem #kb .pri,#main.kxem #kb .red,#main.kxem #kb [data-cc],#main.kxemf #kb input,#main.kxemf #kb select,#main.kxemf #kb button,#main.kxemf #kb textarea{pointer-events:none;opacity:.45}
 :root{--bg:#f6f7f9;--card:#fff;--ink:#1f2328;--mute:#656d76;--line:#d0d7de;--co:#1f6feb;--coL:#e8f0fe;--bad:#cf222e;--good:#1a7f37;--warn:#9a6700}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -188,7 +189,7 @@ const TABS=[['tq','Tổng quan',!QLH],['bg','Báo giá',CAN.bg],['gia','Bảng g
 let TAB=(location.hash.slice(1)||TABS[0][0]);if(!TABS.some(t=>t[0]===TAB))TAB=TABS[0][0];
 function nav(){$('#nav').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" aria-current="${k===TAB}">${t}</button>`).join('')}
 $('#nav').onclick=e=>{const k=e.target.dataset.t;if(!k)return;TAB=k;location.hash=k;render()};
-function render(){nav();if(!TABS.length){$('#main').innerHTML='<div class="card">Tài khoản của bạn chưa được mở mục nào của CS2. Liên hệ Admin.</div>';return}({tq:rTq,bg:rBg,dh:rDh,kho:rKho,cd:rCd,gia:rGm,bc:()=>rBc()})[TAB]()}
+function render(){nav();$('#main').classList.remove('kxem','kxemf');if(!TABS.length){$('#main').innerHTML='<div class="card">Tài khoản của bạn chưa được mở mục nào của CS2. Liên hệ Admin.</div>';return}({tq:rTq,bg:rBg,dh:rDh,kho:rKho,cd:rCd,gia:rGm,bc:()=>rBc()})[TAB]()}
 async function reload(){await load();render()}
 try{await load()}catch(e){$('#main').innerHTML=`<div class="errbox">Không tải được dữ liệu: ${esc(e.message)}</div>`;return}
 
@@ -222,7 +223,7 @@ function rBg(){const L=QS.filter(x=>(!BGF.st||x.trang_thai===BGF.st)&&(!BGF.s||(
  const n=$('#bNew');if(n)n.onclick=()=>openQ(null);
  $$('[data-o]').forEach(b=>b.onclick=()=>openQ(+b.dataset.o))}
 
-function rGm(){const ed=(isAd||R==='ql')&&!XEM('bg'),ed0=isAd,bg=SET.bang_gia||{},d=ed?'':' disabled',G=QP.gio||{},GC=QP.gioGc||{},H=QP.hanM||{};
+function rGm(){const ed=(isAd||R==='ql')&&!XEM('bg')&&!XEM('bg_gia'),ed0=isAd,bg=SET.bang_gia||{},d=ed?'':' disabled',G=QP.gio||{},GC=QP.gioGc||{},H=QP.hanM||{};
  const tbl=(id,T,lab)=>`<table class="t" style="max-width:420px"><tr><th>Từ độ dày (mm)</th><th>${lab}</th></tr><tbody id="${id}">${T.map(r=>tRow(r,d)).join('')}</tbody></table>${ed?`<button type="button" data-addt="${id}">+ Thêm mức dày</button>`:''}`;
  $('#main').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Bảng giá &amp; giờ máy (dùng khi báo giá)</h3></div>
  <p class="mute">${ed?'Admin và quản lý sửa được. Sửa xong bấm "Lưu" ở cuối trang. Báo giá đang soạn sẽ tính theo giá mới; báo giá đã chốt giữ nguyên.':'Chỉ Admin và quản lý sửa được bảng này. Khi báo giá, sale vẫn sửa được ô "Giá tùy chỉnh" trên từng dòng.'}</p>
@@ -586,6 +587,9 @@ const mkName=(t,d,w,l)=>KTYPES[t][0]+' '+Math.min(w,l)+'x'+Math.max(w,l)+' dày 
 const itemOpts=()=>`<datalist id="itL">${KI.filter(i=>!i.ngung).map(i=>`<option value="${esc(i.code)}">${esc(i.ten)}${i.ma_cu?' · '+esc(i.ma_cu):''}</option>`).join('')}</datalist>`;
 const nccOpts=()=>`<datalist id="nccL">${NCC.map(n=>`<option value="${esc(n.ten)}">`).join('')}</datalist>`;
 
+function kXemNow(){const sub={ton:'kho_ton',nhap:'kho_nhap',xuat:'kho_xuat',phoi:'kho_phoi',the:'kho_the',chot:'kho_nxt',dm:'kho_dm',th:'kho_th',ccdc:'kho_tra',imp:'kho_imp'}[KSV];return XEM('kho')||XEM('kho_'+KG)||(sub&&XEM(sub))}
+function kXemMark(){const m=$('#main'),on=kXemNow();m.classList.toggle('kxem',on);m.classList.toggle('kxemf',on&&['nhap','xuat','dm','imp'].includes(KSV));
+ if(on&&!$('#kxemNote')){const kb=$('#kb');if(kb)kb.insertAdjacentHTML('beforebegin','<div id="kxemNote" class="card mute">Mục này bạn được <b>chỉ xem</b>, không ghi hoặc sửa được.</div>')}}
 async function rKho(){
  if(!KLOADED){$('#main').innerHTML='<div class="card mute">Đang tải kho…</div>';try{await kload()}catch(e){$('#main').innerHTML=`<div class="errbox">Không tải được kho: ${esc(e.message)}</div>`;return}}
  if(KG==='all'||(QLH&&!['nvl','tp'].includes(KG)))KG='nvl';kSet(KG);const kgOk=Object.keys(KGS).filter(k=>FS('kho_'+k)&&(!QLH||k==='nvl'||k==='tp'));if(kgOk.length&&!kgOk.includes(KG)){KG=kgOk[0];kSet(KG)}const subs=KSUB.filter(s=>FS(KSUBC[s[0]]||'')&&!(s[0]==='phoi'&&KG!=='nvl')&&!(KG==='tp'&&['ccdc','th','imp'].includes(s[0]))&&(!QLH||s[0]==='ton')&&(!XEM('kho')||['ton','the','th','chot'].includes(s[0])));
@@ -821,7 +825,9 @@ CAN.bcS=CAN.bc||(R!=='ql'&&(R==='sale'||!!ME.sale));              // xem doanh s
 CAN.khE=isAd||R==='sale'||!!ME.sale;                // sửa danh sách khách (giống khung chung)
 CAN.imp=isAd;
 /* Web tổng: mức 'Chỉ xem' từng tab (ME.muc[tab]==='xem') khóa ghi; máy chủ chặn bằng cs2_chi_xem() */
-const XEM=t=>!!(ME.muc&&ME.muc[t]==='xem');CAN.dhE=CAN.sell&&!XEM('dh');
+const XEM=t=>!!(ME.muc&&ME.muc[t]==='xem');CAN.dhE=CAN.sell&&!XEM('dh')&&!XEM('dh_bang');
+/* Chỉ xem theo tab nhỏ */
+if(XEM('bg_bg'))CAN.sell=false;if(XEM('bg_kh'))CAN.khE=false;if(XEM('dh_bang'))CAN.imp=false;if(XEM('gh')){CAN.giao=false;CAN.tra=false}if(XEM('dh_thu'))CAN.thu=false;
 if(XEM('bg'))CAN.sell=false;if(XEM('dh')){CAN.giao=false;CAN.tra=false;CAN.thu=false;CAN.khE=false;CAN.imp=false}if(XEM('kho')){CAN.kho=false;CAN.khoa=false}                                       // nhập đơn hàng từ Excel
 const dayDiff=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/864e5);
 const khNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\b(cong ty|cty|tnhh|co phan|cp|mtv|viet nam|vn|ltd|co|jsc|chi nhanh)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
@@ -837,6 +843,7 @@ await loadNop();
 const FT=Array.isArray(ME.tabs)&&ME.tabs.length?ME.tabs:null,FMAP={tq:['tq'],bg:['bg'],gia:['bg'],dh:['dh'],kho:['kho'],bc:['bc','ds'],cd:['cd']};
 const FSHOW=k=>!FT||(FMAP[k]||[k]).some(x=>FT.includes(x));
 /* Tab nhỏ (web tổng tách riêng): khi web tổng đã có mã tab nhỏ thì ẩn/hiện theo từng mã; chưa có thì theo tab lớn như cũ */
+{const _rk=rKho;rKho=async function(){await _rk.apply(this,arguments);kXemMark()}}
 const KSUBC={ton:'kho_ton',nhap:'kho_nhap',xuat:'kho_xuat',phoi:'kho_phoi',the:'kho_the',chot:'kho_nxt',dm:'kho_dm',th:'kho_th',ccdc:'kho_tra',imp:'kho_imp'};
 const NEWC=['bg_bg','bg_kh','bg_gia','dh_bang','dh_thu','bc_dt','kho_nvl','kho_cc','kho_dao','kho_tp',...Object.values(KSUBC)];
 const FNEW=!!FT&&FT.some(x=>NEWC.includes(x)),FS=c=>!FNEW||FT.includes(c);
@@ -931,7 +938,7 @@ async function thuAct(a){const t=today(),O=[...TS].map(i=>OL.find(o=>o.id===i)).
 
 // Đơn hàng: thêm chế độ "Thu tiền khách lẻ", nút Nhập từ Excel, ô cảnh báo
 rDh=function(){const M=[['bang','Bảng theo mã hàng',FS('dh_bang')],['giao','Giao hàng',!FNEW||FT.includes('gh')],['thu','Thu tiền khách lẻ',CAN.thuV&&FS('dh_thu')]].filter(m=>m[2]);if(!M.some(m=>m[0]===DM))DM=M[0]?M[0][0]:'bang';
- $('#main').innerHTML=`<div class="card"><div class="row seg" id="dm">${M.map(([k,t])=>`<button data-m="${k}" aria-current="${DM===k}">${t}</button>`).join('')}<span style="margin-left:auto"></span>${CAN.imp?'<button id="dImp">Nhập từ Excel</button>':''}${CAN.sell?'<button class="pri" id="dNew">+ Đơn mới</button>':''}</div></div><div id="dBody"></div>`;
+ $('#main').innerHTML=`<div class="card"><div class="row seg" id="dm">${M.map(([k,t])=>`<button data-m="${k}" aria-current="${DM===k}">${t}</button>`).join('')}<span style="margin-left:auto"></span>${CAN.imp?'<button id="dImp">Nhập từ Excel</button>':''}${CAN.dhE?'<button class="pri" id="dNew">+ Đơn mới</button>':''}</div></div><div id="dBody"></div>`;
  $('#dm').onclick=e=>{const m=e.target.dataset.m;if(m){DM=m;TS.clear();rDh()}};const n=$('#dNew');if(n)n.onclick=newDon;const im=$('#dImp');if(im)im.onclick=ordImpDlg;
  DM==='giao'?rGiao():DM==='thu'?rThu():rBang();
  if(DM!=='thu'&&CAN.thuV){$('#dBody').insertAdjacentHTML('afterbegin',treBox());const g=$('[data-gothu]');if(g)g.onclick=()=>{DM='thu';TF.v='cho';rDh()}}};
