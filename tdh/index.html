@@ -286,7 +286,7 @@ const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clear
 let S0notif=[],S0kho=null;
 function seed(){return {}}
 const ROLES=[['admin','Admin'],['sep','GĐ'],['pho','Phó GĐ'],['tp','Trưởng phòng TĐH'],['gdsx','GĐ sản xuất'],['sale','Sale'],['tk','Thiết kế'],['lt','Lập trình điện'],['lr','Lắp ráp'],['mh','Mua hàng']];
-const AREAS=[['toi','Việc của tôi'],['yc','Yêu cầu khách hàng'],['bc','Báo cáo tiến độ'],['board','Bảng dự án'],['tq','Máy · Tổng quan'],['ks','Máy · Khảo sát & thiết kế concept'],['bg','Máy · Dự toán & báo giá'],['bom','Máy · BOM & mua hàng'],['cv','Máy · Công việc & giờ công'],['ll','Máy · Thanh toán & lãi lỗ'],['cat','Danh mục vật tư'],['mua','Mua hàng'],['kho','Kho TĐH · xem tab'],['kho_ton','Kho · Tồn kho'],['kho_nhap','Kho · Nhập kho'],['kho_xuat','Kho · Xuất kho cho máy'],['kho_the','Kho · Thẻ kho'],['kho_kk','Kho · Kiểm kê'],['kpi','Giờ công & doanh số'],['qt','Giờ công & doanh số · Quyết toán theo máy'],['flow','Quy trình'],['perm','Phân quyền & cài đặt']];
+const AREAS=[['toi','Việc của tôi'],['yc','Yêu cầu khách hàng'],['bc','Báo cáo tiến độ'],['board','Bảng dự án'],['tq','Máy · Tổng quan'],['ks','Máy · Khảo sát & thiết kế concept'],['bg','Máy · Dự toán & báo giá'],['bom','Máy · BOM & mua hàng'],['cv','Máy · Công việc & giờ công'],['ll','Máy · Thanh toán & lãi lỗ'],['cat','Danh mục vật tư'],['mua','Mua hàng'],['kho','Kho TĐH · xem tab'],['kho_ton','Kho · Tồn kho'],['kho_nhap','Kho · Nhập kho'],['kho_xuat','Kho · Xuất kho cho máy'],['kho_the','Kho · Thẻ kho'],['kho_kk','Kho · Kiểm kê'],['kpi','Giờ công & doanh số'],['qt','Giờ công & doanh số · Quyết toán theo máy'],['flow','Quy trình'],['perm','Phân quyền & cài đặt'],['kpi_ds','Giờ công & doanh số · Doanh số dự án & bảng xác nhận'],['kpi_cd','Giờ công & doanh số · Giờ công theo công đoạn'],['tt','Máy · Thanh toán (cọc, đợt 2, hóa đơn)'],['ds_may','Máy · Doanh số dự án cho nhân viên'],['cv_giao','Máy · Giao việc theo công đoạn'],['bb','Máy · Biên bản nghiệm thu & giao hàng'],['nsu','Phân quyền · Danh sách nhân sự & đơn giá giờ'],['cfg','Phân quyền · Cài đặt chung']];
 function defPerm(){const all=AREAS.map(a=>a[0]);const o={admin:all,sep:all.filter(a=>a!=='flow'),pho:all.filter(a=>!['perm','ll','kpi','qt','flow'].includes(a)),tp:all.filter(a=>!['perm','ll','kpi','qt','flow'].includes(a)),gdsx:all.filter(a=>!['perm','ll','kpi','qt','flow'].includes(a)),tk:['board','tq','ks','bg','bom','cv','cat','bc','yc','kho','kho_ton','kho_xuat','kho_the'],lt:['board','tq','ks','bom','cv','cat','kho','kho_ton','kho_xuat','kho_the'],lr:['board','tq','cv','kho','kho_ton','kho_xuat'],mh:['board','tq','bom','cat','mua','kho','kho_ton','kho_nhap','kho_xuat','kho_the','kho_kk']};o.sale=['toi','yc'];Object.values(o).forEach(l=>{if(!l.includes('toi'))l.unshift('toi')});return o}
 let S=__mkS();
 if(!S.perm.admin)S.perm.admin=AREAS.map(a=>a[0]);
@@ -433,7 +433,7 @@ const needAppr=p=>{const by=S.staff.find(s=>s.n===p.quoteBy);if(by&&by.sep)retur
 function renderPrj(){
  const p=cur,c=calc(p),i=SI(p.stage);
  const steps=STAGES.map((s,j)=>(j===5?'<div class="gt" title="Mốc khách chốt + cọc"></div>':'')+`<div class="${j<i?'done':j===i?'now':''}">${s.n}</div>`).join('');
- const SUBS=[['tq','Tổng quan'],['ks','Khảo sát & thiết kế concept'],['bg','Dự toán & báo giá'],['bom','BOM & mua hàng'],['cv','Công việc & giờ công'],['ll','Thanh toán & lãi lỗ']].filter(x=>can(x[0])||(x[0]==='ks'&&p.tasks.some(t=>(t.stage==='ks'||t.stage==='cc')&&t.who===S.me)));
+ const SUBS=[['tq','Tổng quan'],['ks','Khảo sát & thiết kế concept'],['bg','Dự toán & báo giá'],['bom','BOM & mua hàng'],['cv','Công việc & giờ công'],['ll','Thanh toán & lãi lỗ']].filter(x=>can(x[0])||(x[0]==='ll'&&(can('tt')||can('ds_may')))||(x[0]==='ks'&&p.tasks.some(t=>(t.stage==='ks'||t.stage==='cc')&&t.who===S.me)));
  if(!SUBS.some(x=>x[0]===sub))sub=(SUBS[0]||['tq'])[0];
  $('v-prj').innerHTML=`<div class="row sp"><div><span class="code">${esc(p.code)}</span> ${p.kind?`<span class="tag ${p.kind==='bh'?'warn':''}">${KINDN[p.kind]} máy <a href="#prj-${p.parent}">${esc((parentOf(p)||{}).code||'')}</a></span> `:''}${p.out?`<span class="tag warn">${esc(p.out)}</span>`:''}${retOpen(p)?`<span class="tag bad">Khách trả về · đang sửa lần ${retOpen(p).n}</span>`:''}${p.lostRet?'<span class="tag bad">Khách trả hẳn máy</span>':''}<h2 style="font-size:clamp(24px,3.4vw,34px);margin-top:4px">${esc(p.name)}</h2><div class="mute">${esc(p.cust||'chưa có khách')} · phụ trách ${esc(p.owner)}</div></div><div id="act" class="row"></div></div>
  <div class="steps">${steps}</div>
@@ -1338,7 +1338,7 @@ function __mkS(){
  /* quy định chủ doanh nghiệp chốt 20/12/2026: lãi lỗ, doanh số, quyết toán chỉ Tổng GĐ + Admin; Quy trình chỉ Admin; Phân quyền chỉ Admin + Tổng GĐ */
  const adm=!!mine.admin,sep=mine.rk==='sep';
  if(sep&&!tabs.includes('qt'))tabs.push('qt');
- if(!adm&&!sep)tabs=tabs.filter(t=>!['ll','kpi','qt','perm'].includes(t));
+ if(!adm&&!sep)tabs=tabs.filter(t=>!['ll','kpi','qt','perm','kpi_ds','ds_may','nsu','cfg'].includes(t));
  if(!adm)tabs=tabs.filter(t=>t!=='flow');
  if(!tabs.includes('toi'))tabs.unshift('toi');
  S.perm[mine.rk]=tabs;S.perm.admin=all;
@@ -1377,10 +1377,18 @@ function lockView(){const a=curArea();document.getElementById('roNote')?.remove(
  const sec=document.getElementById('v-'+view);if(!sec)return;
  sec.insertAdjacentHTML('afterbegin','<div id="roNote" class="warnbox" style="margin-bottom:10px">Mục này bạn được <b>chỉ xem</b>: các nút thêm, sửa, xóa, duyệt đã khóa.</div>');
  sec.querySelectorAll('textarea,button.pri,button.x,[data-del],[data-f],[data-a],#bAdd,#bSend,#ySave,input:not([type=search]):not([id*="q"]):not([type=checkbox][id])').forEach(e=>{if(!e.closest('#tabs')&&!/Excel|In |PDF|Tải/.test(e.textContent||''))e.disabled=true})}
-{const r0=route;route=function(){r0();lockView()};}
-{const p0=renderPrj;renderPrj=function(){p0();lockView()};}
+/* Tab nhỏ chọn quyền riêng (chủ DN 28/12/2026): ẩn từng khối theo mã */
+const panelOf=(root,re)=>[...(root||document).querySelectorAll('h2,h3')].filter(h=>re.test(h.textContent.trim())).map(h=>h.closest('.panel')||h);
+const SUBSEC=[['kpi_ds',()=>[document.getElementById('kCom')]],['kpi_cd',()=>[document.getElementById('kStage')?.closest('.panel')]],
+ ['ll',()=>panelOf(document.getElementById('subBody'),/^Lãi lỗ máy/)],['tt',()=>panelOf(document.getElementById('subBody'),/^Thanh toán/)],['qt',()=>panelOf(document.getElementById('subBody'),/^Quyết toán dự án máy/)],
+ ['ds_may',()=>panelOf(document.getElementById('subBody'),/^Doanh số dự án cho nhân viên/)],['cv_giao',()=>panelOf(document.getElementById('subBody'),/^Giao việc theo công đoạn/)],
+ ['bb',()=>[document.getElementById('aBbGh'),document.getElementById('aBbNt')]],['nsu',()=>[document.getElementById('tStaff')?.closest('.panel')]],['cfg',()=>[document.getElementById('cfgBox')?.closest('.panel')||document.getElementById('cfgBox')]]];
+function subSec(){SUBSEC.forEach(([c,f])=>{const ok=can(c);(f()||[]).forEach(e=>{if(e)e.hidden=!ok})})}
+{const r0=route;route=function(){r0();subSec();lockView()};}
+{const p0=renderPrj;renderPrj=function(){p0();subSec();lockView()};}
 {const k0=renderKho;renderKho=function(){k0();lockView()};}
-addEventListener('hashchange',()=>setTimeout(lockView,0));
+{const q0=renderKpi;renderKpi=function(){q0();subSec()};}
+addEventListener('hashchange',()=>setTimeout(()=>{subSec();lockView()},0));
 function applyRow(r){const k=key(r.bang,r.id);snap.set(k,J(r.data));ver.set(k,r.version);
  if(r.bang==='may'||r.bang==='tien'){if(r.id[0]==='_'){if(r.id==='_adj')S.comAdj=r.data;if(r.id==='_cf')S.comCf=r.data;return}
   let p=S.P.find(x=>x.id===r.id);if(!p){if(r.bang!=='may')return;p={com:[],exp:[],pay:{},tasks:[],bom:[]};S.P.push(p)}
