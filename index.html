@@ -203,7 +203,8 @@ async function load(){
   qAll(()=>sb.from('khung_staff').select('*').order('ma_hs')),qAll(()=>sb.from('khung_area_role').select('*').order('ma_hs').order('area')),qAll(()=>sb.from('khung_role_tab').select('*').order('area').order('role').order('tab')),
   qAll(()=>sb.from('khung_sale').select('*').order('area').order('ma_hs')),qAll(()=>sb.from('khung_customer').select('*').order('ma')),qAll(()=>sb.from('khung_customer_alias').select('*').order('ma_kh').order('area').order('ten')),
   qAll(()=>sb.from('khung_material').select('*').order('ma')),qAll(()=>sb.from('khung_supplier').select('*').order('ma')),qAll(()=>sb.from('khung_user_tab').select('*').order('ma_hs').order('area').order('tab'))]);
- D={staff,ar,rt,sale,kh,ka,vt,ncc,ut,log:[]};
+ D={staff,ar,rt,sale,kh,ka,vt,ncc,ut,log:[],mk:[]};
+ try{D.mk=await qAll(()=>sb.from('khung_mk_tam').select('*').order('ma_hs'))}catch(e){D.mk=[]}
 }
 async function logIt(viec){try{await sb.from('khung_log').insert({ma_hs:ME,viec})}catch(e){}}
 const P=id=>D.staff.find(p=>p.ma_hs===id);
@@ -351,7 +352,7 @@ const subNav=(v,list)=>{const cur=UI.sub[v]&&list.some(x=>x[0]===UI.sub[v])?UI.s
 const bindSub=()=>document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const[v,s]=b.dataset.s.split(':');UI.sub[v]=s;saveUI();render()});
 function pwDialog(){const d=$('#dlg');d.innerHTML=`<h3>Đổi mật khẩu</h3><label for="n1">Mật khẩu mới (ít nhất 8 ký tự)</label><input id="n1" type="password" autocomplete="new-password"><label for="n2" style="margin-top:8px">Nhập lại</label><input id="n2" type="password" autocomplete="new-password"><p id="ne" class="sm" style="color:var(--bad);min-height:20px"></p><div class="row"><button class="pri" id="ns">Lưu</button><button id="nc">Hủy</button></div>`;d.showModal();
  $('#nc').onclick=()=>d.close();$('#ns').onclick=async()=>{const a=$('#n1').value;if(a.length<8){$('#ne').textContent='Cần ít nhất 8 ký tự';return}if(a!==$('#n2').value){$('#ne').textContent='Hai mật khẩu không giống nhau';return}
-  const{error}=await sb.auth.updateUser({password:a});if(error){$('#ne').textContent=error.message;return}await logIt('Đổi mật khẩu của mình');d.close();toast('Đã đổi mật khẩu')}}
+  const{error}=await sb.auth.updateUser({password:a});if(error){$('#ne').textContent=error.message;return}await sb.from('khung_mk_tam').delete().eq('ma_hs',ME);D.mk=(D.mk||[]).filter(x=>x.ma_hs!==ME);await logIt('Đổi mật khẩu của mình');d.close();toast('Đã đổi mật khẩu')}}
 
 /* ---------- Trang chủ ---------- */
 function homeV(){
@@ -476,8 +477,9 @@ function bindQt(){
  const at=$('#at');
  if(at){const draw=()=>{const qq=norm($('#aq').value),f=$('#af').value,hh=$('#ah').value;
   at.tBodies[0].innerHTML=D.staff.filter(p=>p.dang_lam&&(!f||p.chi_nhanh===f)&&(!hh||(hh==='co')===!!p.user_id)&&(!qq||norm([p.ma_hs,p.ho_ten,p.bo_phan,p.vi_tri].join(' ')).includes(qq))).map(p=>{const ad=p.is_admin;return`<tr><td><b>${esc(p.ho_ten)}</b><br><span class="sm mute">${esc(p.ma_hs)} · ${esc(p.bo_phan)} · ${esc(p.chi_nhanh)}</span></td>
-  <td><span class="sm">Tên đăng nhập: <b>${esc(p.ten_dn||'')}</b> <button data-tdn="${p.ma_hs}" style="min-height:30px;padding:2px 8px">Sửa</button></span><br>${accTag(p)}<br>${p.user_id?`<button data-pw="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">Đặt lại MK</button> <button data-lk="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">${p.khoa?'Mở khóa':'Khóa'}</button>`:`<button class="pri" data-mk="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">Tạo tài khoản</button>`}</td>
+  <td><span class="sm">Tên đăng nhập: <b>${esc(p.ten_dn||'')}</b> <button data-tdn="${p.ma_hs}" style="min-height:30px;padding:2px 8px">Sửa</button></span><br>${accTag(p)}${(D.mk||[]).some(x=>x.ma_hs===p.ma_hs)?`<br><span class="sm">MK tạm: <b>${esc(D.mk.find(x=>x.ma_hs===p.ma_hs).mk)}</b></span> <button data-ph="${p.ma_hs}" style="min-height:30px;padding:2px 8px">Phiếu đăng nhập</button>`:''}<br>${p.user_id?`<button data-pw="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">Đặt lại MK</button> <button data-lk="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">${p.khoa?'Mở khóa':'Khóa'}</button>`:`<button class="pri" data-mk="${p.ma_hs}" style="min-height:34px;padding:4px 8px;margin-top:4px">Tạo tài khoản</button>`}</td>
   <td><input type="checkbox" data-ad="${p.ma_hs}" ${ad?'checked':''} style="width:20px;min-height:0" aria-label="Admin"></td>${AREAS.map(a=>ad?'<td class="sm ok">Tất cả</td>':`<td><select data-ro="${p.ma_hs}|${a.id}" style="min-width:130px;font-size:14px;min-height:36px;padding:4px"><option value="">Không vào</option>${a.roles.map(r=>`<option value="${r[0]}" ${roleRaw(p.ma_hs,a.id)===r[0]?'selected':''}>${esc(r[1])}</option>`).join('')}</select></td>`).join('')}</tr>`}).join('');
+  at.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>phieuDialog(b.dataset.ph));
   at.querySelectorAll('[data-tdn]').forEach(b=>b.onclick=async()=>{const id=b.dataset.tdn,p=P(id);const v=prompt('Tên đăng nhập mới cho '+p.ho_ten+' (chữ thường không dấu và số, viết liền, 2–30 ký tự):',p.ten_dn||'');if(v==null)return;
    const t=String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,'');if(!/^[a-z0-9]{2,30}$/.test(t)){toast('Tên đăng nhập chỉ gồm chữ không dấu và số, 2–30 ký tự');return}
    if(D.staff.some(x=>x.ten_dn===t&&x.ma_hs!==id)){toast('Tên "'+t+'" đã có người dùng');return}
@@ -511,14 +513,31 @@ function bindQt(){
  if($('#bcp'))$('#bcp').onclick=async()=>{const rows=[['Mã HS','Tên đăng nhập','Họ tên','Chi nhánh','Bộ phận','Tài khoản','Admin',...AREAS.map(a=>a.name)],...D.staff.filter(p=>p.dang_lam).map(p=>[p.ma_hs,p.ten_dn||'',p.ho_ten,p.chi_nhanh,p.bo_phan,p.user_id?(p.khoa?'Khóa':'Có'):'Chưa',p.is_admin?'Có':'',...AREAS.map(a=>{const r=roleOf(p.ma_hs,a.id);return r?rname(a.id,r):''})]),[],['Mã KH','Tên chuẩn','Loại','Dùng ở','Thanh toán'],...D.kh.map(k=>[k.ma,k.ten,k.loai,(k.dung||[]).map(a=>AR[a]?.name).join(', '),k.thanh_toan||'']),[],['Mã vật tư','Tên','Nhóm','Đơn vị'],...D.vt.map(v=>[v.ma,v.ten,v.nhom,v.dvt])];
   try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));await logIt('Chép bảng sao lưu');toast('Đã chép. Dán vào Excel là ra bảng.')}catch(e){toast('Máy không cho chép')}};
 }
+const mkGoiY=p=>{const b=(p.ten_dn||p.ma_hs).toLowerCase();let n='';const r=new Uint32Array(6);crypto.getRandomValues(r);for(const x of r){n+=x%10;if((b+n).length>=8&&n.length>=4)break}return b+n};
 function accDialog(id,mode,after){
  const p=P(id),d=$('#dlg');
- d.innerHTML=`<h3>${mode==='create'?'Tạo tài khoản':'Đặt lại mật khẩu'}: ${esc(p.ho_ten)}</h3><p class="sm mute">Tên đăng nhập: <b>${esc(p.ten_dn||p.ma_hs)}</b> (hoặc ${esc(p.ma_hs)}). Mật khẩu ít nhất 8 ký tự. Báo riêng cho người đó và nhắc họ bấm "Đổi mật khẩu" sau lần đăng nhập đầu.</p>
- <label for="a1">Mật khẩu</label><input id="a1" type="password" autocomplete="new-password"><label for="a2" style="margin-top:8px">Nhập lại</label><input id="a2" type="password" autocomplete="new-password">
+ d.innerHTML=`<h3>${mode==='create'?'Tạo tài khoản':'Đặt lại mật khẩu'}: ${esc(p.ho_ten)}</h3><p class="sm mute">Tên đăng nhập: <b>${esc(p.ten_dn||p.ma_hs)}</b>. Mật khẩu gợi ý là tên + 4 số ngẫu nhiên, chị sửa được (ít nhất 8 ký tự). Mật khẩu này được lưu để chị xem lại và chụp phiếu gửi người đó; <b>khi người đó tự đổi mật khẩu thì web xóa bản lưu</b>.</p>
+ <label for="a1">Mật khẩu</label><div class="row"><input id="a1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(mkGoiY(p))}" style="flex:1 1 200px"><button id="a3" type="button">Gợi ý khác</button></div>
  <p id="ae" class="sm" style="color:var(--bad);min-height:20px"></p><div class="row"><button class="pri" id="as">${mode==='create'?'Tạo tài khoản':'Lưu mật khẩu mới'}</button><button id="ac">Hủy</button></div>`;
- d.showModal();$('#ac').onclick=()=>d.close();
- $('#as').onclick=async()=>{const a=$('#a1').value;if(a.length<8){$('#ae').textContent='Cần ít nhất 8 ký tự';return}if(a!==$('#a2').value){$('#ae').textContent='Hai mật khẩu không giống nhau';return}
-  $('#as').disabled=true;try{await fn({action:mode,ma_hs:id,password:a});if(mode==='create'){D.staff=await qAll(()=>sb.from('khung_staff').select('*').order('ma_hs'))}d.close();toast(mode==='create'?'Đã tạo tài khoản cho '+p.ho_ten:'Đã đặt lại mật khẩu');after()}catch(e){$('#ae').textContent=e.message;$('#as').disabled=false}};
+ d.showModal();$('#ac').onclick=()=>d.close();$('#a3').onclick=()=>{$('#a1').value=mkGoiY(p)};
+ $('#as').onclick=async()=>{const a=$('#a1').value.trim();if(a.length<8){$('#ae').textContent='Cần ít nhất 8 ký tự';return}
+  $('#as').disabled=true;try{await fn({action:mode,ma_hs:id,password:a});if(mode==='create'){D.staff=await qAll(()=>sb.from('khung_staff').select('*').order('ma_hs'))}
+   try{await q(sb.from('khung_mk_tam').upsert({ma_hs:id,mk:a,tao_luc:new Date().toISOString()}));D.mk=(D.mk||[]).filter(x=>x.ma_hs!==id);D.mk.push({ma_hs:id,mk:a})}catch(e){}
+   d.close();toast(mode==='create'?'Đã tạo tài khoản cho '+p.ho_ten:'Đã đặt lại mật khẩu');after();phieuDialog(id)}catch(e){$('#ae').textContent=e.message;$('#as').disabled=false}};
+}
+function phieuDialog(id){
+ const p=P(id),m=(D.mk||[]).find(x=>x.ma_hs===id),d=$('#dlg');
+ d.innerHTML=`<div id="phieu" style="background:#fff;color:#111;border:2px solid #1f6feb;border-radius:14px;padding:18px 20px;max-width:360px;margin:auto;font-family:system-ui,sans-serif">
+  <div style="text-align:center"><img src="logo-ttpc.png" alt="TTPC" style="width:120px"><div style="font-weight:800;font-size:20px;color:#1f6feb">TTPC GROUP</div><div style="font-size:13px;color:#555">Phiếu đăng nhập web công ty</div></div>
+  <table style="width:100%;margin-top:12px;font-size:16px;border-collapse:collapse">
+   <tr><td style="padding:6px 0;color:#555">Họ tên</td><td style="text-align:right"><b>${esc(p.ho_ten)}</b></td></tr>
+   <tr><td style="padding:6px 0;color:#555">Địa chỉ web</td><td style="text-align:right"><b>web.ttpc.t2tvina.com</b></td></tr>
+   <tr><td style="padding:6px 0;color:#555">Tên đăng nhập</td><td style="text-align:right;font-size:19px"><b>${esc(p.ten_dn||p.ma_hs)}</b></td></tr>
+   <tr><td style="padding:6px 0;color:#555">Mật khẩu</td><td style="text-align:right;font-size:19px"><b>${m?esc(m.mk):'(người này đã tự đổi)'}</b></td></tr></table>
+  <p style="font-size:13px;color:#333;margin:10px 0 0">Đăng nhập xong, bấm <b>Đổi mật khẩu</b> ở đầu trang để đặt mật khẩu riêng. Điện thoại: mở link bằng Safari/Chrome, chọn "Thêm vào màn hình chính" để dùng như app.</p></div>
+  <p class="sm mute" style="text-align:center">Chụp màn hình phiếu này gửi riêng cho ${esc(p.ho_ten)} (Zalo cá nhân, không gửi vào nhóm).</p>
+  <div class="row" style="justify-content:center"><button id="pc">Đóng</button></div>`;
+ d.showModal();$('#pc').onclick=()=>d.close();
 }
 
 /* ---------- Sao lưu theo phân hệ: mỗi phân hệ một file Excel (.xlsx) đủ dữ liệu, mở được trên Google Drive ---------- */
