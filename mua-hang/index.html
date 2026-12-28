@@ -722,6 +722,19 @@ setInterval(pull,30000);document.addEventListener('visibilitychange',pull);
 window.__MH={flush,pull,snap,ev:x=>eval(x)};
 }
 
+/* ---- quyền 3 mức (khung): tab "Chỉ xem" thì ẩn/khóa nút thêm, sửa, xóa, duyệt ---- */
+{
+const ME=window.__R.ME,ED=t=>!ME.canEdit||ME.canEdit(t);
+const SAFE=new Set(['tab','cls','csv','goDuyet','goN','noti','printD','printp','tdCsv','tdView','viewD','viewp']);
+const lock=root=>{if(ED(S.tab))return;
+ root.querySelectorAll('[data-a]').forEach(b=>{if(!SAFE.has(b.dataset.a))b.style.display='none'});
+ root.querySelectorAll('input,select,textarea').forEach(e=>{if(e.dataset.f===undefined&&e.id!=='who'&&!e.closest('header'))e.disabled=true});
+ const m=$('main');if(root===m&&!m.querySelector('.xem-note'))m.insertAdjacentHTML('afterbegin','<p class="hint xem-note" style="background:#fff8e1;padding:6px 10px;border-radius:8px">Tab này anh/chị được quyền <b>chỉ xem</b>.</p>')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||ED(S.tab)||SAFE.has(b.dataset.a))return;e.preventDefault();e.stopImmediatePropagation();toast('Tab này anh/chị chỉ được xem')},true);
+const r0=render;render=function(){r0();lock($('main'))};
+new MutationObserver(()=>{const d=$('dlg');if(d&&d.open)lock(d)}).observe($('dlg'),{childList:true,subtree:false,attributes:true,attributeFilter:['open']});
+}
+
 render();
 };
 </script>
