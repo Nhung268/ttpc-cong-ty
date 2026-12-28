@@ -4100,7 +4100,8 @@ R.don.forEach(takeO);
 R.khRows.forEach(r=>snap.K.set(r.k,J(r.data)));
 const HV={hist:()=>S.hist.filter(h=>!h.old),histOld:()=>S.hist.filter(h=>h.old)};
 snap.TM=J(S.tm);snap.KV={};{const g=kvGet();Object.entries(g).forEach(([k,v])=>snap.KV[k]={j:J(v),d:JSON.parse(J(v)),v:KVR[k]?KVR[k].version:null})}
-snap.C={cfg:J(R.cfg.cfg||null),mc:J(R.cfg.mc||null),hist:J(HV.hist()),histOld:J(HV.histOld())};
+/* 28/12: so với bản đã gộp mặc định trên máy, để mở trang không tự ghi lại cài đặt */
+snap.C={cfg:J(S.cfg),mc:J(S.mc),hist:J(HV.hist()),histOld:J(HV.histOld())};
 const maOf=n=>(S.staff.find(s=>s.n===n)||{}).ma;
 let tmr=null,busy=false,again=false;
 window.__SAVE=()=>{clearTimeout(tmr);tmr=setTimeout(flush,300)};
@@ -4151,6 +4152,7 @@ async function flush(){if(busy){again=true;return}busy=true;
    if(!e2&&!c.ma){c.ma=ma;snap.K.set(c.k,'');__SAVE()}}
   /* cấu hình chung */
   for(const k of ['cfg','mc','hist','histOld']){const v=HV[k]?HV[k]():S[k],j=J(v);if(snap.C[k]===j)continue;
+   if(k!=='hist'&&ME.role!=='admin'&&!CE('perm'))continue;/* cài đặt chung: chỉ Admin hoặc người được làm mục Phân quyền & cài đặt */
    const{error}=await sb.from('cs1_cfg').upsert({k,data:v});if(!error)snap.C[k]=j;else toast('Chưa lưu được '+k+': '+error.message)}
   /* Thương mại: chỉ Admin/TGĐ (máy chủ chặn người khác) */
   if(can('tm_all')){const j=J(S.tm);if(snap.TM!==j){const{error}=await sb.from('cs1_tm').upsert({k:'tm',data:S.tm});if(!error)snap.TM=j;else toast('Chưa lưu được Thương mại: '+error.message)}}
