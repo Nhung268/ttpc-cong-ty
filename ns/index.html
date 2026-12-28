@@ -2861,11 +2861,15 @@ window.__NS_GET=()=>S;window.__NS_RENDER=()=>render();window.__NS_H={Clk,Chg};
  const allRead=()=>Object.keys(ROLES).filter(k=>ROLES[k].includes(role));
  /* tab "Chỉ xem": khóa nút/ô có lưu dữ liệu; nếu vẫn có thay đổi thì trả về bản trên máy chủ */
  const NAV=/^(sub|tab|grp|go|open|xem|see|copy|print|mPrint|pdgO|pdgBack|pdgHd|pdgP|nlCopy|nlD|nlS|bctZalo|nsXuat|dlg|close|pg|page|loc|filter|q$|thang|month|nam$)/i;
- const mut=(f,n)=>!!f&&!NAV.test(n||'')&&/save\(/.test(String(f));
+ const MUTN=/^(new|add|del|rm|xoa|cand|them|tao|sua|edit|duyet|chot|luu|save|ok|huy|tra|nhap|imp|up)/i;
+ const mut=(f,n)=>!!f&&!NAV.test(n||'')&&(/save\(/.test(String(f))||MUTN.test(n||''));
  function lock(){const S=window.__NS_GET&&window.__NS_GET(),H=window.__NS_H;if(!S||!H)return;const ro=!canEd(S.tab);document.body.classList.toggle('ns-chixem',ro);if(!ro)return;
-  const main=document.querySelector('main')||document.body;
+  const roots=[document.querySelector('main')||document.body,document.getElementById('dlg')].filter(Boolean);
+  roots.forEach(main=>{
+  /* ô nhập của biểu mẫu (không phải ô lọc/tìm) cũng khóa */
+  main.querySelectorAll('input:not([data-ch]),select:not([data-ch]),textarea:not([data-ch])').forEach(el=>{if(!el.disabled&&el.type!=='search'&&!el.closest('[data-nav]'))el.disabled=true});
   main.querySelectorAll('[data-c]').forEach(el=>{if(!el.dataset.nsro&&mut(H.Clk[el.dataset.c],el.dataset.c)){el.dataset.nsro=1;el.style.display='none'}});
-  main.querySelectorAll('[data-ch],[contenteditable=true]').forEach(el=>{if(el.isContentEditable||mut(H.Chg[el.dataset.ch],el.dataset.ch))el.setAttribute(el.isContentEditable?'contenteditable':'disabled',el.isContentEditable?'false':'')})}
+  main.querySelectorAll('[data-ch],[contenteditable=true]').forEach(el=>{if(el.isContentEditable||mut(H.Chg[el.dataset.ch],el.dataset.ch))el.setAttribute(el.isContentEditable?'contenteditable':'disabled',el.isContentEditable?'false':'')})})}
  let lk=0;new MutationObserver(()=>{clearTimeout(lk);lk=setTimeout(lock,30)}).observe(document.documentElement,{childList:true,subtree:true});
  function revert(){const S=window.__NS_GET();const R={};allRead().forEach(k=>{if(BASE[k])R[k]=BASE[k]});const N=join(R);LOCAL.forEach(x=>{if(S[x]!==undefined)N[x]=S[x]});['users','perm'].forEach(x=>N[x]=S[x]);Object.keys(S).forEach(x=>delete S[x]);Object.assign(S,N);if(window.__NS_RENDER)try{window.__NS_RENDER()}catch(e){}}
  const badge=document.createElement('div');badge.style.cssText='position:fixed;right:12px;bottom:12px;background:#fff;border:1px solid #ccd;border-radius:8px;padding:6px 10px;font:13px system-ui;z-index:50;box-shadow:0 2px 6px #0002';badge.textContent='Đã lưu trên máy chủ';
