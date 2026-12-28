@@ -4146,7 +4146,7 @@ async function flush(){if(busy){again=true;return}busy=true;
    snap.K.set(c.k,j);
    const ma=c.ma||('KH-'+c.k.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12));
    const row={ma,ten:c.n,mst:c.mst||null,lien_he:c.ct||null,sdt:c.sdt||null,email:c.email||null,vat_pct:c.vat??null,han_no_ngay:c.term??null,tiem_nang:!!c.tn};
-   if(!c.ma){row.dung=['cnc'];row.loai='Công ty'}
+   if(!c.ma){row.dung=['cnc'];row.loai='Công ty';row.nhom=ma}
    const{error:e2}=await sb.from('khung_customer').upsert(row,{onConflict:'ma'});
    if(!e2&&!c.ma){c.ma=ma;snap.K.set(c.k,'');__SAVE()}}
   /* cấu hình chung */
