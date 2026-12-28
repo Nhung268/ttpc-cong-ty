@@ -156,9 +156,9 @@ function qcalc(l){const c=l.chi_tiet||{},sl=num(l.sl)||0,s1=sl||1,nb=num(l.pct_n
 function lnOf(don,von,nb,kh,gg,s1,sl){const u=don-von-don*(nb+kh)/100-gg/s1;return {lnU:u,lnP:don?u/don*100:0,lnT:u*sl}}
 
 // ===================== Khung trang =====================
-/* chủ 28/12: quản lý (Mr Thắng) chỉ thấy Đơn hàng + Kho (chỉ xem tồn kho nguyên vật liệu) */
+/* chủ 28/12: quản lý (Mr Thắng) chỉ thấy Báo giá, Đơn hàng + Kho (chỉ xem tồn kho nguyên vật liệu) */
 const QLH=R==='ql'&&!isAd;
-const TABS=[['tq','Tổng quan',!QLH],['bg','Báo giá',CAN.bg&&!QLH],['dh','Đơn hàng',true],['kho','Kho',true],['cd','Cài đặt & phân quyền',CAN.cd]].filter(t=>t[2]);
+const TABS=[['tq','Tổng quan',!QLH],['bg','Báo giá',CAN.bg],['dh','Đơn hàng',true],['kho','Kho',true],['cd','Cài đặt & phân quyền',CAN.cd]].filter(t=>t[2]);
 let TAB=(location.hash.slice(1)||TABS[0][0]);if(!TABS.some(t=>t[0]===TAB))TAB=TABS[0][0];
 function nav(){$('#nav').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" aria-current="${k===TAB}">${t}</button>`).join('')}
 $('#nav').onclick=e=>{const k=e.target.dataset.t;if(!k)return;TAB=k;location.hash=k;render()};
