@@ -120,13 +120,37 @@ const DNH={name:'CÔNG TY TNHH DV&amp;TM THIẾT BỊ CÔNG NGHIỆP TTPC',info:
 // Bảng giá (giá thị trường, Admin sửa ở Cài đặt)
 const QP={mat:[{k:'TD',n:'Thép tấm',d:7.85,g:18000},{k:'I2',n:'Inox 201',d:7.93,g:42000},{k:'I3',n:'Inox 304',d:7.93,g:62000},{k:'IB',n:'Inox 304 bóng',d:7.93,g:70000},{k:'NH',n:'Nhôm tấm',d:2.7,g:90000}],
  laser:[{t:0,g:6000},{t:2,g:8000},{t:3,g:10000},{t:4,g:14000},{t:5,g:17000},{t:6,g:22000},{t:8,g:29000},{t:10,g:35000},{t:12,g:45000}],chanT:[{t:0,g:7000},{t:2,g:10000},{t:4,g:15000},{t:8,g:22000}],han:60000,
- sonT:[{t:0,g:11500},{t:1.2,g:8000},{t:1.8,g:7500},{t:2.1,g:6500},{t:3.1,g:5500}],sonTu:.7,sonKg:9000,inoxK:{I2:1.2,I3:1.2,IB:1.2,NH:1.3},nb:4,lnMin:30};
+ sonT:[{t:0,g:11500},{t:1.2,g:8000},{t:1.8,g:7500},{t:2.1,g:6500},{t:3.1,g:5500}],sonTu:.7,sonKg:9000,inoxK:{I2:1.2,I3:1.2,IB:1.2,NH:1.3},nb:4,lnMin:30,
+ gio:{},gioGc:{},hanM:{mig:60000,tig:0,laser:0,que:0},chanM:[{t:0,g:0},{t:2,g:0},{t:4,g:0},{t:8,g:0}],mayK:[]};
+// Công đoạn báo giá "Theo chi tiết" (chi_tiet.cd = [{m,c,q,g,ht,gc}])
+const CDM={laser:['Cắt laser',[['m','Theo mét cắt'],['ct','Theo chi tiết'],['h','Theo giờ máy']]],chan:['Chấn',[['lan','Theo số lần chấn'],['m','Theo mét chấn (đường chấn dài, dày)'],['h','Theo giờ máy']]],
+ han:['Hàn',[['m','Theo mét hàn'],['h','Theo giờ máy']]],son:['Sơn',[['tu','Nhà sơn (tự sơn)'],['ngoai','Thuê ngoài sơn']]],nguoi:['Nguội',[['cai','Theo cái'],['h','Theo giờ']]],
+ lap:['Lắp ráp',[['cai','Theo cái'],['h','Theo giờ']]],dong:['Đóng gói',[['cai','Theo cái']]],tn:['Thuê ngoài khác',[['cai','Theo cái']]],vc:['Vận chuyển',[['dong','Cả dòng']]],cong:['Công khác',[['cai','Theo cái'],['h','Theo giờ']]]};
+const HANL=[['mig','Hàn MIG'],['tig','Hàn TIG'],['laser','Hàn laser'],['que','Hàn que']];
+const GIO_M=[['laser','Máy cắt laser'],['chan','Máy chấn'],['han_mig','Hàn MIG'],['han_tig','Hàn TIG'],['han_laser','Hàn laser'],['han_que','Hàn que'],['nguoi','Nguội (giờ công)'],['lap','Lắp ráp (giờ công)'],['cong','Công khác (giờ công)']];
+const cdMay=m=>{if(CDM[m])return CDM[m];const x=(QP.mayK||[]).find(y=>'x:'+y.k===m);return [x?x.n:'Máy khác',[['h','Theo giờ máy']]]};
+const cdGioK=r=>r.m==='han'?'han_'+(r.ht||'mig'):r.m;
+const cdGio=r=>{if(String(r.m).startsWith('x:')){const x=(QP.mayK||[]).find(y=>'x:'+y.k===r.m);return x?num(x.gio):0}return num((QP.gio||{})[cdGioK(r)])};
+const cdQL=r=>r.c==='h'?'Số giờ (cả dòng)':r.m==='laser'&&r.c==='m'?'Mét cắt / cái':r.m==='laser'&&r.c==='ct'?'Số chi tiết / cái':r.c==='lan'?'Số lần chấn / cái':r.m==='chan'&&r.c==='m'?'Mét chấn / cái':r.m==='han'?'Mét hàn / cái':'Số lượng / cái';
+const cdDv=r=>r.c==='h'?'đ/giờ':r.c==='lan'?'đ/lần':r.c==='m'?'đ/mét':r.c==='ct'?'đ/chi tiết':r.c==='dong'?'đ cả dòng':r.m==='son'?'đ/cái':'đ/cái';
+function cdCalc(r,x){const day=x.day,mat=x.mat,k=mk(mat);let a=0;
+ if(r.c==='h')a=cdGio(r);
+ else if(r.m==='laser')a=r.c==='m'?tb(QP.laser,day)*k:0;
+ else if(r.m==='chan')a=r.c==='lan'?tb(QP.chanT,day)*k:tb(QP.chanM||[{t:0,g:0}],day)*k;
+ else if(r.m==='han')a=num((QP.hanM||{})[r.ht||'mig'])*(mat==='TD'?1:1.3);
+ else if(r.m==='son')a=x.kg*tb(QP.sonT,day)*(r.c==='tu'?QP.sonTu:1);
+ const cus=r.g!=null&&String(r.g).trim()!=='',u=cus?num(r.g):a,fix=r.m==='son'||r.c==='dong',q=fix?1:(String(r.q??'').trim()===''?(r.c==='cai'||r.c==='ct'?1:0):num(r.q));
+ const t=(r.c==='h'||r.c==='dong')?q*u/x.s1:q*u;return {a,u,q,t,cus,miss:!u}}
+function cdConv(c){const cd=[];if(num(c.met))cd.push({m:'laser',c:'m',q:c.met});if(num(c.chan))cd.push({m:'chan',c:'lan',q:c.chan});
+ if(num(c.han)){const r={m:'han',ht:'mig',c:'m',q:c.han};if(num(QP.han)!==num((QP.hanM||{}).mig))r.g=num(QP.han);cd.push(r)}if(c.son==='tu'||c.son==='ngoai')cd.push({m:'son',c:c.son});
+ ['nguoi','lap','dong','tn','cong'].forEach(k=>{if(num(c[k]))cd.push({m:k,c:'cai',q:'1',g:num(c[k])})});if(num(c.vc))cd.push({m:'vc',c:'dong',g:num(c.vc)});
+ ['met','chan','han','son','nguoi','lap','dong','tn','cong','vc'].forEach(k=>delete c[k]);c.cd=cd}
 
 let SET={},QS=[],QL=[],OL=[],OLA=[],OLH=[],RT=[],KH=[],STAFF=[],SALES=[];
 const qAll=async mk=>{let out=[];for(let i=0;;i+=1000){const d=await q(mk().range(i,i+999));out=out.concat(d||[]);if(!d||d.length<1000)return out}};
 async function load(){
  const [s,qs,ql,ol,rt,kh,st,sl]=await Promise.all([q(sb.from('cs2_setting').select('*')),CAN.bg?qAll(()=>sb.from('cs2_quote').select('*').order('id',{ascending:false})):[],CAN.bg?qAll(()=>sb.from('cs2_quote_line').select('*').order('stt').order('id')):[],qAll(()=>sb.from('cs2_order_line').select('*').order('id')),qAll(()=>sb.from('cs2_return').select('*').order('luc',{ascending:false}).order('id')),qAll(()=>sb.from('khung_customer').select('*').order('ten').order('ma')),q(sb.from('khung_staff').select('ma_hs,ho_ten,dang_lam,chi_nhanh,bo_phan')),q(sb.from('khung_sale').select('ma_hs').eq('area','cs2'))]);
- SET={};s.forEach(r=>SET[r.k]=r.v);Object.assign(QP,SET.bang_gia||{});QS=qs;QL=ql;OLA=ol;OLH=ol.filter(o=>o.huy_ngay);OL=ol.filter(o=>!o.huy_ngay);
+ SET={};s.forEach(r=>SET[r.k]=r.v);Object.assign(QP,SET.bang_gia||{},SET.gia_may||{});QS=qs;QL=ql;OLA=ol;OLH=ol.filter(o=>o.huy_ngay);OL=ol.filter(o=>!o.huy_ngay);
  /* Kế toán TTPC ghi xuất HĐ trong ktc_kv: phủ lên dòng đơn để CS2 thấy Đã xuất (chỉ hiển thị, không ghi đè bảng) */
  try{const mk=await q(sb.rpc('cs2_kt_marks'));const by=new Map(OL.map(o=>[o.ma_dong,o]));(mk||[]).forEach(m=>{const o=by.get(m.id),d=m.d||{};if(!o||!d.inv||!d.inv.d)return;o.hd='D';o.hd_ngay=d.inv.d;if(d.inv.no)o.hd_so=d.inv.no;o._kt=1})}catch(e){}RT=rt;KH=kh;STAFF=st;SALES=sl.map(x=>x.ma_hs);
 }
@@ -146,6 +170,8 @@ const mk=m=>{const x=QP.mat.find(y=>y.k===m);return x&&x.h!=null&&x.h!==''?num(x
 function qcalc(l){const c=l.chi_tiet||{},sl=num(l.sl)||0,s1=sl||1,nb=num(l.pct_noi_bo),kh=num(l.pct_khach),gg=num(l.gg),ln=l.pct_ln==null||l.pct_ln===''?QP.lnMin:num(l.pct_ln),den=1-(nb+kh+ln)/100;
  let von=null,son=0,sug=null,don;
  if(l.cach==='ct'){const mt=QP.mat.find(x=>x.k===c.mat)||QP.mat[0],day=num(c.day);const kg=day*num(c.dai)*num(c.rong)*mt.d/1e6;
+  if(Array.isArray(c.cd)){const vl=c.phoi==='kh'?0:kg*mt.g,x={day,mat:c.mat||'TD',kg,s1};von=vl+c.cd.reduce((a,r)=>a+cdCalc(r,x).t,0);
+   sug=den>0?Math.ceil((von+gg/s1)/den/500)*500:0;don=num(l.gia_chot)||sug;return {kg,vl,von,sug,don,tien:don*sl,...lnOf(don,von,nb,kh,gg,s1,sl)}}
   const vl=c.phoi==='kh'?0:kg*mt.g,cat=num(c.met)*tb(QP.laser,day)*mk(c.mat),ch=num(c.chan)*tb(QP.chanT,day)*mk(c.mat),han=num(c.han)*QP.han*(c.mat==='TD'?1:1.3),sk=tb(QP.sonT,day),
    sn=c.son==='tu'?kg*sk*QP.sonTu:c.son==='ngoai'?kg*sk:0;von=vl+cat+ch+han+sn+num(c.tn)+num(c.cong)+num(c.nguoi)+num(c.lap)+num(c.dong)+num(c.vc)/s1;
   sug=den>0?Math.ceil((von+gg/s1)/den/500)*500:0;don=num(l.gia_chot)||sug;return {kg,von,sug,don,tien:don*sl,...lnOf(don,von,nb,kh,gg,s1,sl)}}
@@ -188,14 +214,39 @@ function bindTqDang(){tqKho();const b=$('#tqIn');if(b)b.onclick=()=>printHtml(`<
 let BGF={s:'',st:''};
 function qTot(Q,lines){const t=lines.reduce((a,l)=>a+qcalc(l).tien,0),v=Math.round(t*num(Q.vat)/100);return {t,vat:v,all:t+v}}
 function rBg(){const L=QS.filter(x=>(!BGF.st||x.trang_thai===BGF.st)&&(!BGF.s||(x.so+' '+x.khach_ten).toLowerCase().includes(BGF.s.toLowerCase())));
- $('#main').innerHTML=`<div class="card"><div class="row"><input id="bS" placeholder="Tìm số BG, khách" value="${esc(BGF.s)}" style="max-width:260px"><select id="bSt" style="max-width:200px"><option value="">Mọi trạng thái</option>${Object.entries(QST).map(([k,v])=>`<option value="${k}"${BGF.st===k?' selected':''}>${v}</option>`).join('')}</select>${CAN.sell?'<button class="pri" id="bNew">+ Báo giá mới</button>':''}</div></div>
+ $('#main').innerHTML=`<div class="card"><div class="row"><input id="bS" placeholder="Tìm số BG, khách" value="${esc(BGF.s)}" style="max-width:260px"><select id="bSt" style="max-width:200px"><option value="">Mọi trạng thái</option>${Object.entries(QST).map(([k,v])=>`<option value="${k}"${BGF.st===k?' selected':''}>${v}</option>`).join('')}</select>${CAN.sell?'<button class="pri" id="bNew">+ Báo giá mới</button>':''}<button id="bGm">Giá giờ máy &amp; công đoạn</button></div></div>
  <div class="scroll"><table class="t"><tr><th>Số BG</th><th>Ngày</th><th>Khách</th><th class="n">Tổng (chưa VAT)</th><th>VAT</th><th>Trạng thái</th><th>Phụ trách</th><th></th></tr>
  ${L.map(x=>{const ls=QL.filter(l=>l.quote_id===x.id),T=qTot(x,ls);return `<tr><td><b>${esc(x.so)}</b>${x.khoa?' <span class="tag">🔒 khoá</span>':''}</td><td>${dvn(x.ngay)}</td><td>${esc(x.khach_ten)}</td><td class="n">${money(T.t)}</td><td>${x.vat?x.vat+'%':'Không HĐ'}</td><td>${QST[x.trang_thai]||x.trang_thai}</td><td>${esc(x.phu_trach_ten||'')}</td><td><button data-o="${x.id}">Mở</button></td></tr>`}).join('')||'<tr><td colspan="8" class="mute">Chưa có báo giá.</td></tr>'}</table></div>`;
  $('#bS').oninput=e=>{BGF.s=e.target.value;clearTimeout(rBg.t);rBg.t=setTimeout(()=>{rBg();$('#bS').focus();$('#bS').setSelectionRange(99,99)},300)};
  $('#bSt').onchange=e=>{BGF.st=e.target.value;rBg()};
- const n=$('#bNew');if(n)n.onclick=()=>openQ(null);
+ const n=$('#bNew');if(n)n.onclick=()=>openQ(null);$('#bGm').onclick=rGm;
  $$('[data-o]').forEach(b=>b.onclick=()=>openQ(+b.dataset.o))}
 
+function rGm(){const ed=isAd||R==='ql',d=ed?'':' disabled',G=QP.gio||{},GC=QP.gioGc||{},H=QP.hanM||{};
+ const tbl=(id,T,lab)=>`<table class="t" style="max-width:420px"><tr><th>Từ độ dày (mm)</th><th>${lab}</th></tr><tbody id="${id}">${T.map(r=>tRow(r,d)).join('')}</tbody></table>${ed?`<button type="button" data-addt="${id}">+ Thêm mức dày</button>`:''}`;
+ $('#main').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Giá giờ máy &amp; công đoạn (dùng khi báo giá "Theo chi tiết")</h3><button id="gmBack">← Quay lại báo giá</button></div>
+ <p class="mute">${ed?'Admin và quản lý sửa được. Sửa xong bấm "Lưu" ở cuối trang. Báo giá đang soạn sẽ tính theo giá mới; báo giá đã chốt giữ nguyên.':'Chỉ Admin và quản lý sửa được bảng này. Khi báo giá, sale vẫn sửa được ô "Giá tùy chỉnh" trên từng dòng.'}</p>
+ <h4>1. Giá 1 giờ máy chạy</h4><p class="mute" style="margin-top:0">Nhập 1 con số cho mỗi máy (đã gồm điện, công thợ đứng máy, vật tư tiêu hao như khí, dây hàn, que…). Ghi chú để ghi giá đó gồm những gì.</p>
+ <table class="t" style="max-width:900px"><tr><th>Máy / công việc</th><th>Giá 1 giờ (đ)</th><th>Ghi chú</th><th>Ẩn</th></tr><tbody id="gmG">${GIO_M.map(([k,n])=>`<tr data-gk="${k}"><td>${n}</td><td><input class="vnd" value="${G[k]??''}" style="max-width:140px"${d}></td><td><input value="${esc(GC[k]||'')}"${d}></td><td></td></tr>`).join('')}
+ ${(QP.mayK||[]).map(y=>mRow(y,d)).join('')}</tbody></table>${ed?'<button type="button" id="gmAddM">+ Thêm máy khác</button>':''}
+ <h4>2. Hàn theo mét (đ/mét, thép; inox, nhôm × 1,3)</h4><div class="grid" style="max-width:900px">${HANL.map(([k,n])=>`<div><label>${n}<input class="vnd" data-hm="${k}" value="${H[k]??''}"${d}></label></div>`).join('')}</div>
+ <h4>3. Cắt laser theo mét (đ/mét cắt, thép)</h4>${tbl('gmL',QP.laser,'Giá / mét cắt')}
+ <h4>4. Chấn theo số lần (đ/lần, thép)</h4>${tbl('gmC',QP.chanT,'Giá / lần chấn')}
+ <h4>5. Chấn theo mét (đ/mét chấn, thép), dùng cho hàng đường chấn dài, dày</h4>${tbl('gmCM',QP.chanM||[],'Giá / mét chấn')}
+ <p class="mute">Inox, nhôm nhân hệ số laser/chấn ở Cài đặt › Vật liệu (inox 1,2, nhôm 1,3).</p>${ed?'<button class="pri" id="gmSave">Lưu</button>':''}</div>`;
+ $('#gmBack').onclick=rBg;if(!ed)return;
+ $('#gmAddM').onclick=()=>$('#gmG').insertAdjacentHTML('beforeend',mRow({},''));
+ $$('[data-addt]').forEach(b=>b.onclick=()=>$('#'+b.dataset.addt).insertAdjacentHTML('beforeend',tRow({},'')));
+ const rd=id=>[...$$('#'+id+' tr')].map(tr=>{const i=tr.querySelectorAll('input');return {t:num(i[0].value),g:num(i[1].value),e:i[1].value.trim()}}).filter(r=>r.e!=='').map(({t,g})=>({t,g})).sort((a,b)=>a.t-b.t);
+ $('#gmSave').onclick=async()=>{const gio={},gioGc={},mayK=[],used=new Set((QP.mayK||[]).map(y=>y.k));
+  for(const tr of $$('#gmG tr')){const i=tr.querySelectorAll('input');if(tr.dataset.gk){if(i[0].value.trim())gio[tr.dataset.gk]=num(i[0].value);if(i[1].value.trim())gioGc[tr.dataset.gk]=i[1].value.trim();continue}
+   const n=i[0].value.trim();if(!n)continue;let k=tr.dataset.mk;if(!k){let j=1;while(used.has('M'+j))j++;k='M'+j;used.add(k)}mayK.push({k,n,gio:num(i[1].value),gc:i[2].value.trim(),an:i[3].checked||undefined})}
+  const hanM={};HANL.forEach(([k])=>hanM[k]=num($(`[data-hm="${k}"]`).value));const laser=rd('gmL'),chanT=rd('gmC'),chanM=rd('gmCM');
+  if(!laser.length||!chanT.length)return toast('Bảng laser và chấn theo lần cần ít nhất 1 mức');
+  const v={gio,gioGc,mayK,hanM,laser,chanT,chanM:chanM.length?chanM:[{t:0,g:0}]};
+  try{await q(sb.from('cs2_setting').upsert({k:'gia_may',v,sua_luc:new Date().toISOString()}));SET.gia_may=v;Object.assign(QP,v);toast('Đã lưu giá máy & công đoạn');rGm()}catch(e){toast(e.message)}}}
+function tRow(r,d){return `<tr><td><input value="${r.t??''}" style="max-width:100px"${d}></td><td><input class="vnd" value="${r.g??''}" style="max-width:140px"${d}></td></tr>`}
+function mRow(y,d){return `<tr data-mk="${esc(y.k||'')}"><td><input value="${esc(y.n||'')}" placeholder="Tên máy (VD Máy đột dập)"${d}></td><td><input class="vnd" value="${y.gio??''}" style="max-width:140px"${d}></td><td><input value="${esc(y.gc||'')}"${d}></td><td><input type="checkbox"${y.an?' checked':''}${d}></td></tr>`}
 function nextSo(){const d=today(),pre='BG-'+d.slice(2,4)+d.slice(5,7)+'-';const n=QS.filter(x=>x.so.startsWith(pre)).map(x=>parseInt(x.so.slice(pre.length))||0).reduce((a,b)=>Math.max(a,b),0);return pre+String(n+1).padStart(3,'0')}
 let Q=null,QLN=[];
 function openQ(id,copy){
@@ -203,18 +254,28 @@ function openQ(id,copy){
  else{const pt=SET.bg_phu_trach||{};Q={so:nextSo(),ngay:today(),khach_ten:'',khach_ma:null,vat:0,trang_thai:'nhap',dong_dau:false,khoa:false,phu_trach_ten:pt.ten||'',phu_trach_sdt:pt.sdt||'',hieu_luc:'30',giao_hang:'',thanh_toan:'',sale_ma_hs:ME.sale||R==='sale'?ME.ma_hs:null};QLN=[]}
  drawQ()}
 const ro=()=>!CAN.sell||(Q.khoa&&!isAd)||Q.trang_thai==='chot'||Q.trang_thai==='thay_bang';
+function cdHtml(l,i,dis,cq){const ct=l.chi_tiet,d=dis?' disabled':'',x={day:num(ct.day),mat:ct.mat||'TD',kg:cq.kg,s1:num(l.sl)||1};
+ const mays=[...Object.entries(CDM).map(([k,v])=>[k,v[0]]),...(QP.mayK||[]).filter(y=>!y.an).map(y=>['x:'+y.k,y.n])];
+ const so=(k,v,o)=>`<select data-cd="${i}:${k}"${d}>${o.map(([a,b])=>`<option value="${esc(a)}"${String(v??'')===a?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+ const rows=ct.cd.map((r,j)=>{const z=cdCalc(r,x),M=cdMay(r.m),fix=r.m==='son'||r.c==='dong';let mo=mays;if(!mo.some(a=>a[0]===r.m))mo=[...mo,[r.m,M[0]]];
+  return `<tr><td>${so(j+':m',r.m,mo)}${r.m==='han'?' '+so(j+':ht',r.ht||'mig',HANL):''}</td><td>${so(j+':c',r.c,M[1])}</td>
+  <td>${fix?'<span class="mute">—</span>':`<input data-cd="${i}:${j}:q" value="${esc(r.q??'')}" placeholder="${esc(cdQL(r))}" title="${esc(cdQL(r))}" style="max-width:120px"${d}>`}</td>
+  <td class="n">${z.a?money(z.a)+' <span class="mute">'+cdDv(r)+'</span>':(r.c==='cai'||r.c==='ct'||r.c==='dong'?'<span class="mute">nhập giá →</span>':'<span class="bad">chưa có giá</span>')}</td>
+  <td><input class="vnd" data-cd="${i}:${j}:g" value="${esc(r.g??'')}" placeholder="${r.c==='dong'?'tiền cả dòng':'sửa giá'}" style="max-width:120px"${d}></td>
+  <td><input data-cd="${i}:${j}:gc" value="${esc(r.gc??'')}" placeholder="ghi chú"${d}></td><td class="n"><b>${money(z.t)}</b>${z.miss?' <span class="bad">⚠</span>':''}</td><td>${dis?'':`<button data-cdx="${i}:${j}" title="Bỏ công đoạn">✕</button>`}</td></tr>`}).join('');
+ return `<div style="margin-top:8px"><b>Công đoạn</b> <span class="mute">(tiền tính cho 1 cái; theo giờ thì nhập số giờ cho cả dòng, web chia theo số lượng)</span><div class="scroll"><table class="t cdT"><tr><th>Công đoạn / máy</th><th>Cách tính</th><th>Số lượng</th><th class="n">Đơn giá theo bảng</th><th>Giá tùy chỉnh</th><th>Ghi chú</th><th class="n">Tiền / cái</th><th></th></tr>${rows||'<tr><td colspan="8" class="mute">Chưa có công đoạn. Bấm "+ Thêm công đoạn".</td></tr>'}</table></div>${dis?'':`<button type="button" data-cda="${i}">+ Thêm công đoạn</button>`}</div>`}
 function lineHtml(l,i,dis){const c=qcalc(l),bad=c.lnU!=null&&c.lnP<QP.lnMin,d=dis?' disabled':'',ct=l.chi_tiet||{};
  const f=(k,lab,v,ph,w)=>`<div${w?` style="grid-column:span ${w}"`:''}><label>${lab}<input data-i="${i}" data-k="${k}" value="${esc(v??'')}"${ph!=null?` placeholder="${esc(ph)}"`:''}${d}></label></div>`;
  const fc=(k,lab,v,ph)=>f('ct.'+k,lab,v,ph);
  const sel=(k,lab,v,opts)=>`<div><label>${lab}<select data-i="${i}" data-k="${k}"${d}>${opts.map(([a,b])=>`<option value="${a}"${String(v??'')===a?' selected':''}>${b}</option>`).join('')}</select></label></div>`;
  let body=`<div class="grid">${sel('cach','Cách tính',l.cach,[['kg','Theo kg'],['chiec','Theo chiếc'],['ct','Theo chi tiết'],['san','Hàng có sẵn']])}${f('ten','Tên hàng',l.ten,'',2)}${f('ma','Mã hàng',l.ma)}${l.cach==='kg'?'':f('dvt','ĐVT',l.dvt,'Cái')}${f('sl',l.cach==='kg'?'Số kg':'Số lượng',l.sl)}${f('giao','Giao hàng',l.giao,'VD 7 ngày')}${f('ghi_chu','Ghi chú',l.ghi_chu)}</div>`;
- if(l.cach==='ct')body+=`<fieldset><legend>Chi tiết gia công</legend><div class="grid">${sel('ct.phoi','Phôi',ct.phoi||'',[['','Phôi TTPC'],['kh','Khách mang phôi']])}${sel('ct.mat','Vật liệu',ct.mat||'TD',QP.mat.filter(m=>!m.an||m.k===(ct.mat||'TD')).map(m=>[m.k,esc(m.n)]))}${fc('matTen','Tên vật liệu in báo giá',ct.matTen,(QP.mat.find(m=>m.k===(ct.mat||'TD'))||QP.mat[0]).n)}${fc('day','Dày (mm)',ct.day)}${fc('dai','Dài (mm)',ct.dai)}${fc('rong','Rộng (mm)',ct.rong)}${fc('met','Mét cắt laser',ct.met)}${fc('chan','Số lần chấn',ct.chan)}${fc('han','Mét hàn',ct.han)}${sel('ct.son','Sơn',ct.son||'',[['','Không sơn'],['tu','Nhà sơn (tự sơn)'],['ngoai','Thuê ngoài sơn']])}${fc('nguoi','Nguội / cái (đ)',ct.nguoi)}${fc('lap','Lắp ráp / cái (đ)',ct.lap)}${fc('dong','Đóng gói / cái (đ)',ct.dong)}${fc('vc','Vận chuyển cả dòng (đ)',ct.vc)}${fc('tn','Thuê ngoài khác / cái (đ)',ct.tn)}${fc('cong','Công khác / cái (đ)',ct.cong)}</div><p class="mute" style="margin:4px 0 0">Khối lượng ${nf(c.kg,2)} kg · Giá vốn ${money(c.von)} đ/cái${ct.phoi==='kh'?' · phôi khách mang, không tính vật liệu':''}</p></fieldset>`;
+ if(l.cach==='ct')body+=`<fieldset><legend>Chi tiết gia công</legend><div class="grid">${sel('ct.phoi','Phôi',ct.phoi||'',[['','Phôi TTPC'],['kh','Khách mang phôi']])}${sel('ct.mat','Vật liệu',ct.mat||'TD',QP.mat.filter(m=>!m.an||m.k===(ct.mat||'TD')).map(m=>[m.k,esc(m.n)]))}${fc('matTen','Tên vật liệu in báo giá',ct.matTen,(QP.mat.find(m=>m.k===(ct.mat||'TD'))||QP.mat[0]).n)}${fc('day','Dày (mm)',ct.day)}${fc('dai','Dài (mm)',ct.dai)}${fc('rong','Rộng (mm)',ct.rong)}${Array.isArray(ct.cd)?'':`${fc('met','Mét cắt laser',ct.met)}${fc('chan','Số lần chấn',ct.chan)}${fc('han','Mét hàn',ct.han)}${sel('ct.son','Sơn',ct.son||'',[['','Không sơn'],['tu','Nhà sơn (tự sơn)'],['ngoai','Thuê ngoài sơn']])}${fc('nguoi','Nguội / cái (đ)',ct.nguoi)}${fc('lap','Lắp ráp / cái (đ)',ct.lap)}${fc('dong','Đóng gói / cái (đ)',ct.dong)}${fc('vc','Vận chuyển cả dòng (đ)',ct.vc)}${fc('tn','Thuê ngoài khác / cái (đ)',ct.tn)}${fc('cong','Công khác / cái (đ)',ct.cong)}`}</div>${Array.isArray(ct.cd)?cdHtml(l,i,dis,c):''}<p class="mute" style="margin:4px 0 0">Khối lượng ${nf(c.kg,2)} kg${Array.isArray(ct.cd)&&ct.phoi!=='kh'?` · Vật liệu ${money(c.vl)} đ/cái`:''} · Giá vốn ${money(c.von)} đ/cái${ct.phoi==='kh'?' · phôi khách mang, không tính vật liệu':''}</p></fieldset>`;
  if(l.cach==='kg')body+=`<fieldset><legend>Sơn</legend><div class="grid">${sel('son','Sơn',l.son||'khong',[['khong','Không sơn'],['thue','Thuê sơn'],['tu','Tự sơn ('+Math.round(QP.sonTu*100)+'%)']])}${f('son_gia','Giá thuê sơn / kg',l.son_gia,String(QP.sonKg))}</div></fieldset>`;
  const vonF=l.cach==='ct'?'':f('gia_von',l.cach==='kg'?'Giá vốn / kg (vật liệu + gia công)':'Giá vốn / '+(l.dvt||'cái'),l.gia_von,'để tính lãi');
  const res=c.lnU==null?'<span class="mute">Nhập giá vốn để web tính giá gợi ý và kiểm tra lợi nhuận.</span>':`${c.sug?`Giá gợi ý <b>${money(c.sug)}</b> · `:''}Đơn giá bán <b>${money(c.don)}</b> · Vốn ${money(c.von)} · LN <b class="${bad?'bad':'good'}">${money(c.lnU)} (${nf(c.lnP,1)}%)</b>${bad?` <span class="tag r">⚠ dưới ${QP.lnMin}% giá bán</span>`:''}`;
  body+=`<fieldset><legend>Giá bán, lợi nhuận (nội bộ, không in ra)</legend><div class="grid">${vonF}${f('pct_noi_bo','% nội bộ',l.pct_noi_bo,String(QP.nb))}${f('pct_khach','% khách',l.pct_khach,'0')}${f('gg','GG',l.gg,'0')}${f('pct_ln','% LN mong muốn',l.pct_ln,String(QP.lnMin))}${f('gia_chot',l.cach==='kg'?'Đơn giá chốt / kg (trống = gợi ý)':'Đơn giá chốt (trống = gợi ý)',l.gia_chot,c.sug?money(c.sug):'')}</div><p style="margin:6px 0 0">${res} · Thành tiền ${money(c.tien)}</p></fieldset>`;
  return `<div class="qline${bad?' badln':''}"><div class="row" style="justify-content:space-between"><b>Dòng ${i+1}</b>${dis?'':`<button class="red" data-del="${i}">Xoá dòng</button>`}</div>${body}</div>`}
-function drawQ(){const dis=ro(),d=dis?' disabled':'',T=qTot(Q,QLN);let tl=0,tt=0,bad=0;QLN.forEach(l=>{const c=qcalc(l);if(c.lnU!=null){tl+=c.lnT;tt+=c.tien;if(c.lnP<QP.lnMin)bad++}});
+function drawQ(){if(!ro())QLN.forEach(l=>{if(l.cach==='ct'){l.chi_tiet=l.chi_tiet||{};if(!Array.isArray(l.chi_tiet.cd))cdConv(l.chi_tiet)}});const dis=ro(),d=dis?' disabled':'',T=qTot(Q,QLN);let tl=0,tt=0,bad=0;QLN.forEach(l=>{const c=qcalc(l);if(c.lnU!=null){tl+=c.lnT;tt+=c.tien;if(c.lnP<QP.lnMin)bad++}});
  const kh=khBy(Q.khach_ma,Q.khach_ten),sibs=Q.id?QS.filter(x=>x.id!==Q.id&&(x.goc_id===(Q.goc_id||Q.id)||x.id===Q.goc_id)):[];
  dlg(`<h2 style="margin-top:0">Báo giá ${esc(Q.so)} <span class="tag">${QST[Q.trang_thai]}</span>${Q.khoa?'<span class="tag">🔒 đã khoá vì đã gửi khách</span>':''}</h2>
  ${Q.khoa&&!isAd?'<div class="warnbox">Báo giá đã gửi khách nên bị khoá. Muốn đổi giá: bấm "Nhân bản để sửa". Chỉ Admin mở khoá.</div>':''}
@@ -244,6 +305,10 @@ function bindQ(){
   if(k.startsWith('ct.')){l.chi_tiet=l.chi_tiet||{};l.chi_tiet[k.slice(3)]=k==='ct.matTen'?v.trim():v;if(k==='ct.mat')delete l.chi_tiet.matTen}else if(['sl','gia_von','gia_chot','pct_noi_bo','pct_khach','gg','pct_ln','son_gia'].includes(k))l[k]=v===''?null:num(v);else l[k]=v;
   if(k==='cach'&&v==='kg')l.dvt='kg';drawQ()});
  $$('[data-del]').forEach(b=>b.onclick=()=>{readQ();QLN.splice(+b.dataset.del,1);drawQ()});
+ $$('#qLines [data-cd]').forEach(el=>el.onchange=()=>{readQ();const [i,j,k]=el.dataset.cd.split(':'),r=QLN[+i].chi_tiet.cd[+j];r[k]=k==='g'&&el.value.trim()!==''?num(el.value):el.value.trim();
+  if(k==='m'){r.c=cdMay(r.m)[1][0][0];delete r.g;r.q='';if(r.m==='han')r.ht=r.ht||'mig'}if(k==='c'){delete r.g}drawQ()});
+ $$('#qLines [data-cda]').forEach(b=>b.onclick=()=>{readQ();QLN[+b.dataset.cda].chi_tiet.cd.push({m:'laser',c:'m',q:''});drawQ()});
+ $$('#qLines [data-cdx]').forEach(b=>b.onclick=()=>{readQ();const [i,j]=b.dataset.cdx.split(':');QLN[+i].chi_tiet.cd.splice(+j,1);drawQ()});
  const a=$('#qAdd');if(a)a.onclick=()=>{readQ();QLN.push({cach:'chiec',ten:'',dvt:'Cái',sl:1,pct_noi_bo:QP.nb,pct_khach:0,gg:0,pct_ln:QP.lnMin,chi_tiet:{}});drawQ()};
  ['#qVat','#qDau'].forEach(id=>{const e=$(id);if(e)e.onchange=()=>{readQ();drawQ()}});
  const pe=$('#qPt');if(pe)pe.onchange=()=>{const x=bgDs().find(y=>y.ten===pe.value.trim());if(x)$('#qPs').value=x.sdt||''};
