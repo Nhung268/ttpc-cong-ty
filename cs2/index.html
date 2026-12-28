@@ -118,11 +118,12 @@ const QP={mat:[{k:'TD',n:'Thép tấm',d:7.85,g:18000},{k:'I2',n:'Inox 201',d:7.
 let SET={},QS=[],QL=[],OL=[],RT=[],KH=[],STAFF=[],SALES=[];
 const qAll=async mk=>{let out=[];for(let i=0;;i+=1000){const d=await q(mk().range(i,i+999));out=out.concat(d||[]);if(!d||d.length<1000)return out}};
 async function load(){
- const [s,qs,ql,ol,rt,kh,st,sl]=await Promise.all([q(sb.from('cs2_setting').select('*')),CAN.bg?qAll(()=>sb.from('cs2_quote').select('*').order('id',{ascending:false})):[],CAN.bg?qAll(()=>sb.from('cs2_quote_line').select('*').order('stt').order('id')):[],qAll(()=>sb.from('cs2_order_line').select('*').order('id')),qAll(()=>sb.from('cs2_return').select('*').order('luc',{ascending:false}).order('id')),qAll(()=>sb.from('khung_customer').select('*').order('ten').order('ma')),q(sb.from('khung_staff').select('ma_hs,ho_ten,dang_lam')),q(sb.from('khung_sale').select('ma_hs').eq('area','cs2'))]);
+ const [s,qs,ql,ol,rt,kh,st,sl]=await Promise.all([q(sb.from('cs2_setting').select('*')),CAN.bg?qAll(()=>sb.from('cs2_quote').select('*').order('id',{ascending:false})):[],CAN.bg?qAll(()=>sb.from('cs2_quote_line').select('*').order('stt').order('id')):[],qAll(()=>sb.from('cs2_order_line').select('*').order('id')),qAll(()=>sb.from('cs2_return').select('*').order('luc',{ascending:false}).order('id')),qAll(()=>sb.from('khung_customer').select('*').order('ten').order('ma')),q(sb.from('khung_staff').select('ma_hs,ho_ten,dang_lam,chi_nhanh,bo_phan')),q(sb.from('khung_sale').select('ma_hs').eq('area','cs2'))]);
  SET={};s.forEach(r=>SET[r.k]=r.v);Object.assign(QP,SET.bang_gia||{});QS=qs;QL=ql;OL=ol;
  /* Kế toán TTPC ghi xuất HĐ trong ktc_kv: phủ lên dòng đơn để CS2 thấy Đã xuất (chỉ hiển thị, không ghi đè bảng) */
  try{const mk=await q(sb.rpc('cs2_kt_marks'));const by=new Map(OL.map(o=>[o.ma_dong,o]));(mk||[]).forEach(m=>{const o=by.get(m.id),d=m.d||{};if(!o||!d.inv||!d.inv.d)return;o.hd='D';o.hd_ngay=d.inv.d;if(d.inv.no)o.hd_so=d.inv.no;o._kt=1})}catch(e){}RT=rt;KH=kh;STAFF=st;SALES=sl.map(x=>x.ma_hs);
 }
+const thoCS2=all=>STAFF.filter(s=>s.chi_nhanh==='CS2'&&(all||s.dang_lam!==false)).sort((a,b)=>a.ho_ten.localeCompare(b.ho_ten,'vi'));
 const staffName=m=>(STAFF.find(s=>s.ma_hs===m)||{}).ho_ten||m||'';
 const khBy=(ma,ten)=>KH.find(c=>ma&&c.ma===ma)||KH.find(c=>c.ten===ten)||null;
 const isCS1=o=>o.thanh_toan==='NB'||/^NB-CS1$/.test(o.khach_ma||'')||/^CS1/i.test(o.khach_ten||'');
@@ -162,7 +163,7 @@ function rTq(){const t=today(),notG=OL.filter(o=>o.trang_thai!=='G'&&(o.ngay||''
  const qWait=QS.filter(x=>x.trang_thai==='da_gui').length,mon=OL.filter(o=>(o.ngay||'').slice(0,7)===m);
  const li=L=>L.length?`<table class="t"><tr><th>Số đơn</th><th>Khách</th><th>Tên hàng</th><th class="n">SL</th><th>Hẹn giao</th><th>Trạng thái</th></tr>${L.map(o=>`<tr><td>${esc(o.so_don)}</td><td>${esc(o.khach_ten)}</td><td>${esc(o.ten)}</td><td class="n">${nf(o.sl)}</td><td>${dvn(o.hen_giao)}</td><td>${(ST[o.trang_thai]||ST.C)}</td></tr>`).join('')}</table>`:'<p class="mute">Không có.</p>';
  $('#main').innerHTML=`<div class="kpi"><div>Đang làm<b>${notG.filter(o=>o.trang_thai!=='H').length}</b></div><div>Xong chờ giao<b>${notG.filter(o=>o.trang_thai==='H').length}</b></div><div>Trễ hẹn<b class="${late.length?'bad':''}">${late.length}</b></div><div>Dòng đơn tháng này<b>${mon.length}</b></div>${CAN.bg?`<div>Báo giá chờ khách<b>${qWait}</b></div>`:''}</div>
- ${tqDang()}<div class="card"><h3 style="margin-top:0">Đơn trễ hẹn</h3>${li(late)}</div><div class="card"><h3 style="margin-top:0">Sắp đến hạn (3 ngày)</h3>${li(soon)}</div>
+ <div class="card mute" id="tqKho" style="margin-top:14px;padding:10px 14px">Đang tính số xuất kho hôm nay…</div>${tqDang()}<div class="card"><h3 style="margin-top:0">Đơn trễ hẹn</h3>${li(late)}</div><div class="card"><h3 style="margin-top:0">Sắp đến hạn (3 ngày)</h3>${li(soon)}</div>
 `;bindTqDang()}
 
 /* Báo cáo đơn đang làm: 3 nhóm như mẫu báo cáo cuối ngày của kho (28/12/2026) */
@@ -170,7 +171,7 @@ function tqDangHtml(pr){const t=today(),G=[['C','Chưa gia công','#c92a2a'],['D
  return G.map(([k,lb,c])=>{const L=OL.filter(o=>(o.trang_thai||'C')===k&&(o.ngay||'')>=TQ_TU).sort((a,b)=>(a.hen_giao||'9').localeCompare(b.hen_giao||'9')||(a.ngay||'').localeCompare(b.ngay||'')),tot=L.reduce((a,o)=>a+amt(o),0);
   return `<h3 style="margin:14px 0 6px;color:${c}">${lb} <span class="mute" style="font-weight:400">· ${L.length} dòng · ${money(tot)}</span></h3>${L.length?`<div class="scroll"><table class="t"><tr><th>Ngày nhận</th><th>Khách</th><th>Tên hàng</th><th>ĐVT</th><th class="n">SL</th><th class="n">Đơn giá</th><th class="n">Thành tiền</th><th>Hẹn giao</th><th>Tiến độ</th></tr>${L.map(o=>{const late=o.hen_giao&&o.hen_giao<t;return `<tr${pr?'':` data-tqd="${o.id}" style="cursor:pointer" title="Bấm để mở chi tiết"`}><td>${dvn(o.ngay)}</td><td>${esc(o.khach_ten)}</td><td>${esc(o.ten)}</td><td>${esc(o.dvt||'')}</td><td class="n">${nf(o.sl)}</td><td class="n">${money(o.don_gia)}</td><td class="n">${money(amt(o))}</td><td class="${late?'bad':''}">${dvn(o.hen_giao)}${late?' trễ':''}</td><td>${esc(o.tien_do||'')}</td></tr>`}).join('')}<tr><td colspan="6"><b>Tổng</b></td><td class="n"><b>${money(tot)}</b></td><td colspan="2"></td></tr></table></div>`:'<p class="mute">Không có.</p>'}`}).join('')}
 function tqDang(){return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Đơn hàng đang làm (cập nhật theo bảng Đơn hàng)</h3><button id="tqIn">In báo cáo</button></div><p class="mute" style="margin:4px 0 0">Chỉ tính đơn nhận từ 01/12/2026. Kho sửa trạng thái và ô Tiến độ ngay trên bảng Đơn hàng. Bấm vào một dòng để mở chi tiết.</p>${tqDangHtml(false)}</div>`}
-function bindTqDang(){const b=$('#tqIn');if(b)b.onclick=()=>printHtml(`<div style="padding:4px 6px"><h2 style="margin:0">Báo cáo đơn hàng CS2 ngày ${dvn(today())}</h2>${tqDangHtml(true)}</div>`);
+function bindTqDang(){tqKho();const b=$('#tqIn');if(b)b.onclick=()=>printHtml(`<div style="padding:4px 6px"><h2 style="margin:0">Báo cáo đơn hàng CS2 ngày ${dvn(today())}</h2>${tqDangHtml(true)}</div>`);
  $$('[data-tqd]').forEach(r=>r.onclick=()=>{TAB='dh';location.hash='#dh';render();detail(+r.dataset.tqd)})}
 
 // ===================== Báo giá =====================
@@ -432,7 +433,7 @@ function rCd(){const pt=SET.bg_phu_trach||{},bg=SET.bang_gia||{};
 // ===================== KHO VẬT TƯ & CCDC CS2 =====================
 const KTYPES={TD:['Thép tấm',7.85],TK:['Thép mạ kẽm',7.85],I2:['Inox 201',7.93],I3:['Inox 304',7.93],IB:['Inox 304 bóng',7.93],NH:['Nhôm tấm',2.7],HP:['Hộp, ống, cây',0],OC:['Ốc, vít',0],VT:['Vật tư tiêu hao',0],SB:['Sơn bột, hoá chất',0],TB:['Thiết bị, dụng cụ (CCDC)',0],KH:['Khác',0]};
 const KSUB=[['ton','Tồn kho'],['nhap','Nhập kho'],['xuat','Xuất kho'],['phoi','Phôi dư'],['the','Thẻ kho'],['chot','Nhập xuất tồn & kiểm kê'],['dm','Danh mục']];
-const KIND={ban:'Bán cho khách',cs1:'Chuyển nội bộ CS1',sx:'Sản xuất đơn hàng CS2',hong:'Hao hụt / hỏng',khac:'Khác (dùng chung xưởng)'};
+const KIND={sx:'Sản xuất đơn hàng CS2',tho:'Cấp cho thợ (CCDC, tiêu hao)',khac:'Dùng chung xưởng',ban:'Bán cho khách',cs1:'Chuyển nội bộ CS1',hong:'Hao hụt / hỏng'};
 CAN.kho=isAd||['ql','kho'].includes(R);CAN.khoa=isAd||R==='ql';
 let KI=[],KT=[],PD=[],KL=[],NCC=[],KLOADED=false,KSV='ton';
 const KF={q:'',g:'',only:true,the:'',ky:today().slice(0,7),pf:{t:'',d:'',w:'',l:'',all:false}},KK={};
@@ -467,7 +468,7 @@ async function rKho(){
  if(!subs.some(s=>s[0]===KSV))KSV='ton';
  $('#main').innerHTML=`<div class="card"><div class="row seg" id="ks">${subs.map(([k,t])=>`<button data-k="${k}" aria-current="${k===KSV}">${t}</button>`).join('')}<span class="mute" style="margin-left:auto">${CAN.kho?'':'Chị/anh chỉ xem kho, không ghi phiếu.'}</span></div></div><div id="kb"></div>${itemOpts()}${nccOpts()}`;
  $('#ks').onclick=e=>{const k=e.target.dataset.k;if(k){KSV=k;rKho()}};
- ({ton:kTon,nhap:kNhap,xuat:kXuat,phoi:kPhoi,the:kThe,chot:kChot,dm:kDm,imp:()=>kImp()})[KSV]()}
+ ({ton:kTon,nhap:kNhap,xuat:kXuat,phoi:kPhoi,the:kThe,chot:kChot,dm:kDm,imp:()=>kImp(),th:()=>kTh()})[KSV]()}
 async function kreload(){await kload();rKho()}
 
 // ---------- Tồn kho
@@ -549,20 +550,22 @@ function kXuat(){if(!draft.X.length)draft.X=[newLine(),newLine()];const H=KH2.X;
  $('#kb').innerHTML=CAN.kho?`<div class="card"><h3 style="margin-top:0">Phiếu xuất kho</h3><div class="grid">
  <div><label>Ngày xuất<input type="date" id="xNg" value="${esc(H.ngay)}"></label></div>
  <div><label>Xuất cho<select id="xLo">${Object.entries(KIND).map(([k,v])=>`<option value="${k}"${H.kieu===k?' selected':''}>${v}</option>`).join('')}</select></label></div>
- <div><label>Khách / người nhận<input id="xWho" list="whoL" value="${esc(H.who)}"></label><datalist id="whoL">${KH.map(c=>`<option value="${esc(c.ten)}">`).join('')}${STAFF.filter(s=>s.dang_lam!==false).map(s=>`<option value="${esc(s.ho_ten)}">`).join('')}</datalist></div>
+ <div><label>${H.kieu==='tho'?'Thợ nhận (chọn tên)':H.kieu==='ban'||H.kieu==='cs1'?'Khách nhận':H.kieu==='sx'?'Khách của đơn':'Người nhận / ghi chú'}<input id="xWho" list="whoL" value="${esc(H.who)}" placeholder="${H.kieu==='tho'?'gõ vài chữ để chọn thợ CS2':H.kieu==='khac'?'Xưởng CS2':''}"></label><datalist id="whoL">${H.kieu==='tho'?thoCS2().map(s=>`<option value="${esc(s.ho_ten)}">${esc(s.bo_phan||'')}</option>`).join(''):H.kieu==='ban'||H.kieu==='cs1'||H.kieu==='sx'?KH.map(c=>`<option value="${esc(c.ten)}">`).join(''):STAFF.filter(s=>s.dang_lam!==false).map(s=>`<option value="${esc(s.ho_ten)}">`).join('')}</datalist></div>
  <div><label>Số đơn hàng (nếu có)<input id="xDon" list="donL" value="${esc(H.don)}"></label><datalist id="donL">${dons.map(d=>`<option value="${esc(d)}">${esc((OL.find(o=>o.so_don===d)||{}).khach_ten||'')}</option>`).join('')}</datalist></div>
  <div><label>Giá bán tính theo<select id="xGia"><option value="kg"${H.gia==='kg'?' selected':''}>đồng / kg</option><option value="dv"${H.gia==='dv'?' selected':''}>đồng / m² (cây, cái)</option></select></label></div></div>
  <div class="scroll" style="margin-top:10px;max-height:none" id="kL">${linesHtml('X')}</div>
  <div class="row" style="margin-top:8px"><button id="xAdd">+ Thêm dòng</button><button class="pri" id="xSave">Lưu phiếu xuất</button></div>
- <p class="mute">Không lưu được nếu thiếu mã, thiếu số lượng hay xuất quá số đang tồn. Bán khách và xuất cho CS1 phải có giá bán (CS1 tính giá thị trường như bán ngoài). Giá vốn tự lấy theo giá bình quân. Xuất cho sản xuất đơn CS2 thì chọn số đơn để biết vật tư của đơn nào.</p></div>`:'';
+ <p class="mute">Không lưu được nếu thiếu mã, thiếu số lượng hay xuất quá số đang tồn. Bán khách và xuất cho CS1 phải có giá bán (CS1 tính giá thị trường như bán ngoài). Giá vốn tự lấy theo giá bình quân. Xuất cho sản xuất đơn CS2 thì chọn số đơn để biết vật tư của đơn nào. Cấp CCDC, đồ tiêu hao cho thợ thì chọn "Cấp cho thợ" rồi chọn tên thợ: báo cáo Kho › Tiêu hao theo ngày sẽ tính theo từng người.</p></div>`:'';
  $('#kb').insertAdjacentHTML('beforeend',`<div class="card"><h3 style="margin-top:0">Phiếu xuất đã lưu</h3>${vlist(['X'],true)}</div>`);bindVlist();
  if(!CAN.kho)return;
  const keep=()=>{H.ngay=$('#xNg').value;H.kieu=$('#xLo').value;H.who=$('#xWho').value;H.don=$('#xDon').value;H.gia=$('#xGia').value};
+ $('#xLo').onchange=()=>{const old=H.kieu;keep();if((old==='tho')!==(H.kieu==='tho')||(old==='ban'||old==='cs1')!==(H.kieu==='ban'||H.kieu==='cs1'))H.who='';kXuat()};
  const redraw=()=>{keep();$('#kL').innerHTML=linesHtml('X');bindLines('X',redraw)};bindLines('X',redraw);
  $('#xGia').onchange=redraw;$('#xAdd').onclick=()=>{draft.X.push(newLine());redraw()};
  $('#xDon').onchange=()=>{const o=OL.find(x=>x.so_don===$('#xDon').value.trim());if(o&&!$('#xWho').value)$('#xWho').value=o.khach_ten};
  $('#xSave').onclick=async()=>{keep();const d=H.ngay,who=H.who.trim(),errs=[],{bal}=krun();
-  if(!d)errs.push('chưa có ngày');else if(isLk(d))errs.push('tháng '+d.slice(5,7)+' đã chốt sổ');if(!who)errs.push('chưa có khách / người nhận');
+  if(!d)errs.push('chưa có ngày');else if(isLk(d))errs.push('tháng '+d.slice(5,7)+' đã chốt sổ');let who2=who;if(!who2&&H.kieu==='khac')who2='Xưởng CS2';if(!who2)errs.push(H.kieu==='tho'?'chưa chọn thợ nhận':'chưa có khách / người nhận');
+  const tho=H.kieu==='tho'?thoCS2(true).find(s=>khNorm(s.ho_ten)===khNorm(who2)):null;if(H.kieu==='tho'&&who2&&!tho)errs.push('"'+who2+'" không có trong danh sách nhân viên CS2 (chọn tên trong danh sách gợi ý; người mới thì nhờ HCNS thêm bên Nhân sự)');
   const ls=draft.X.filter(l=>l.item||l.q||l.tam||l.kg);if(!ls.length)errs.push('chưa có dòng hàng');
   const need={},needP=H.kieu==='ban'||H.kieu==='cs1';
   ls.forEach((l,ix)=>{const i=lineItem(l),s=lineQ(l);if(!i)errs.push('dòng '+(ix+1)+' sai mã');else if(!(s>0))errs.push('dòng '+(ix+1)+' thiếu số lượng');else{need[i.code]=(need[i.code]||0)+s;if(needP&&!(num(l.price)>0))errs.push('dòng '+(ix+1)+' thiếu giá bán')}});
@@ -570,7 +573,7 @@ function kXuat(){if(!draft.X.length)draft.X=[newLine(),newLine()];const H=KH2.X;
   if(errs.length)return toast('Chưa lưu được: '+errs.join(', '));
   $('#xSave').disabled=true;
   try{const no=await q(sb.rpc('cs2_so_phieu',{p:'PX',d}));
-   await q(sb.from('cs2_kho_tx').insert(ls.map(l=>{const i=lineItem(l),s=lineQ(l);return {ngay:d,loai:'X',so_phieu:no,item_code:i.code,sl:s,kg:num(l.kg)>0?num(l.kg):(+kgOf(i,s).toFixed(1)||null),don_gia:num(l.price)||null,tinh_theo:num(l.price)>0?H.gia:null,thanh_tien:lineAmt(l)||null,doi_tac:who,kieu:H.kieu,so_don:H.don.trim()||null}})));
+   await q(sb.from('cs2_kho_tx').insert(ls.map(l=>{const i=lineItem(l),s=lineQ(l);return {ngay:d,loai:'X',so_phieu:no,item_code:i.code,sl:s,kg:num(l.kg)>0?num(l.kg):(+kgOf(i,s).toFixed(1)||null),don_gia:num(l.price)||null,tinh_theo:num(l.price)>0?H.gia:null,thanh_tien:lineAmt(l)||null,doi_tac:tho?tho.ho_ten:who2,nguoi_nhan:tho?tho.ma_hs:null,kieu:H.kieu,so_don:H.don.trim()||null}})));
    draft.X=[];toast('Đã lưu '+no);await kreload();slip(no)}catch(e){toast('Không lưu được: '+e.message);$('#xSave').disabled=false}}}
 function slip(no){const g=vouchers(['X']).find(v=>v.no===no);if(!g)return;
  const h=`<div class="dnp"><table><tr><td style="width:120px"><img class="logo" src="../logo-ttpc.png"></td><td><div class="cn">CÔNG TY TNHH DỊCH VỤ VÀ THƯƠNG MẠI THIẾT BỊ CÔNG NGHIỆP TTPC</div><div class="inf">Cơ sở 2 – Kho vật tư</div></td><td style="text-align:right;white-space:nowrap">Số: <b>${esc(g.no)}</b></td></tr></table>
@@ -898,6 +901,37 @@ function ordImport(book,yr,from,upd){const rows=findSheet(book,/T[ỔO]NG H[ỢO
   R.filter(r=>r.st==='new').forEach(r=>{const o=r.o,gk=o.ngay+'|'+khNorm(o.khach_ten);const G=grp[gk]||(grp[gk]={don:nextD(o.ngay),n:0});G.n++;const c=khOf(o.khach_ten);ins.push(Object.assign({},o,{so_don:G.don,ma_dong:G.don+'-'+G.n,khach_ma:c?c.ma:null,vat:o.hd==='K'?0:(c&&c.vat_pct)||8,nguon:'excel'}))});
   await insBatch('cs2_order_line',ins,st);await reload()},
   `Khớp cột theo tiêu đề trang TỔNG HỢP. Dòng đã có = cùng ngày nhận, khách, tên hàng, số lượng với đơn đã có trên web (dòng lặp lại trong file vẫn nhập riêng). Ô "Xuất HĐ" trống coi là Không lấy HĐ. Dòng cùng ngày cùng khách gộp thành một số đơn.${nk.length?' Có '+nk.length+' tên khách chưa có trong danh sách: đơn vẫn nhập, sau đó vào Báo giá › Khách hàng để thêm hoặc gắn khách.':''}${unk.length?' Cột không nhận ra (bỏ qua): '+unk.join(', ')+'.':''}`)}
+
+// ---------- Kho › Tiêu hao theo ngày (28/12/2026): vật tư và CCDC xuất dùng (sản xuất, cấp thợ, dùng chung, hỏng), theo ngày và theo người
+KSUB.push(['th','Tiêu hao theo ngày']);
+const isCCDC=c=>{const i=itemOf(c)||{};return i.loai==='TB'||/^TB-/.test(c)};
+const TH_KIEU=['sx','tho','khac','hong'];
+let KTH={tu:today().slice(0,8)+'01',den:today(),q:''};
+function thRows(tu,den){const {rows}=krun();return rows.filter(t=>t.loai==='X'&&TH_KIEU.includes(t.kieu||'khac')&&t.ngay>=tu&&t.ngay<=den)}
+function thHtml(pr){const R=thRows(KTH.tu,KTH.den),qq=KTH.q.trim().toLowerCase(),F=R.filter(t=>!qq||((itemOf(t.item_code)||{}).ten+' '+t.item_code+' '+(t.doi_tac||'')+' '+(t.so_don||'')).toLowerCase().includes(qq));
+ const vt=F.filter(t=>!isCCDC(t.item_code)),cc=F.filter(t=>isCCDC(t.item_code)),sum=L=>L.reduce((a,t)=>a+(t.cost||0),0);
+ const who=t=>t.kieu==='sx'?(t.so_don?'Đơn '+esc(t.so_don):'Sản xuất')+(t.doi_tac?' · '+esc(t.doi_tac):''):t.kieu==='tho'?'<b>'+esc(t.doi_tac||'')+'</b>':esc(KIND[t.kieu]||'')+(t.doi_tac&&t.kieu!=='khac'?' · '+esc(t.doi_tac):'');
+ const day=(L,lb)=>{if(!L.length)return `<h3 style="margin:14px 0 6px">${lb}</h3><p class="mute">Không có.</p>`;const D={};L.forEach(t=>(D[t.ngay]=D[t.ngay]||[]).push(t));
+  return `<h3 style="margin:14px 0 6px">${lb} <span class="mute" style="font-weight:400">· ${money(sum(L))}</span></h3><div class="scroll"><table class="t"><tr><th>Ngày</th><th>Phiếu</th><th>Mã</th><th>Tên</th><th class="n">Số lượng</th><th class="n">Giá vốn</th><th>Xuất cho</th></tr>${Object.keys(D).sort().reverse().map(d=>D[d].map(t=>{const i=itemOf(t.item_code)||{};return `<tr><td>${dvn(t.ngay)}</td><td>${esc(t.so_phieu)}</td><td class="mute">${esc(t.item_code)}</td><td>${esc(i.ten||'')}</td><td class="n">${nf(t.sl,2)} ${esc(i.dvt||'')}</td><td class="n">${money(t.cost||0)}</td><td>${who(t)}</td></tr>`}).join('')+`<tr style="background:#f6f7f9"><td colspan="5"><b>Cộng ngày ${dvn(d)}</b></td><td class="n"><b>${money(sum(D[d]))}</b></td><td></td></tr>`).join('')}</table></div>`};
+ const P={};F.filter(t=>t.kieu==='tho').forEach(t=>{const k=t.doi_tac||'?';const x=P[k]=P[k]||{n:new Set(),vt:0,cc:0,it:{}};x.n.add(t.so_phieu);if(isCCDC(t.item_code))x.cc+=t.cost||0;else x.vt+=t.cost||0;const i=itemOf(t.item_code)||{};const kk=(i.ten||t.item_code);x.it[kk]=(x.it[kk]||0)+num(t.sl)});
+ const per=Object.entries(P).sort((a,b)=>(b[1].cc+b[1].vt)-(a[1].cc+a[1].vt));
+ return `<div class="kpi" style="margin-top:6px"><div>Vật tư tiêu hao<b>${money(sum(vt))}</b></div><div>CCDC tiêu hao<b>${money(sum(cc))}</b></div><div>Cấp cho thợ<b>${money(sum(F.filter(t=>t.kieu==='tho')))}</b></div><div>Số phiếu<b>${new Set(F.map(t=>t.so_phieu)).size}</b></div></div>
+ ${day(vt,'Vật tư tiêu hao theo ngày')}${day(cc,'CCDC tiêu hao theo ngày')}
+ <h3 style="margin:14px 0 6px">Cấp cho thợ theo người</h3>${per.length?`<div class="scroll"><table class="t"><tr><th>Thợ</th><th class="n">Số phiếu</th><th class="n">CCDC</th><th class="n">Vật tư</th><th class="n">Tổng</th><th>Đã lĩnh</th></tr>${per.map(([k,x])=>`<tr><td><b>${esc(k)}</b></td><td class="n">${x.n.size}</td><td class="n">${money(x.cc)}</td><td class="n">${money(x.vt)}</td><td class="n"><b>${money(x.cc+x.vt)}</b></td><td>${Object.entries(x.it).map(([a,b])=>esc(a)+' ×'+nf(b,2)).join('; ')}</td></tr>`).join('')}</table></div>`:'<p class="mute">Chưa có phiếu cấp cho thợ trong kỳ.</p>'}`}
+function kTh(){$('#kb').innerHTML=`<div class="card"><div class="row"><label>Từ<input type="date" id="thTu" value="${KTH.tu}"></label><label>Đến<input type="date" id="thDen" value="${KTH.den}"></label><button id="thHn">Hôm nay</button><button id="thTt">Tháng này</button><input id="thQ" placeholder="Tìm tên, mã, thợ, số đơn" value="${esc(KTH.q)}" style="max-width:240px"><span style="margin-left:auto"></span><button id="thIn">In</button><button id="thX">Tải Excel (CSV)</button></div>
+ <p class="mute" style="margin:6px 0 0">Tính các phiếu xuất cho sản xuất đơn, cấp cho thợ, dùng chung xưởng và hao hụt/hỏng (không tính bán khách, chuyển CS1). CCDC là các mã TB-…; giá vốn theo giá bình quân.</p><div id="thB">${thHtml(false)}</div></div>`;
+ const go=()=>{KTH.tu=$('#thTu').value||KTH.tu;KTH.den=$('#thDen').value||KTH.den;KTH.q=$('#thQ').value;$('#thB').innerHTML=thHtml(false)};
+ $('#thTu').onchange=go;$('#thDen').onchange=go;$('#thQ').oninput=go;
+ $('#thHn').onclick=()=>{KTH.tu=KTH.den=today();kTh()};$('#thTt').onclick=()=>{KTH.tu=today().slice(0,8)+'01';KTH.den=today();kTh()};
+ $('#thIn').onclick=()=>printHtml(`<div style="padding:4px 6px"><h2 style="margin:0">Báo cáo tiêu hao kho CS2 từ ${dvn(KTH.tu)} đến ${dvn(KTH.den)}</h2>${thHtml(true)}</div>`);
+ $('#thX').onclick=()=>{const qq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const R=thRows(KTH.tu,KTH.den);
+  const csv='\ufeff'+['Ngày,Phiếu,Loại,Mã,Tên,Số lượng,ĐVT,Giá vốn,Xuất cho,Người nhận / đơn'].concat(R.map(t=>{const i=itemOf(t.item_code)||{};return [dvn(t.ngay),t.so_phieu,isCCDC(t.item_code)?'CCDC':'Vật tư',t.item_code,i.ten,t.sl,i.dvt,Math.round(t.cost||0),KIND[t.kieu]||'',t.kieu==='sx'?(t.so_don||''):(t.doi_tac||'')].map(qq).join(',')})).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Tieu hao kho CS2 '+KTH.tu+' den '+KTH.den+'.csv';a.click()}}
+/* Tổng quan: một dòng "Hôm nay xuất kho" */
+async function tqKho(){const el=$('#tqKho');if(!el)return;try{if(!KLOADED)await kload()}catch(e){el.remove();return}const t=today(),R=thRows(t,t);if(!$('#tqKho'))return;
+ const vt=R.filter(x=>!isCCDC(x.item_code)).reduce((a,x)=>a+(x.cost||0),0),cc=R.filter(x=>isCCDC(x.item_code)).reduce((a,x)=>a+(x.cost||0),0);
+ $('#tqKho').innerHTML=`<b>Hôm nay xuất kho dùng:</b> vật tư ${money(vt)} · CCDC ${money(cc)} <a href="#kho" id="tqKhoGo" style="margin-left:8px">Xem báo cáo tiêu hao</a>`;
+ $('#tqKhoGo').onclick=e=>{e.preventDefault();KSV='th';KTH.tu=KTH.den=t;TAB='kho';location.hash='kho';render()}}
 
 // ---------- Kho › Nhập từ Excel (tồn đầu kỳ từ file NXT)
 if(CAN.khoa)KSUB.push(['imp','Nhập tồn từ Excel']);
