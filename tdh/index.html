@@ -1367,7 +1367,20 @@ function want(){const W=[];
  return W}
 const maOf=n=>(S.staff.find(s=>s.n===n)||{}).ma;
 let tmr=null,busy=false,again=false;
-window.__SAVE=()=>{clearTimeout(tmr);tmr=setTimeout(flush,300)};
+/* Mức quyền "Chỉ xem" (khung 28/12/2026): mục đang mở chỉ xem thì không lưu, trả lại bản trên máy chủ */
+const curArea=()=>typeof view==='undefined'?'':view==='prj'?(typeof sub!=='undefined'?sub:'tq'):view==='kho'?'kho_'+(typeof khoSub!=='undefined'?khoSub:'ton'):view;
+const canEd=a=>!ME.canEdit||ME.canEdit(a);
+function revert(){S.P=S.P.filter(p=>snap.has(key('may',p.id)));S.pr=S.pr.filter(r=>snap.has(key('pr',r.id)));
+ snap.forEach((j,k)=>{const i=k.indexOf('|');applyRow({bang:k.slice(0,i),id:k.slice(i+1),data:JSON.parse(j),version:ver.get(k)})});attachMH&&attachMH()}
+window.__SAVE=()=>{const a=curArea();if(a&&!canEd(a)){toast('Mục này bạn chỉ được xem, thay đổi không được lưu');revert();setTimeout(route,0);return}clearTimeout(tmr);tmr=setTimeout(flush,300)};
+function lockView(){const a=curArea();document.getElementById('roNote')?.remove();if(!a||canEd(a))return;
+ const sec=document.getElementById('v-'+view);if(!sec)return;
+ sec.insertAdjacentHTML('afterbegin','<div id="roNote" class="warnbox" style="margin-bottom:10px">Mục này bạn được <b>chỉ xem</b>: các nút thêm, sửa, xóa, duyệt đã khóa.</div>');
+ sec.querySelectorAll('textarea,button.pri,button.x,[data-del],[data-f],[data-a],#bAdd,#bSend,#ySave,input:not([type=search]):not([id*="q"]):not([type=checkbox][id])').forEach(e=>{if(!e.closest('#tabs')&&!/Excel|In |PDF|Tải/.test(e.textContent||''))e.disabled=true})}
+{const r0=route;route=function(){r0();lockView()};}
+{const p0=renderPrj;renderPrj=function(){p0();lockView()};}
+{const k0=renderKho;renderKho=function(){k0();lockView()};}
+addEventListener('hashchange',()=>setTimeout(lockView,0));
 function applyRow(r){const k=key(r.bang,r.id);snap.set(k,J(r.data));ver.set(k,r.version);
  if(r.bang==='may'||r.bang==='tien'){if(r.id[0]==='_'){if(r.id==='_adj')S.comAdj=r.data;if(r.id==='_cf')S.comCf=r.data;return}
   let p=S.P.find(x=>x.id===r.id);if(!p){if(r.bang!=='may')return;p={com:[],exp:[],pay:{},tasks:[],bom:[]};S.P.push(p)}
