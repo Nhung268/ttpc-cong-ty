@@ -188,7 +188,7 @@ const TABS=[['tq','Tổng quan',!QLH],['bg','Báo giá',CAN.bg],['gia','Bảng g
 let TAB=(location.hash.slice(1)||TABS[0][0]);if(!TABS.some(t=>t[0]===TAB))TAB=TABS[0][0];
 function nav(){$('#nav').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" aria-current="${k===TAB}">${t}</button>`).join('')}
 $('#nav').onclick=e=>{const k=e.target.dataset.t;if(!k)return;TAB=k;location.hash=k;render()};
-function render(){nav();({tq:rTq,bg:rBg,dh:rDh,kho:rKho,cd:rCd,gia:rGm,bc:()=>rBc()})[TAB]()}
+function render(){nav();if(!TABS.length){$('#main').innerHTML='<div class="card">Tài khoản của bạn chưa được mở mục nào của CS2. Liên hệ Admin.</div>';return}({tq:rTq,bg:rBg,dh:rDh,kho:rKho,cd:rCd,gia:rGm,bc:()=>rBc()})[TAB]()}
 async function reload(){await load();render()}
 try{await load()}catch(e){$('#main').innerHTML=`<div class="errbox">Không tải được dữ liệu: ${esc(e.message)}</div>`;return}
 
@@ -222,7 +222,7 @@ function rBg(){const L=QS.filter(x=>(!BGF.st||x.trang_thai===BGF.st)&&(!BGF.s||(
  const n=$('#bNew');if(n)n.onclick=()=>openQ(null);
  $$('[data-o]').forEach(b=>b.onclick=()=>openQ(+b.dataset.o))}
 
-function rGm(){const ed=isAd||R==='ql',ed0=isAd,bg=SET.bang_gia||{},d=ed?'':' disabled',G=QP.gio||{},GC=QP.gioGc||{},H=QP.hanM||{};
+function rGm(){const ed=(isAd||R==='ql')&&!XEM('bg'),ed0=isAd,bg=SET.bang_gia||{},d=ed?'':' disabled',G=QP.gio||{},GC=QP.gioGc||{},H=QP.hanM||{};
  const tbl=(id,T,lab)=>`<table class="t" style="max-width:420px"><tr><th>Từ độ dày (mm)</th><th>${lab}</th></tr><tbody id="${id}">${T.map(r=>tRow(r,d)).join('')}</tbody></table>${ed?`<button type="button" data-addt="${id}">+ Thêm mức dày</button>`:''}`;
  $('#main').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Bảng giá &amp; giờ máy (dùng khi báo giá)</h3></div>
  <p class="mute">${ed?'Admin và quản lý sửa được. Sửa xong bấm "Lưu" ở cuối trang. Báo giá đang soạn sẽ tính theo giá mới; báo giá đã chốt giữ nguyên.':'Chỉ Admin và quản lý sửa được bảng này. Khi báo giá, sale vẫn sửa được ô "Giá tùy chỉnh" trên từng dòng.'}</p>
@@ -833,7 +833,13 @@ async function loadNop(){if(!CAN.thuV||R==='sale'&&!isAd){NOP=[];return}try{NOP=
 await loadNop();
 
 // ---------- Tab Báo cáo + chèn vào menu
+/* Web tổng › Quản trị: mục bị bỏ tích (Ẩn) theo vai trò / từng người thì ẩn trên trang CS2 (giao với quyền riêng của CS2) */
+const FT=Array.isArray(ME.tabs)&&ME.tabs.length?ME.tabs:null,FMAP={tq:['tq'],bg:['bg'],gia:['bg'],dh:['dh'],kho:['kho'],bc:['bc','ds'],cd:['cd']};
+const FSHOW=k=>!FT||(FMAP[k]||[k]).some(x=>FT.includes(x));
+if(FT){if(!FT.includes('bc'))CAN.bc=false;if(!FT.includes('ds'))CAN.bcS=CAN.bc;if(!FT.includes('kho')){CAN.kho=false;CAN.khoa=false}}
 if(CAN.bcS){const i=TABS.findIndex(t=>t[0]==='cd');TABS.splice(i<0?TABS.length:i,0,['bc','Báo cáo',true]);if(location.hash.slice(1)==='bc')TAB='bc'}
+for(let i=TABS.length-1;i>=0;i--)if(!FSHOW(TABS[i][0]))TABS.splice(i,1);
+if(!TABS.some(t=>t[0]===TAB))TAB=TABS[0]?TABS[0][0]:'';
 
 // ---------- Thu tiền khách lẻ
 const LE_DAYS=3;
