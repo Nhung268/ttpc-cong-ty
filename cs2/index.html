@@ -793,7 +793,7 @@ rDh=function(){const M=[['bang','Bảng theo mã hàng'],['giao','Giao hàng'],.
 // Tổng quan: thẻ thu tiền + bỏ dòng "đợt 1"
 {const _t=rTq;rTq=function(){_t();const p=[...$$('#main p.mute')].find(x=>/Đợt 1/.test(x.textContent));if(p)p.textContent='Hoá đơn, công nợ ở Kế toán TTPC. Thu tiền khách lẻ ở Đơn hàng › Thu tiền khách lẻ; doanh thu ở tab Báo cáo.';
  if(!CAN.thuV)return;const cho=leCho(),tre=cho.filter(leTre),giu=OL.filter(o=>le0(o)&&giuLoai(o)&&!o.so_pnt).reduce((s,o)=>s+amt(o),0);
- const k=$('#main .kpi');if(k)k.insertAdjacentHTML('beforeend',`<div style="cursor:pointer${tre.length?';border-color:var(--bad)':''}" data-tqthu>Hàng lẻ chưa thu<b class="${tre.length?'bad':''}">${cho.length}</b>${tre.length?`<span class="bad">${tre.length} dòng quá ${LE_DAYS} ngày</span>`:''}</div>${R==='sale'&&!isAd?'':`<div style="cursor:pointer" data-tqthu>Tiền mặt đang giữ ở CS2<b>${nf(giu/1e6,2)} tr</b></div>`}`);
+ const k=$('#main .kpi');if(k)k.insertAdjacentHTML('beforeend',`<div style="cursor:pointer${tre.length?';border-color:var(--bad)':''}" data-tqthu>Hàng lẻ chưa thu<b class="${tre.length?'bad':''}">${cho.length}</b>${tre.length?`<span class="bad">${tre.length} dòng quá ${LE_DAYS} ngày</span>`:''}</div>`);
  $$('[data-tqthu]').forEach(d=>d.onclick=()=>{DM='thu';TF.v=d.textContent.includes('giữ')?'quy':'cho';TAB='dh';location.hash='dh';render()})}}
 
 // ---------- Báo cáo
