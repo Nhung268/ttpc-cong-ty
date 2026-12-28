@@ -588,9 +588,9 @@ const nccOpts=()=>`<datalist id="nccL">${NCC.map(n=>`<option value="${esc(n.ten)
 
 async function rKho(){
  if(!KLOADED){$('#main').innerHTML='<div class="card mute">Đang tải kho…</div>';try{await kload()}catch(e){$('#main').innerHTML=`<div class="errbox">Không tải được kho: ${esc(e.message)}</div>`;return}}
- if(KG==='all'||(QLH&&!['nvl','tp'].includes(KG)))KG='nvl';kSet(KG);const subs=KSUB.filter(s=>!(s[0]==='phoi'&&KG!=='nvl')&&!(KG==='tp'&&['ccdc','th','imp'].includes(s[0]))&&(!QLH||s[0]==='ton')&&(!XEM('kho')||['ton','the','th','chot'].includes(s[0])));
+ if(KG==='all'||(QLH&&!['nvl','tp'].includes(KG)))KG='nvl';kSet(KG);const kgOk=Object.keys(KGS).filter(k=>FS('kho_'+k)&&(!QLH||k==='nvl'||k==='tp'));if(kgOk.length&&!kgOk.includes(KG)){KG=kgOk[0];kSet(KG)}const subs=KSUB.filter(s=>FS(KSUBC[s[0]]||'')&&!(s[0]==='phoi'&&KG!=='nvl')&&!(KG==='tp'&&['ccdc','th','imp'].includes(s[0]))&&(!QLH||s[0]==='ton')&&(!XEM('kho')||['ton','the','th','chot'].includes(s[0])));
  if(!subs.some(s=>s[0]===KSV))KSV='ton';
- $('#main').innerHTML=`<div class="card" style="padding-bottom:8px"><div class="row seg" id="kgS" style="gap:8px">${Object.entries(KGS).filter(([k])=>!QLH||k==='nvl'||k==='tp').map(([k,v])=>`<button data-g="${k}" aria-current="${KG===k}" style="font-size:16px;font-weight:600;padding:8px 18px">Kho ${v[0].toLowerCase()} <span class="mute">(${KIA.filter(i=>grpOf(i)===k).length} mã)</span></button>`).join('')}</div></div><div class="card"><div class="row seg" id="ks">${subs.map(([k,t])=>`<button data-k="${k}" aria-current="${k===KSV}">${t}</button>`).join('')}<span class="mute" style="margin-left:auto">${CAN.kho?'':'Chị/anh chỉ xem kho, không ghi phiếu.'}</span></div></div><div id="kb"></div>${itemOpts()}${nccOpts()}`;
+ $('#main').innerHTML=`<div class="card" style="padding-bottom:8px"><div class="row seg" id="kgS" style="gap:8px">${Object.entries(KGS).filter(([k])=>(!QLH||k==='nvl'||k==='tp')&&FS('kho_'+k)).map(([k,v])=>`<button data-g="${k}" aria-current="${KG===k}" style="font-size:16px;font-weight:600;padding:8px 18px">Kho ${v[0].toLowerCase()} <span class="mute">(${KIA.filter(i=>grpOf(i)===k).length} mã)</span></button>`).join('')}</div></div><div class="card"><div class="row seg" id="ks">${subs.map(([k,t])=>`<button data-k="${k}" aria-current="${k===KSV}">${t}</button>`).join('')}<span class="mute" style="margin-left:auto">${CAN.kho?'':'Chị/anh chỉ xem kho, không ghi phiếu.'}</span></div></div><div id="kb"></div>${itemOpts()}${nccOpts()}`;
  $('#ks').onclick=e=>{const k=e.target.dataset.k;if(k){KSV=k;rKho()}};$('#kgS').onclick=e=>{const b=e.target.closest('[data-g]');if(b&&b.dataset.g!==KG){KG=b.dataset.g;localStorage.setItem('cs2_kg',KG);draft.N=[];draft.X=[];KF.g='';KF.the='';KSV='ton';rKho()}};
  ({ton:kTon,nhap:kNhap,xuat:kXuat,phoi:kPhoi,the:kThe,chot:kChot,dm:kDm,imp:()=>KG==='dao'?kImpDao():kImp(),th:()=>kTh(),ccdc:()=>kCcdc()})[KSV]()}
 async function kreload(){await kload();rKho()}
@@ -836,9 +836,15 @@ await loadNop();
 /* Web tổng › Quản trị: mục bị bỏ tích (Ẩn) theo vai trò / từng người thì ẩn trên trang CS2 (giao với quyền riêng của CS2) */
 const FT=Array.isArray(ME.tabs)&&ME.tabs.length?ME.tabs:null,FMAP={tq:['tq'],bg:['bg'],gia:['bg'],dh:['dh'],kho:['kho'],bc:['bc','ds'],cd:['cd']};
 const FSHOW=k=>!FT||(FMAP[k]||[k]).some(x=>FT.includes(x));
+/* Tab nhỏ (web tổng tách riêng): khi web tổng đã có mã tab nhỏ thì ẩn/hiện theo từng mã; chưa có thì theo tab lớn như cũ */
+const KSUBC={ton:'kho_ton',nhap:'kho_nhap',xuat:'kho_xuat',phoi:'kho_phoi',the:'kho_the',chot:'kho_nxt',dm:'kho_dm',th:'kho_th',ccdc:'kho_tra',imp:'kho_imp'};
+const NEWC=['bg_bg','bg_kh','bg_gia','dh_bang','dh_thu','bc_dt','kho_nvl','kho_cc','kho_dao','kho_tp',...Object.values(KSUBC)];
+const FNEW=!!FT&&FT.some(x=>NEWC.includes(x)),FS=c=>!FNEW||FT.includes(c);
+if(FNEW&&!FS('bc_dt'))CAN.bc=false;
 if(FT){if(!FT.includes('bc'))CAN.bc=false;if(!FT.includes('ds'))CAN.bcS=CAN.bc;if(!FT.includes('kho')){CAN.kho=false;CAN.khoa=false}}
 if(CAN.bcS){const i=TABS.findIndex(t=>t[0]==='cd');TABS.splice(i<0?TABS.length:i,0,['bc','Báo cáo',true]);if(location.hash.slice(1)==='bc')TAB='bc'}
 for(let i=TABS.length-1;i>=0;i--)if(!FSHOW(TABS[i][0]))TABS.splice(i,1);
+if(FNEW){const need={bg:['bg_bg','bg_kh'],gia:['bg_gia'],dh:['dh_bang','gh','dh_thu'],kho:['kho_nvl','kho_cc','kho_dao','kho_tp'],bc:['bc_dt','ds']};for(let i=TABS.length-1;i>=0;i--){const n=need[TABS[i][0]];if(n&&!n.some(FS))TABS.splice(i,1)}}
 if(!TABS.some(t=>t[0]===TAB))TAB=TABS[0]?TABS[0][0]:'';
 
 // ---------- Thu tiền khách lẻ
@@ -924,7 +930,7 @@ async function thuAct(a){const t=today(),O=[...TS].map(i=>OL.find(o=>o.id===i)).
  }catch(e){toast('Lỗi: '+e.message);await reload()}}
 
 // Đơn hàng: thêm chế độ "Thu tiền khách lẻ", nút Nhập từ Excel, ô cảnh báo
-rDh=function(){const M=[['bang','Bảng theo mã hàng'],['giao','Giao hàng'],...(CAN.thuV?[['thu','Thu tiền khách lẻ']]:[])];if(!M.some(m=>m[0]===DM))DM='bang';
+rDh=function(){const M=[['bang','Bảng theo mã hàng',FS('dh_bang')],['giao','Giao hàng',!FNEW||FT.includes('gh')],['thu','Thu tiền khách lẻ',CAN.thuV&&FS('dh_thu')]].filter(m=>m[2]);if(!M.some(m=>m[0]===DM))DM=M[0]?M[0][0]:'bang';
  $('#main').innerHTML=`<div class="card"><div class="row seg" id="dm">${M.map(([k,t])=>`<button data-m="${k}" aria-current="${DM===k}">${t}</button>`).join('')}<span style="margin-left:auto"></span>${CAN.imp?'<button id="dImp">Nhập từ Excel</button>':''}${CAN.sell?'<button class="pri" id="dNew">+ Đơn mới</button>':''}</div></div><div id="dBody"></div>`;
  $('#dm').onclick=e=>{const m=e.target.dataset.m;if(m){DM=m;TS.clear();rDh()}};const n=$('#dNew');if(n)n.onclick=newDon;const im=$('#dImp');if(im)im.onclick=ordImpDlg;
  DM==='giao'?rGiao():DM==='thu'?rThu():rBang();
@@ -988,8 +994,8 @@ function bcSale(){const all=CAN.bc,ws=[...new Set([...SALES,...OL.map(o=>o.sale_
 
 // ---------- Báo giá › Khách hàng
 let BGM='bg',KHF={s:'',all:false};
-{const _b=rBg;rBg=function(){if(BGM==='kh')return rKhach();_b();bgSeg()}}
-function bgSeg(){$('#main').insertAdjacentHTML('afterbegin',`<div class="card"><div class="row seg" id="bgm">${[['bg','Báo giá'],['kh','Khách hàng']].map(([k,t])=>`<button data-m="${k}" aria-current="${BGM===k}">${t}</button>`).join('')}</div></div>`);$('#bgm').onclick=e=>{const m=e.target.dataset.m;if(m){BGM=m;rBg()}}}
+{const _b=rBg;rBg=function(){if(!FS('bg_bg'))BGM='kh';else if(!FS('bg_kh'))BGM='bg';if(BGM==='kh')return rKhach();_b();bgSeg()}}
+function bgSeg(){$('#main').insertAdjacentHTML('afterbegin',`<div class="card"><div class="row seg" id="bgm">${[['bg','Báo giá',FS('bg_bg')],['kh','Khách hàng',FS('bg_kh')]].filter(x=>x[2]).map(([k,t])=>`<button data-m="${k}" aria-current="${BGM===k}">${t}</button>`).join('')}</div></div>`);$('#bgm').onclick=e=>{const m=e.target.dataset.m;if(m){BGM=m;rBg()}}}
 function rKhach(){const used=new Set([...OL.map(o=>o.khach_ma),...QS.map(x=>x.khach_ma)].filter(Boolean)),s=khNorm(KHF.s);
  const L=KH.filter(c=>(KHF.all||(c.dung||[]).includes('cs2')||used.has(c.ma))&&(!s||khNorm(c.ten+' '+c.ma+' '+(c.mst||'')+' '+(c.sdt||'')).includes(s)));
  const st=c=>{const os=OL.filter(o=>o.khach_ma===c.ma);return {n:new Set(os.map(o=>o.so_don)).size,dt:os.reduce((a,o)=>a+amt(o),0),bg:QS.filter(x=>x.khach_ma===c.ma).length}};
