@@ -11,8 +11,8 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1}
-.band{padding-block:clamp(16px,2.6vw,30px);padding-inline:max(4vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(14px,2vw,26px);padding-inline:16px}
+.wrap{max-width:none;margin:0 auto}
 header{background:var(--co);color:#fff}
 header .wrap{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:end;justify-content:space-between}
 header h1{font-size:clamp(30px,4.5vw,46px);font-weight:700}
@@ -82,7 +82,7 @@ section[hidden]{display:none}
 .split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
 .appr{display:flex;gap:10px;flex-wrap:wrap}.appr div{border:1px solid var(--line);background:var(--bg);padding:8px 12px;flex:1 1 200px}
-dialog{border:1px solid var(--line);background:#fff;color:#000;max-width:min(860px,96vw);width:100%;padding:20px}
+dialog{border:1px solid var(--line);background:#fff;color:#000;max-width:min(1100px,96vw);width:100%;padding:20px}
 dialog::backdrop{background:#0008}
 .paper{font:14px/1.45 "Times New Roman",Times,serif}.paper h3{text-align:center;font:bold 20px "Times New Roman",serif;margin:10px 0}
 .paper table,.paper th,.paper td{border-color:#000;background:#fff;color:#000}
@@ -92,6 +92,27 @@ dialog::backdrop{background:#0008}
 .flow b{font-family:"Space Grotesk",sans-serif}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.flow div{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Giao diện sáng giống TTVINA (chủ yêu cầu 27/12/2026) */
+:root,:root[data-theme=dark]{color-scheme:light;--bg:#fff;--ink:#1d2330;--mute:#6b7280;--zone:#f3f4f6;--line:#e5e7eb;--co:#1f6feb;--co2:#1f6feb;--good:#15803d;--bad:#b91c1c;--warn:#b45309}
+body{background:#f6f7f9;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+h1,h2,h3{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+header h1{font-size:22px}
+header p,.kpi div,.who{color:var(--mute)}
+.kpi b{color:var(--ink);font-family:inherit;font-size:20px}
+.who select{background:#fff;color:var(--ink);border-color:var(--line)}
+nav{background:#fff}
+nav button{border-radius:999px;color:#374151}
+nav button[aria-current=true]{background:#e8f0fe;color:#1f6feb}
+.panel{background:#fff;border-radius:12px}
+.panel h2{font-size:17px}
+th{background:#f3f4f6;color:#374151;font-size:12px}
+input,select,textarea{font-size:14px;min-height:38px;border-radius:8px;border-color:#d1d5db}
+button{min-height:38px;border-radius:8px}
+button.pri{background:#1f6feb;border-color:#1f6feb}
+dialog{border-radius:12px}
+nav .wrap{padding:8px 16px}
+nav .wrap{padding:8px 16px}
 </style>
 </head>
 <body>
@@ -189,7 +210,7 @@ function inputs(){return ['CS1','CS2','TDH'].flatMap(cs=>(SRC[cs].inputs||[]).ma
 let F={tab:'hd_cho',cs:'',sale:'',cust:'',q:'',deliv:false,mon:today.slice(0,7),paid:'',due:'',recv:'',ncc:'',bx:''},SEL=new Set();
 const Act={},Chg={};
 function head(){const L=lines(),o=L.filter(l=>overOf(l)>0);
- $('kpi').innerHTML=`<div>Chờ xuất HĐ<b>${L.filter(l=>!l.inv&&!l.noinv&&l.dq>0).length}</b></div><div>Quá hạn thanh toán<b style="color:${o.length?'#ffd0d0':'#fff'}">${o.length}</b></div><div>Khách còn nợ<b>${fm(L.filter(l=>!l.paid&&(l.inv||l.noinv&&l.dq>0)).reduce((s,l)=>s+l.amt+(l.inv?lVat(l):0),0))}</b></div>`;
+ $('kpi').innerHTML=`<div>Chờ xuất HĐ<b>${L.filter(l=>!l.inv&&!l.noinv&&l.dq>0).length}</b></div><div>Quá hạn thanh toán<b style="color:${o.length?'var(--bad)':'var(--ink)'}">${o.length}</b></div><div>Khách còn nợ<b>${fm(L.filter(l=>!l.paid&&(l.inv||l.noinv&&l.dq>0)).reduce((s,l)=>s+l.amt+(l.inv?lVat(l):0),0))}</b></div>`;
  $('me').innerHTML=ROLES.map(([k,v])=>`<option value="${k}" ${S.role===k?'selected':''}>${v}</option>`).join('');
  if(!can(F.tab))F.tab=TABS.find(t=>can(t[0]))[0];
  $('tabs').innerHTML=TABS.filter(t=>can(t[0])).map(([k,v])=>`<button data-a="tab" data-x="${k}" aria-current="${F.tab===k}">${v}${k==='hop_dong'&&hdBadN()?` <span class="tag bad" style="background:#fff">${hdBadN()}</span>`:k==='cn_kh'&&o.filter(l=>l.inv).length?` <span class="tag bad" style="background:#fff">${o.filter(l=>l.inv).length}</span>`:''}</button>`).join('')}
