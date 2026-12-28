@@ -149,8 +149,10 @@ function qcalc(l){const c=l.chi_tiet||{},sl=num(l.sl)||0,s1=sl||1,nb=num(l.pct_n
 function lnOf(don,von,nb,kh,gg,s1,sl){const u=don-von-don*(nb+kh)/100-gg/s1;return {lnU:u,lnP:don?u/don*100:0,lnT:u*sl}}
 
 // ===================== Khung trang =====================
-const TABS=[['tq','Tổng quan',true],['bg','Báo giá',CAN.bg],['dh','Đơn hàng',true],['kho','Kho',true],['cd','Cài đặt & phân quyền',CAN.cd]].filter(t=>t[2]);
-let TAB=(location.hash.slice(1)||'tq');if(!TABS.some(t=>t[0]===TAB))TAB='tq';
+/* chủ 28/12: quản lý (Mr Thắng) chỉ thấy Đơn hàng + Kho (chỉ xem tồn kho nguyên vật liệu) */
+const QLH=R==='ql'&&!isAd;
+const TABS=[['tq','Tổng quan',!QLH],['bg','Báo giá',CAN.bg&&!QLH],['dh','Đơn hàng',true],['kho','Kho',true],['cd','Cài đặt & phân quyền',CAN.cd]].filter(t=>t[2]);
+let TAB=(location.hash.slice(1)||TABS[0][0]);if(!TABS.some(t=>t[0]===TAB))TAB=TABS[0][0];
 function nav(){$('#nav').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" aria-current="${k===TAB}">${t}</button>`).join('')}
 $('#nav').onclick=e=>{const k=e.target.dataset.t;if(!k)return;TAB=k;location.hash=k;render()};
 function render(){nav();({tq:rTq,bg:rBg,dh:rDh,kho:rKho,cd:rCd,bc:()=>rBc()})[TAB]()}
@@ -455,7 +457,7 @@ function rCd(){const pt=SET.bg_phu_trach||{},bg=SET.bang_gia||{};
 const KTYPES={TD:['Thép tấm',7.85],TK:['Thép mạ kẽm',7.85],I2:['Inox 201',7.93],I3:['Inox 304',7.93],IB:['Inox 304 bóng',7.93],NH:['Nhôm tấm',2.7],HP:['Hộp, ống, cây',0],OC:['Ốc, vít',0],VT:['Vật tư tiêu hao',0],SB:['Sơn bột, hoá chất',0],TB:['Thiết bị, dụng cụ (CCDC)',0,'cc'],KH:['Khác',0],MK:['Mũi khoan',0,'dao'],TR:['Taro',0,'dao'],DP:['Dao phay',0,'dao'],CT:['Chíp tiện, dao tiện',0,'dao'],DO:['Dao cụ khác',0,'dao']};
 const KSUB=[['ton','Tồn kho'],['nhap','Nhập kho'],['xuat','Xuất kho'],['phoi','Phôi dư'],['the','Thẻ kho'],['chot','Nhập xuất tồn & kiểm kê'],['dm','Danh mục']];
 const KIND={sx:'Sản xuất đơn hàng CS2',tho:'Cấp cho thợ (CCDC, tiêu hao)',khac:'Dùng chung xưởng',ban:'Bán cho khách',cs1:'Chuyển nội bộ CS1',hong:'Hao hụt / hỏng'};
-CAN.kho=isAd||['ql','kho'].includes(R);CAN.khoa=isAd||R==='ql';
+CAN.kho=isAd||R==='kho';CAN.khoa=isAd;
 let KI=[],KT=[],PD=[],KL=[],NCC=[],KLOADED=false,KSV='ton',KIA=[],KTA=[],KG=localStorage.getItem('cs2_kg')||'nvl';
 /* Tách kho (28/12/2026): Nguyên vật liệu / CCDC / Dao cụ dùng chung bảng, lọc theo nhóm của mã hàng; số phiếu riêng từng kho */
 const KGS={nvl:['Nguyên vật liệu',''],cc:['Công cụ dụng cụ','C'],dao:['Dao cụ','D']};
@@ -503,9 +505,9 @@ const nccOpts=()=>`<datalist id="nccL">${NCC.map(n=>`<option value="${esc(n.ten)
 
 async function rKho(){
  if(!KLOADED){$('#main').innerHTML='<div class="card mute">Đang tải kho…</div>';try{await kload()}catch(e){$('#main').innerHTML=`<div class="errbox">Không tải được kho: ${esc(e.message)}</div>`;return}}
- if(KG==='all')KG='nvl';kSet(KG);const subs=KSUB.filter(s=>!(s[0]==='phoi'&&KG!=='nvl'));
+ if(KG==='all'||QLH)KG='nvl';kSet(KG);const subs=KSUB.filter(s=>!(s[0]==='phoi'&&KG!=='nvl')&&(!QLH||s[0]==='ton'));
  if(!subs.some(s=>s[0]===KSV))KSV='ton';
- $('#main').innerHTML=`<div class="card" style="padding-bottom:8px"><div class="row seg" id="kgS" style="gap:8px">${Object.entries(KGS).map(([k,v])=>`<button data-g="${k}" aria-current="${KG===k}" style="font-size:16px;font-weight:600;padding:8px 18px">Kho ${v[0].toLowerCase()} <span class="mute">(${KIA.filter(i=>grpOf(i)===k).length} mã)</span></button>`).join('')}</div></div><div class="card"><div class="row seg" id="ks">${subs.map(([k,t])=>`<button data-k="${k}" aria-current="${k===KSV}">${t}</button>`).join('')}<span class="mute" style="margin-left:auto">${CAN.kho?'':'Chị/anh chỉ xem kho, không ghi phiếu.'}</span></div></div><div id="kb"></div>${itemOpts()}${nccOpts()}`;
+ $('#main').innerHTML=`<div class="card" style="padding-bottom:8px"><div class="row seg" id="kgS" style="gap:8px">${Object.entries(KGS).filter(([k])=>!QLH||k==='nvl').map(([k,v])=>`<button data-g="${k}" aria-current="${KG===k}" style="font-size:16px;font-weight:600;padding:8px 18px">Kho ${v[0].toLowerCase()} <span class="mute">(${KIA.filter(i=>grpOf(i)===k).length} mã)</span></button>`).join('')}</div></div><div class="card"><div class="row seg" id="ks">${subs.map(([k,t])=>`<button data-k="${k}" aria-current="${k===KSV}">${t}</button>`).join('')}<span class="mute" style="margin-left:auto">${CAN.kho?'':'Chị/anh chỉ xem kho, không ghi phiếu.'}</span></div></div><div id="kb"></div>${itemOpts()}${nccOpts()}`;
  $('#ks').onclick=e=>{const k=e.target.dataset.k;if(k){KSV=k;rKho()}};$('#kgS').onclick=e=>{const b=e.target.closest('[data-g]');if(b&&b.dataset.g!==KG){KG=b.dataset.g;localStorage.setItem('cs2_kg',KG);draft.N=[];draft.X=[];KF.g='';KF.the='';KSV='ton';rKho()}};
  ({ton:kTon,nhap:kNhap,xuat:kXuat,phoi:kPhoi,the:kThe,chot:kChot,dm:kDm,imp:()=>KG==='dao'?kImpDao():kImp(),th:()=>kTh(),ccdc:()=>kCcdc()})[KSV]()}
 async function kreload(){await kload();rKho()}
