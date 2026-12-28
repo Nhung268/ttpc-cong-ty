@@ -2794,7 +2794,7 @@ $('me').addEventListener('change',e=>{S.me=e.target.value;save();render()});
 $('dlgClose').addEventListener('click',()=>$('dlg').close());
 render();
 
-window.__NS_GET=()=>S;window.__NS_RENDER=()=>render();
+window.__NS_GET=()=>S;window.__NS_RENDER=()=>render();window.__NS_H={Clk,Chg};
 }
 
 };
@@ -2847,7 +2847,21 @@ window.__NS_GET=()=>S;window.__NS_RENDER=()=>render();
  window.__NS_SPLIT=split;window.__NS_JOIN=join;window.__NS_MERGE=merge3;
  const V={},BASE={};let role='',t=0,busy=false,again=false,dead=false;
  window.__NS_ROWS=(rows,r)=>{role=r;const R={};rows.forEach(x=>{R[x.k]=x.data;V[x.k]=x.version;BASE[x.k]=C(x.data)});return join(R)};
- const allowed=()=>Object.keys(ROLES).filter(k=>ROLES[k].includes(role));
+ const ROWTABS={S:['nl','tc','np','le','tq','hs','nv','vr','cc','tts','db','sd','cb'],cc:['cc','vr','nv'],lv:['lv','pdg'],hs:['hs','gt','hd','mau','nv','dt','kt','bh','thue','at','bhld','td','sd','db','dbn','bct','nhap','tts','cb'],luong:['luong']};
+ const ME=()=>window.__NSME||{};
+ const canEd=t=>{const m=ME();return role==='admin'||!m.canEdit||m.canEdit(t)};
+ const canW=k=>role==='admin'||ROWTABS[k].some(canEd);
+ const allowed=()=>Object.keys(ROLES).filter(k=>ROLES[k].includes(role)&&canW(k));
+ const allRead=()=>Object.keys(ROLES).filter(k=>ROLES[k].includes(role));
+ /* tab "Chỉ xem": khóa nút/ô có lưu dữ liệu; nếu vẫn có thay đổi thì trả về bản trên máy chủ */
+ const NAV=/^(sub|tab|grp|go|open|xem|see|copy|print|mPrint|pdgO|pdgBack|pdgHd|pdgP|nlCopy|nlD|nlS|bctZalo|nsXuat|dlg|close|pg|page|loc|filter|q$|thang|month|nam$)/i;
+ const mut=(f,n)=>!!f&&!NAV.test(n||'')&&/save\(/.test(String(f));
+ function lock(){const S=window.__NS_GET&&window.__NS_GET(),H=window.__NS_H;if(!S||!H)return;const ro=!canEd(S.tab);document.body.classList.toggle('ns-chixem',ro);if(!ro)return;
+  const main=document.querySelector('main')||document.body;
+  main.querySelectorAll('[data-c]').forEach(el=>{if(!el.dataset.nsro&&mut(H.Clk[el.dataset.c],el.dataset.c)){el.dataset.nsro=1;el.style.display='none'}});
+  main.querySelectorAll('[data-ch],[contenteditable=true]').forEach(el=>{if(el.isContentEditable||mut(H.Chg[el.dataset.ch],el.dataset.ch))el.setAttribute(el.isContentEditable?'contenteditable':'disabled',el.isContentEditable?'false':'')})}
+ let lk=0;new MutationObserver(()=>{clearTimeout(lk);lk=setTimeout(lock,30)}).observe(document.documentElement,{childList:true,subtree:true});
+ function revert(){const S=window.__NS_GET();const R={};allRead().forEach(k=>{if(BASE[k])R[k]=BASE[k]});const N=join(R);LOCAL.forEach(x=>{if(S[x]!==undefined)N[x]=S[x]});['users','perm'].forEach(x=>N[x]=S[x]);Object.keys(S).forEach(x=>delete S[x]);Object.assign(S,N);if(window.__NS_RENDER)try{window.__NS_RENDER()}catch(e){}}
  const badge=document.createElement('div');badge.style.cssText='position:fixed;right:12px;bottom:12px;background:#fff;border:1px solid #ccd;border-radius:8px;padding:6px 10px;font:13px system-ui;z-index:50;box-shadow:0 2px 6px #0002';badge.textContent='Đã lưu trên máy chủ';
  if(document.body)document.body.appendChild(badge);else document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(badge));
  const show=(m,c)=>{badge.innerHTML=m;badge.style.borderColor=c||'#ccd'};
@@ -2874,11 +2888,12 @@ window.__NS_GET=()=>S;window.__NS_RENDER=()=>render();
    show('Đã lưu trên máy chủ');
   }catch(e){show('⚠ Chưa lưu được: '+String(e.message||e).replace(/</g,'&lt;')+' <button class="sm" onclick="window.__SAVE()">Thử lại</button>','#c62828')}
   busy=false;if(again){again=false;push()}}
- window.__SAVE=()=>{if(dead)return;const S0=window.__NS_GET&&window.__NS_GET();if(!S0||!S0.st||!S0.st.length)return;/* chưa nạp dữ liệu ban đầu: không lưu trang trống */clearTimeout(t);show('Chưa lưu…');t=setTimeout(push,800)};
+ window.__SAVE=()=>{if(dead)return;const S0=window.__NS_GET&&window.__NS_GET();if(!S0||!S0.st||!S0.st.length)return;if(V.S&&!canEd(S0.tab)){revert();show('Tab này chỉ được xem, thay đổi không được lưu.','#e0a800');return}/* chưa nạp dữ liệu ban đầu: không lưu trang trống */clearTimeout(t);show('Chưa lưu…');t=setTimeout(push,800)};
  window.addEventListener('beforeunload',e=>{if(busy||badge.textContent.startsWith('Chưa lưu')){e.preventDefault();e.returnValue=''}});
  window.__NS_EMPTY=()=>{badge.style.maxWidth='420px';show('<b>Trang Nhân sự chưa có dữ liệu trên máy chủ.</b><br>Admin vào <b>Khác › Cài đặt › Làm lại từ đầu</b>, phần "Sao lưu / chuyển dữ liệu", bấm <b>Nạp lại từ file</b> và chọn file dữ liệu ban đầu.','#e0a800')};
 })();
 </script>
+<style>body.ns-chixem main::before{content:'Tab này: chỉ xem';display:inline-block;margin:6px 0;padding:3px 10px;border-radius:12px;background:#fff3cd;border:1px solid #e0a800;font-size:13px}</style>
 <script>
 /* boot.js: đăng nhập chung web tổng, tải dữ liệu Nhân sự từ máy chủ rồi mới chạy trang */
 (async()=>{
