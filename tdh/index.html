@@ -1376,7 +1376,13 @@ window.__SAVE=()=>{const a=curArea();if(a&&!canEd(a)){toast('Mục này bạn ch
 function lockView(){const a=curArea();document.getElementById('roNote')?.remove();if(!a||canEd(a))return;
  const sec=document.getElementById('v-'+view);if(!sec)return;
  sec.insertAdjacentHTML('afterbegin','<div id="roNote" class="warnbox" style="margin-bottom:10px">Mục này bạn được <b>chỉ xem</b>: các nút thêm, sửa, xóa, duyệt đã khóa.</div>');
- sec.querySelectorAll('textarea,button.pri,button.x,[data-del],[data-f],[data-a],#bAdd,#bSend,#ySave,input:not([type=search]):not([id*="q"]):not([type=checkbox][id])').forEach(e=>{if(!e.closest('#tabs')&&!/Excel|In |PDF|Tải/.test(e.textContent||''))e.disabled=true})}
+ /* chỉ để mở: chuyển tab con, tìm, lọc, xem thẻ kho, mở phiếu, in/xuất Excel; còn lại khóa hết */
+ const NAV=['cq','kq','bcDay','kpiM','qtAll','qtPick','tCode'];
+ sec.querySelectorAll('button,input,select,textarea').forEach(e=>{
+  const t=(e.textContent||'').trim();
+  const ok=e.closest('#subs,#ksubs,#tabs')||NAV.includes(e.id)||e.type==='search'||e.classList.contains('card')||e.dataset.p!==undefined||e.dataset.pr!==undefined
+   ||/^(YCM|PĐX)-/.test(t)||/^Thẻ kho$/.test(t)||/Excel|^In|PDF|^Tải|^Xem|^Mở/.test(t)||e.id==='cfPrint'||e.id==='cfXls'||e.id==='cfZalo';
+  if(!ok)e.disabled=true})}
 /* Tab nhỏ chọn quyền riêng (chủ DN 28/12/2026): ẩn từng khối theo mã */
 const panelOf=(root,re)=>[...(root||document).querySelectorAll('h2,h3')].filter(h=>re.test(h.textContent.trim())).map(h=>h.closest('.panel')||h);
 const SUBSEC=[['kpi_ds',()=>[document.getElementById('kCom')]],['kpi_cd',()=>[document.getElementById('kStage')?.closest('.panel')]],
@@ -1389,6 +1395,7 @@ function subSec(){SUBSEC.forEach(([c,f])=>{const ok=can(c);(f()||[]).forEach(e=>
 {const k0=renderKho;renderKho=function(){k0();lockView()};}
 {const q0=renderKpi;renderKpi=function(){q0();subSec()};}
 addEventListener('hashchange',()=>setTimeout(()=>{subSec();lockView()},0));
+renderMua=(o=>function(){o();lockView()})(renderMua);renderCat=(o=>function(){o();lockView()})(renderCat);renderBc=(o=>function(){o();lockView()})(renderBc);renderToi=(o=>function(){o();lockView()})(renderToi);renderYc=(o=>function(){o();lockView()})(renderYc);renderBoard=(o=>function(){o();lockView()})(renderBoard);renderKpi=(o=>function(){o();subSec();lockView()})(renderKpi);
 function applyRow(r){const k=key(r.bang,r.id);snap.set(k,J(r.data));ver.set(k,r.version);
  if(r.bang==='may'||r.bang==='tien'){if(r.id[0]==='_'){if(r.id==='_adj')S.comAdj=r.data;if(r.id==='_cf')S.comCf=r.data;return}
   let p=S.P.find(x=>x.id===r.id);if(!p){if(r.bang!=='may')return;p={com:[],exp:[],pay:{},tasks:[],bom:[]};S.P.push(p)}
