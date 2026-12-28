@@ -674,15 +674,20 @@ if(CAN.bcS){const i=TABS.findIndex(t=>t[0]==='cd');TABS.splice(i<0?TABS.length:i
 // ---------- Thu tiền khách lẻ
 const LE_DAYS=3;
 const paid=o=>o.thanh_toan!=='N';
-const isLe=o=>o.hd==='K'&&o.trang_thai==='G'&&!isCS1(o)&&o.thanh_toan!=='NB';
+/* chủ 28/12/2026: chỉ tính đơn từ 01/12/2026 (tháng trước đã nộp về công ty). Tiền mặt và CK vào TK Ms.Quỳnh = tiền CS2 đang giữ, phải lập phiếu nộp; CK/COD vào TK công ty hoặc TK chủ = Admin khớp */
+const LE_TU='2026-12-01';
+const le0=o=>o.hd==='K'&&!isCS1(o)&&o.thanh_toan!=='NB'&&(o.ngay||'')>=LE_TU;
+const isLe=o=>le0(o)&&o.trang_thai==='G';
+const giuLoai=o=>o.thanh_toan==='TM'||(o.thanh_toan==='CK'&&o.tk_nhan==='Ms.Quỳnh');
+const nguoiThu=o=>o.thu_boi?staffName(o.thu_boi):o.thanh_toan==='TM'||o.tk_nhan==='Ms.Quỳnh'?'Ms Quỳnh':(o.tk_nhan||'');
 const leCho=()=>OL.filter(o=>isLe(o)&&!paid(o));
 const leTre=o=>o.ngay_giao&&dayDiff(today(),o.ngay_giao)>LE_DAYS;
 let TF={v:'cho',kh:'',mon:''};const TS=new Set();
 const treBox=()=>{const tre=leCho().filter(leTre);return tre.length?`<div class="errbox"><b class="bad">⚠ ${tre.length} dòng hàng khách lẻ đã giao quá ${LE_DAYS} ngày chưa thu tiền · ${money(tre.reduce((s,o)=>s+amt(o),0))} đ</b>${DM!=='thu'?' <button data-gothu>Mở Thu tiền khách lẻ</button>':''}</div>`:''};
 function rThu(){const t=today();
- const tmAll=OL.filter(o=>isLe(o)&&o.thanh_toan==='TM'&&o.thu_boi),giu=tmAll.filter(o=>!o.so_pnt),giuT=giu.reduce((s,o)=>s+amt(o),0);
- const ckCho=OL.filter(o=>isLe(o)&&o.thanh_toan==='CK'&&o.thu_boi&&!o.khop_ngay),cho=leCho(),nopCho=NOP.filter(p=>!p.nhan_ngay);
- const V=[['cho',`Chờ thu (${cho.length})`],...(R==='sale'&&!isAd?[]:[['quy',`Tiền mặt đang giữ (${money(giuT)})`],['nop',`Phiếu nộp tiền${nopCho.length?' ('+nopCho.length+' chờ nhận)':''}`]]),...(ckCho.length?[['ck',`Chuyển khoản chờ khớp (${ckCho.length})`]]:[]),['da','Đã thu']];
+ const tmAll=OL.filter(o=>le0(o)&&giuLoai(o)),giu=tmAll.filter(o=>!o.so_pnt),giuT=giu.reduce((s,o)=>s+amt(o),0);
+ const ckCho=OL.filter(o=>le0(o)&&(o.thanh_toan==='CK'||o.thanh_toan==='COD')&&!giuLoai(o)&&!o.khop_ngay),cho=leCho(),nopCho=NOP.filter(p=>!p.nhan_ngay);
+ const V=[['cho',`Chờ thu (${cho.length})`],...(R==='sale'&&!isAd?[]:[['quy',`Tiền đang giữ ở CS2 (${money(giuT)})`],['nop',`Phiếu nộp tiền${nopCho.length?' ('+nopCho.length+' chờ nhận)':''}`]]),...(ckCho.length?[['ck',`Chuyển khoản chờ khớp (${ckCho.length})`]]:[]),['da','Đã thu']];
  if(!V.some(v=>v[0]===TF.v))TF.v='cho';
  let L=[],cols=[],row=()=>'',acts='',bar='';
  const khF=a=>{const ks=[...new Set(a.map(o=>o.khach_ten))].sort((x,y)=>x.localeCompare(y,'vi'));return `<label>Khách<select id="tKh"><option value="">Tất cả khách</option>${ks.map(k=>`<option${k===TF.kh?' selected':''}>${esc(k)}</option>`).join('')}</select></label>`};
@@ -694,24 +699,24 @@ function rThu(){const t=today();
   acts=CAN.thu?`<button class="pri" data-ta="thu">Đã thu tiền (${TS.size} dòng)</button>`:''}
  else if(TF.v==='quy'){L=giu.slice().sort((a,b)=>(a.ngay_tt||'').localeCompare(b.ngay_tt||''));
   const nopT=NOP.reduce((s,p)=>s+num(p.tien),0),thuT=tmAll.reduce((s,o)=>s+amt(o),0);
-  bar=`<div class="kpi" style="flex:1"><div>Tổng thu tiền mặt<b>${money(thuT)}</b></div><div>Đã lập phiếu nộp<b>${money(nopT)}</b></div><div>Đang giữ ở CS2<b class="${giuT?'bad':''}">${money(giuT)}</b></div></div>`;
-  cols=['Ngày thu','Người thu','Khách','Số đơn','Tên hàng','Tiền'];row=o=>`<td>${dvn(o.ngay_tt)}</td><td>${esc(staffName(o.thu_boi))}</td>${tenC(o)}<td class="n"><b>${money(amt(o))}</b></td>`;
+  bar=`<div class="kpi" style="flex:1"><div>Tổng thu tiền mặt + CK Ms.Quỳnh<b>${money(thuT)}</b></div><div>Trong đó tiền mặt đang giữ<b>${money(giu.filter(o=>o.thanh_toan==='TM').reduce((s,o)=>s+amt(o),0))}</b></div><div>CK vào TK Ms.Quỳnh đang giữ<b>${money(giu.filter(o=>o.thanh_toan==='CK').reduce((s,o)=>s+amt(o),0))}</b></div><div>Đã lập phiếu nộp<b>${money(nopT)}</b></div><div>Đang giữ ở CS2<b class="${giuT?'bad':''}">${money(giuT)}</b></div></div>`;
+  cols=['Ngày thu','Hình thức','Người giữ','Khách','Số đơn','Tên hàng','Tiền'];row=o=>`<td>${dvn(o.ngay_tt)}</td><td>${o.thanh_toan==='TM'?'Tiền mặt':'CK TK Ms.Quỳnh'}</td><td>${esc(nguoiThu(o))}</td>${tenC(o)}<td class="n"><b>${money(amt(o))}</b></td>`;
   acts=CAN.thu?`<button class="pri" data-ta="nop">Lập phiếu nộp tiền (${TS.size} dòng)</button>`:''}
  else if(TF.v==='nop'){L=NOP.map(p=>Object.assign({},p,{id:p.so}));
   cols=['Số phiếu','Ngày nộp','Người nộp','Số dòng','Tiền','Ghi chú','Admin / Tổng GĐ nhận'];row=p=>`<td><b>${esc(p.so)}</b></td><td>${dvn(p.ngay)}</td><td>${esc(staffName(p.nguoi))}</td><td class="n">${p.so_dong}</td><td class="n"><b>${money(p.tien)}</b></td><td>${esc(p.ghi_chu||'')}</td><td>${p.nhan_ngay?`<span class="tag g">${dvn(p.nhan_ngay)} · ${esc(staffName(p.nhan_boi))}</span>`:'<span class="tag y">Chờ nhận tiền</span>'}</td>`;
   acts=(isAd?`<button class="pri" data-ta="nhan">Đã nhận tiền (${TS.size} phiếu)</button>`:'')+`<button data-ta="inp">In phiếu nộp (${TS.size})</button>`+(CAN.thu?`<button class="red" data-ta="xnop">Huỷ phiếu chưa nhận (${TS.size})</button>`:'')}
  else if(TF.v==='ck'){bar=khF(ckCho);L=base(ckCho).sort((a,b)=>(a.ngay_tt||'').localeCompare(b.ngay_tt||''));
-  cols=['Ngày thu','Người ghi','TK nhận','Ảnh CK','Khách','Số đơn','Tên hàng','Tiền'];row=o=>`<td>${dvn(o.ngay_tt)}</td><td>${esc(staffName(o.thu_boi))}</td><td>${esc(o.tk_nhan||'')}</td><td>${o.ck_anh?`<button data-anh="${esc(o.ck_anh)}">Xem ảnh</button>`:'<b class="bad">Không có ảnh</b>'}</td>${tenC(o)}<td class="n"><b>${money(amt(o))}</b></td>`;
+  cols=['Ngày thu','Người ghi','TK nhận','Ảnh CK','Khách','Số đơn','Tên hàng','Tiền'];row=o=>`<td>${dvn(o.ngay_tt)}</td><td>${esc(nguoiThu(o))}</td><td>${esc(o.tk_nhan||'')}</td><td>${o.ck_anh?`<button data-anh="${esc(o.ck_anh)}">Xem ảnh</button>`:'<b class="bad">Không có ảnh</b>'}</td>${tenC(o)}<td class="n"><b>${money(amt(o))}</b></td>`;
   acts=isAd?`<button class="pri" data-ta="khop">Đã khớp sao kê (${TS.size})</button>`:''}
- else{const da=OL.filter(o=>isLe(o)&&paid(o)),mon=TF.mon||t.slice(0,7);bar=khF(da)+`<label>Tháng thu<input type="month" id="tMon" value="${mon}"></label>`;
+ else{const da=OL.filter(o=>le0(o)&&paid(o)),mon=TF.mon||t.slice(0,7);bar=khF(da)+`<label>Tháng thu<input type="month" id="tMon" value="${mon}"></label>`;
   L=base(da).filter(o=>(o.ngay_tt||'').slice(0,7)===mon).sort((a,b)=>(b.ngay_tt||'').localeCompare(a.ngay_tt||''));
-  const tt=o=>o.thanh_toan==='TM'?(o.so_pnt?((NOP.find(p=>p.so===o.so_pnt)||{}).nhan_ngay?'<span class="tag g">Đã nhận</span>':'Đã nộp '+esc(o.so_pnt)):(o.thu_boi?'<span class="tag y">Đang giữ ở CS2</span>':'')):o.thanh_toan==='CK'?(o.khop_ngay||!o.thu_boi?'<span class="tag g">Đã khớp</span>':'<span class="tag y">Chờ khớp</span>'):'';
-  cols=['Ngày thu','Hình thức','Người thu','Khách','Số đơn','Tên hàng','Tiền','Tình trạng'];row=o=>`<td>${dvn(o.ngay_tt)}</td><td>${esc(PAY[o.thanh_toan]||o.thanh_toan)}</td><td>${esc(staffName(o.thu_boi))}</td>${tenC(o)}<td class="n">${money(amt(o))}</td><td>${tt(o)}</td>`;
+  const tt=o=>giuLoai(o)?(o.so_pnt?((NOP.find(p=>p.so===o.so_pnt)||{}).nhan_ngay?'<span class="tag g">Đã nhận</span>':'Đã nộp '+esc(o.so_pnt)):'<span class="tag y">Đang giữ ở CS2</span>'):o.khop_ngay?'<span class="tag g">Đã khớp</span>':'<span class="tag y">Chờ khớp</span>';
+  cols=['Ngày thu','Hình thức','Người thu','Khách','Số đơn','Tên hàng','Tiền','Tình trạng'];row=o=>`<td>${dvn(o.ngay_tt)}</td><td>${esc(PAY[o.thanh_toan]||o.thanh_toan)}${o.tk_nhan&&o.thanh_toan!=='TM'?' · '+esc(o.tk_nhan):''}</td><td>${esc(nguoiThu(o))}</td>${tenC(o)}<td class="n">${money(amt(o))}</td><td>${tt(o)}</td>`;
   acts=CAN.thu?`<button data-ta="undo">Bỏ ghi thu (${TS.size})</button>`:''}
  [...TS].forEach(i=>{if(!L.some(r=>r.id===i))TS.delete(i)});
  const val=r=>r.tien!=null?num(r.tien):amt(r),tot=L.reduce((s,r)=>s+val(r),0),selT=L.filter(r=>TS.has(r.id)).reduce((s,r)=>s+val(r),0);
  $('#dBody').innerHTML=`<div class="card">${treBox()}
- <p class="mute" style="margin-top:0">Hàng khách lẻ <b>không lấy hoá đơn</b>, đã giao: thủ kho hoặc quản lý CS2 nhận tiền thì tích dòng rồi bấm "Đã thu tiền". Tiền mặt gom vào <b>phiếu nộp tiền</b>, Admin / Tổng GĐ nhận đủ thì bấm "Đã nhận tiền". Chuyển khoản phải kèm ảnh, Admin xem rồi tích "Đã khớp". Khách lấy HĐ do Kế toán TTPC theo dõi.</p>
+ <p class="mute" style="margin-top:0">Hàng khách lẻ <b>không lấy hoá đơn</b>, tính từ đơn tháng 12/2026. Sale chọn Thanh toán là <b>Tiền mặt</b> hoặc <b>Chuyển khoản vào TK Ms.Quỳnh</b> thì dòng tự vào "Tiền đang giữ ở CS2": tích các dòng rồi <b>Lập phiếu nộp tiền</b>, Admin / Tổng GĐ nhận đủ thì bấm "Đã nhận tiền". Chuyển khoản vào TK công ty: Admin tích "Đã khớp". Dòng đã giao mà còn "Chưa TT" nằm ở Chờ thu. Khách lấy HĐ do Kế toán TTPC theo dõi.</p>
  <div class="row seg" id="thuNav">${V.map(([k,n])=>`<button data-tv="${k}" aria-current="${TF.v===k}">${n}</button>`).join('')}</div>
  <div class="row" style="margin:8px 0">${bar}</div>
  <div class="row" style="margin:8px 0">${acts}<span>${L.length} dòng · <b>${money(tot)}</b>${TS.size?` · Đã chọn ${TS.size}: <b>${money(selT)}</b>`:''}</span></div>
@@ -734,15 +739,15 @@ async function thuAct(a){const t=today(),O=[...TS].map(i=>OL.find(o=>o.id===i)).
    $('#tOk').disabled=true;try{let path=null;if(f){if(f.size>10e6){$('#tOk').disabled=false;return toast('Ảnh quá 10 MB')}path='thu/'+Date.now()+'-'+f.name.replace(/[^\w.\-]+/g,'_');await q(sb.storage.from('cs2').upload(path,f))}
     await q(sb.from('cs2_order_line').update({thanh_toan:p,ngay_tt:d,tk_nhan:tk,thu_boi:ME.ma_hs,ck_anh:path,so_pnt:null}).in('id',ids));$('#dlg').close();await done('Đã ghi thu '+money(tt)+' đ')}catch(e){toast('Không lưu được: '+e.message);$('#tOk').disabled=false}};return}
  if(a==='nop'){const tt=O.reduce((s,o)=>s+amt(o),0);
-  dlg(`<h2 style="margin-top:0">Lập phiếu nộp tiền · ${money(tt)} đ</h2><div class="grid"><div><label>Ngày nộp<input type="date" id="tNd" value="${t}"></label></div><div style="grid-column:span 2"><label>Ghi chú<input id="tGc" placeholder="vd nộp tận tay Tổng GĐ / nộp vào TK công ty"></label></div></div><p class="mute">${O.length} dòng tiền mặt. Người nộp: <b>${esc(meTen())}</b>. Số phiếu PNT do máy chủ cấp.</p><button class="pri" id="tOk">Lập phiếu</button>`);
+  dlg(`<h2 style="margin-top:0">Lập phiếu nộp tiền · ${money(tt)} đ</h2><div class="grid"><div><label>Ngày nộp<input type="date" id="tNd" value="${t}"></label></div><div style="grid-column:span 2"><label>Ghi chú<input id="tGc" placeholder="vd nộp tận tay Tổng GĐ / nộp vào TK công ty"></label></div></div><p class="mute">${O.length} dòng: tiền mặt ${money(O.filter(o=>o.thanh_toan==='TM').reduce((s,o)=>s+amt(o),0))} · CK TK Ms.Quỳnh ${money(O.filter(o=>o.thanh_toan==='CK').reduce((s,o)=>s+amt(o),0))}. Người nộp: <b>${esc(meTen())}</b>. Số phiếu PNT do máy chủ cấp.</p><button class="pri" id="tOk">Lập phiếu</button>`);
   $('#tOk').onclick=async()=>{$('#tOk').disabled=true;try{const d=$('#tNd').value||t,so=await q(sb.rpc('cs2_so_pnt',{d}));await q(sb.from('cs2_nop').insert({so,ngay:d,tien:tt,so_dong:O.length,ghi_chu:$('#tGc').value.trim()||null}));await q(sb.from('cs2_order_line').update({so_pnt:so}).in('id',ids));$('#dlg').close();TF.v='nop';await done('Đã lập '+so)}catch(e){toast('Không lập được: '+e.message);$('#tOk').disabled=false}};return}
  if(a==='nhan'){const P=NOP.filter(p=>TS.has(p.so)&&!p.nhan_ngay);if(!P.length)return toast('Các phiếu đã chọn đều đã nhận');await q(sb.from('cs2_nop').update({nhan_ngay:t,nhan_boi:ME.ma_hs}).in('so',P.map(p=>p.so)));return done('Đã nhận '+P.length+' phiếu · '+money(P.reduce((s,p)=>s+num(p.tien),0))+' đ')}
- if(a==='xnop'){const P=NOP.filter(p=>TS.has(p.so));if(P.some(p=>p.nhan_ngay))return toast('Có phiếu đã nhận tiền, không huỷ được');if(!confirm('Huỷ '+P.length+' phiếu nộp? Các dòng tiền quay về "Tiền mặt đang giữ".'))return;
+ if(a==='xnop'){const P=NOP.filter(p=>TS.has(p.so));if(P.some(p=>p.nhan_ngay))return toast('Có phiếu đã nhận tiền, không huỷ được');if(!confirm('Huỷ '+P.length+' phiếu nộp? Các dòng tiền quay về "Tiền đang giữ ở CS2".'))return;
   for(const p of P){await q(sb.from('cs2_order_line').update({so_pnt:null}).eq('so_pnt',p.so));await q(sb.from('cs2_nop').delete().eq('so',p.so))}return done('Đã huỷ '+P.length+' phiếu')}
  if(a==='inp'){const P=NOP.filter(p=>TS.has(p.so));
   printHtml(P.map(p=>{const os=OL.filter(o=>o.so_pnt===p.so);return `<div class="dnp" style="page-break-after:always"><table><tr><td style="width:120px"><img class="logo" src="../logo-ttpc.png"></td><td><div class="cn">CÔNG TY TNHH DỊCH VỤ VÀ THƯƠNG MẠI THIẾT BỊ CÔNG NGHIỆP TTPC</div><div class="inf">Cơ sở 2 – Thái Thụy</div></td><td style="text-align:right;white-space:nowrap">Số: <b>${esc(p.so)}</b></td></tr></table>
-  <h1>PHIẾU NỘP TIỀN MẶT</h1><div class="c">Ngày ${dvn(p.ngay)}</div><p>Người nộp: <b>${esc(staffName(p.nguoi))}</b><br>Nội dung: tiền bán hàng khách lẻ không lấy hoá đơn${p.ghi_chu?' · '+esc(p.ghi_chu):''}</p>
-  <table class="items"><tr><th>STT</th><th>Ngày thu</th><th>Khách</th><th>Số đơn</th><th>Tên hàng</th><th>Tiền</th></tr>${os.map((o,i)=>`<tr><td class="c">${i+1}</td><td class="c">${dvn(o.ngay_tt)}</td><td>${esc(o.khach_ten)}</td><td>${esc(o.so_don)}</td><td>${esc(o.ten)}</td><td style="text-align:right">${money(amt(o))}</td></tr>`).join('')}<tr><td colspan="5"><b>Tổng cộng</b></td><td style="text-align:right"><b>${money(p.tien)}</b></td></tr></table>
+  <h1>PHIẾU NỘP TIỀN</h1><div class="c">Ngày ${dvn(p.ngay)}</div><p>Người nộp: <b>${esc(staffName(p.nguoi))}</b><br>Nội dung: tiền bán hàng khách lẻ không lấy hoá đơn${p.ghi_chu?' · '+esc(p.ghi_chu):''}</p>
+  <table class="items"><tr><th>STT</th><th>Ngày thu</th><th>Hình thức</th><th>Khách</th><th>Số đơn</th><th>Tên hàng</th><th>Tiền</th></tr>${os.map((o,i)=>`<tr><td class="c">${i+1}</td><td class="c">${dvn(o.ngay_tt)}</td><td class="c">${o.thanh_toan==='TM'?'Tiền mặt':'CK TK Ms.Quỳnh'}</td><td>${esc(o.khach_ten)}</td><td>${esc(o.so_don)}</td><td>${esc(o.ten)}</td><td style="text-align:right">${money(amt(o))}</td></tr>`).join('')}<tr><td colspan="6"><b>Tổng cộng</b></td><td style="text-align:right"><b>${money(p.tien)}</b></td></tr></table>
   <table class="sign" style="margin-top:18px"><tr><td>Người nộp<br><br><br><br>${esc(staffName(p.nguoi))}</td><td>Người nhận tiền<br><br><br><br>${p.nhan_ngay?esc(staffName(p.nhan_boi)):''}</td></tr></table></div>`}).join(''));return}
  if(a==='khop'){await q(sb.from('cs2_order_line').update({khop_ngay:t,khop_boi:ME.ma_hs}).in('id',ids));return done('Đã khớp '+O.length+' dòng')}
  if(a==='undo'){const bad=O.filter(o=>o.so_pnt||o.khop_ngay);if(bad.length)return toast(bad.length+' dòng đã nộp hoặc đã khớp, không bỏ được');await q(sb.from('cs2_order_line').update({thanh_toan:'N',ngay_tt:null,tk_nhan:null,thu_boi:null,ck_anh:null}).in('id',ids));return done('Đã bỏ ghi thu '+O.length+' dòng')}
@@ -757,7 +762,7 @@ rDh=function(){const M=[['bang','Bảng theo mã hàng'],['giao','Giao hàng'],.
 
 // Tổng quan: thẻ thu tiền + bỏ dòng "đợt 1"
 {const _t=rTq;rTq=function(){_t();const p=[...$$('#main p.mute')].find(x=>/Đợt 1/.test(x.textContent));if(p)p.textContent='Hoá đơn, công nợ ở Kế toán TTPC. Thu tiền khách lẻ ở Đơn hàng › Thu tiền khách lẻ; doanh thu ở tab Báo cáo.';
- if(!CAN.thuV)return;const cho=leCho(),tre=cho.filter(leTre),giu=OL.filter(o=>isLe(o)&&o.thanh_toan==='TM'&&o.thu_boi&&!o.so_pnt).reduce((s,o)=>s+amt(o),0);
+ if(!CAN.thuV)return;const cho=leCho(),tre=cho.filter(leTre),giu=OL.filter(o=>le0(o)&&giuLoai(o)&&!o.so_pnt).reduce((s,o)=>s+amt(o),0);
  const k=$('#main .kpi');if(k)k.insertAdjacentHTML('beforeend',`<div style="cursor:pointer${tre.length?';border-color:var(--bad)':''}" data-tqthu>Hàng lẻ chưa thu<b class="${tre.length?'bad':''}">${cho.length}</b>${tre.length?`<span class="bad">${tre.length} dòng quá ${LE_DAYS} ngày</span>`:''}</div>${R==='sale'&&!isAd?'':`<div style="cursor:pointer" data-tqthu>Tiền mặt đang giữ ở CS2<b>${nf(giu/1e6,2)} tr</b></div>`}`);
  $$('[data-tqthu]').forEach(d=>d.onclick=()=>{DM='thu';TF.v=d.textContent.includes('giữ')?'quy':'cho';TAB='dh';location.hash='dh';render()})}}
 
