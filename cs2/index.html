@@ -683,8 +683,8 @@ function kDm(){const {bal}=krun();
   const c=op();try{await q(sb.from('cs2_item').insert({code:c,ten:name,loai:$('#oT').value,dvt:u,ton_min:num($('#oM').value)||0,ncc:$('#oC').value.trim()||null}));if($('#oC').value.trim())await ensureNcc($('#oC').value.trim());toast('Đã thêm '+c+' · '+name);kreload()}catch(e){toast(e.message)}}}
 
 // ===================== ĐỢT 2 (27/12/2026): thu tiền khách lẻ, báo cáo, khách hàng, nhập Excel, phiếu cấp phôi =====================
-CAN.thu=isAd||['ql','kho'].includes(R);            // ghi đã thu, lập phiếu nộp
-CAN.thuV=CAN.thu||R==='gd'||R==='sale'||!!ME.sale;  // xem Thu tiền khách lẻ
+CAN.thu=isAd||R==='kho';  /* chủ 28/12: chỉ Admin, thủ kho (Quỳnh), Tổng GĐ thấy Thu tiền khách lẻ; Mr Thắng (quản lý + sale) không thấy */            // ghi đã thu, lập phiếu nộp
+CAN.thuV=CAN.thu||R==='gd';  // xem Thu tiền khách lẻ
 CAN.bc=isAd||['gd','ql','kt'].includes(R);          // xem báo cáo doanh thu
 CAN.bcS=CAN.bc||R==='sale'||!!ME.sale;              // xem doanh số sale (sale: của mình)
 CAN.khE=isAd||R==='sale'||!!ME.sale;                // sửa danh sách khách (giống khung chung)
