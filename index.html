@@ -394,7 +394,7 @@ function dmV(){
  const[cur,nav]=subNav('dm',[['kh','Khách hàng'],['nv','Nhân viên'],['vt','Mã vật tư'],['ncc','Nhà cung cấp']]);
  const ed=canEditKh(ME);
  let h=`<h2>Danh mục dùng chung</h2><p class="mute">Cả công ty dùng chung một bản. Mọi mảng chọn từ đây thay vì tự gõ.</p>${nav}`;
- if(cur==='kh')h+=`<div class="row"><div style="flex:1 1 240px"><label for="kq">Tìm khách</label><input id="kq" placeholder="Tên, mã, tên gọi khác"></div>${ed?'<button class="pri" id="kadd">+ Thêm khách</button>':''}</div>
+ if(cur==='kh')h+=`<div class="row"><div style="flex:1 1 240px"><label for="kq">Tìm khách</label><input id="kq" placeholder="Tên, mã, tên gọi khác"></div><div style="flex:0 1 200px"><label for="kn">Nơi</label><select id="kn"><option value="">Tất cả</option>${['cnc','tdh','cs2','tv'].map(a=>`<option value="${a}">${esc(AR[a].name)}</option>`).join('')}</select></div>${ed?'<button class="pri" id="kadd">+ Thêm khách</button>':''}</div>
   <div class="note">Chỉ Admin và Sale được thêm, sửa khách. Kế toán và các bộ phận khác chỉ chọn khách từ danh sách.</div>
   <div class="scroll"><table class="stack" id="kt"><thead><tr><th>Mã</th><th>Tên chuẩn</th><th>Loại</th><th>Dùng ở</th><th>Tên đang gõ ở các mảng</th><th>Thanh toán</th>${ed?'<th></th>':''}</tr></thead><tbody></tbody></table></div>`;
  if(cur==='nv')h+=`<div class="note">Danh sách nhân viên chỉ sửa ở tab Nhân sự. Ở đây chỉ đọc.</div>
@@ -409,9 +409,9 @@ function bindDm(){
  bindSub();
  const kt=$('#kt');
  if(kt){const ed=!!$('#kadd');const draw=()=>{const q=norm($('#kq').value);
-  kt.tBodies[0].innerHTML=D.kh.filter(k=>!q||norm(k.ma+k.ten+D.ka.filter(a=>a.ma_kh===k.ma).map(a=>a.ten).join('')).includes(q)).map(k=>`<tr><td><b>${esc(k.ma)}</b></td><td>${esc(k.ten)}</td><td>${esc(k.loai)}</td><td>${(k.dung||[]).map(areaTag).join('')}</td><td>${D.ka.filter(a=>a.ma_kh===k.ma).map(a=>`<span class="tag">${esc(AR[a.area]?.name||a.area)}: ${esc(a.ten)}</span>`).join('')}</td><td>${esc(k.thanh_toan)}</td>${ed?`<td><button data-ke="${esc(k.ma)}">Sửa</button></td>`:''}</tr>`).join('');
+  const n=$('#kn').value;kt.tBodies[0].innerHTML=D.kh.filter(k=>(!n||(k.dung||[]).includes(n))&&(!q||norm(k.ma+k.ten+D.ka.filter(a=>a.ma_kh===k.ma).map(a=>a.ten).join('')).includes(q))).map(k=>`<tr><td><b>${esc(k.ma)}</b>${k.nhom&&k.nhom!==k.ma?`<div class="sm mute">cùng khách ${esc(k.nhom)}</div>`:''}</td><td>${esc(k.ten)}</td><td>${esc(k.loai)}</td><td>${(k.dung||[]).map(areaTag).join('')}</td><td>${D.ka.filter(a=>a.ma_kh===k.ma).map(a=>`<span class="tag">${esc(AR[a.area]?.name||a.area)}: ${esc(a.ten)}</span>`).join('')}</td><td>${esc(k.thanh_toan)}</td>${ed?`<td><button data-ke="${esc(k.ma)}">Sửa</button></td>`:''}</tr>`).join('');
   document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>khForm(D.kh.find(k=>k.ma===b.dataset.ke)))};
-  $('#kq').oninput=draw;draw();if($('#kadd'))$('#kadd').onclick=()=>khForm(null)}
+  $('#kq').oninput=draw;$('#kn').onchange=draw;draw();if($('#kadd'))$('#kadd').onclick=()=>khForm(null)}
  const nt=$('#nt');
  if(nt){const draw=()=>{const q=norm($('#nq').value),f=$('#nf').value;
   nt.tBodies[0].innerHTML=D.staff.filter(p=>(f===''||String(+p.dang_lam)===f)&&(!q||norm([p.ma_hs,p.ma_cc,p.ho_ten,p.chi_nhanh,p.bo_phan,p.vi_tri].join(' ')).includes(q))).map(p=>`<tr><td>${esc(p.ma_hs)}</td><td>${esc(p.ma_cc)}</td><td><b>${esc(p.ho_ten)}</b></td><td>${esc(p.chi_nhanh)}</td><td>${esc(p.bo_phan)}</td><td>${esc(p.vi_tri)}</td><td>${accTag(p)}</td></tr>`).join('')};
@@ -425,15 +425,16 @@ function khForm(k){
  <label for="f2">Mã khách</label><input id="f2" value="${esc(k.ma)}" ${isNew?'':'disabled'} placeholder="KH-...">
  <label for="f3">Loại</label><select id="f3">${['Công ty','Khách lẻ','Nội bộ'].map(x=>`<option ${x===k.loai?'selected':''}>${x}</option>`).join('')}</select>
  <label for="f4">Thanh toán</label><input id="f4" value="${esc(k.thanh_toan)}" placeholder="vd: 30 ngày sau giao">
- <label>Dùng ở</label><div class="row">${['cnc','tdh','cs2','tv'].map(a=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" value="${a}" class="fd" style="width:20px;min-height:0" ${(k.dung||[]).includes(a)?'checked':''}>${esc(AR[a].name)}</label>`).join('')}</div>
+ <label>Khách của nơi nào</label><div class="sm mute">Mỗi nơi có danh sách khách riêng. Khách làm với nhiều nơi thì thêm một dòng cho mỗi nơi, ghi cùng "khách chung" để Kế toán, BGĐ cộng gộp.</div><div class="row">${['cnc','tdh','cs2','tv'].map(a=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="radio" name="fdn" value="${a}" class="fd" style="width:20px;min-height:0" ${(k.dung||[])[0]===a?'checked':''}>${esc(AR[a].name)}</label>`).join('')}</div>
+ <label for="f5">Cùng khách với mã (nếu có)</label><input id="f5" value="${esc(k.nhom&&k.nhom!==k.ma?k.nhom:'')}" placeholder="vd: KH-LG">
  <div class="row" style="margin-top:14px"><button class="pri" id="fs">Lưu</button><button id="fc">Hủy</button></div>`;
  d.showModal();
  const chk=()=>{const ds=dupOf($('#f1').value,isNew?null:k.ma);$('#dup').textContent=ds.length?'Có thể trùng với: '+ds.map(x=>x.ma+' '+x.ten).join(', ')+'. Kiểm tra trước khi lưu.':''};
  $('#f1').oninput=()=>{chk();if(isNew&&!$('#f2').dataset.t)$('#f2').value='KH-'+norm($('#f1').value).toUpperCase().slice(0,4)};$('#f2').oninput=()=>$('#f2').dataset.t=1;chk();
  $('#fc').onclick=()=>d.close();
- $('#fs').onclick=async()=>{const ten=$('#f1').value.trim(),ma=$('#f2').value.trim().toUpperCase();if(!ten||!ma){$('#dup').textContent='Cần tên và mã.';return}
+ $('#fs').onclick=async()=>{const ten=$('#f1').value.trim(),ma=$('#f2').value.trim().toUpperCase();if(!ten||!ma){$('#dup').textContent='Cần tên và mã.';return}if(!document.querySelector('.fd:checked')){$('#dup').textContent='Chọn khách của nơi nào.';return}
   if(isNew&&D.kh.some(x=>x.ma===ma)){$('#dup').textContent='Mã '+ma+' đã có.';return}
-  const row={ma,ten,loai:$('#f3').value,thanh_toan:$('#f4').value.trim()||null,dung:[...document.querySelectorAll('.fd:checked')].map(x=>x.value),updated_at:new Date().toISOString()};
+  const row={ma,ten,loai:$('#f3').value,thanh_toan:$('#f4').value.trim()||null,dung:[...document.querySelectorAll('.fd:checked')].map(x=>x.value),nhom:$('#f5').value.trim().toUpperCase()||ma,updated_at:new Date().toISOString()};
   try{if(isNew)await q(sb.from('khung_customer').insert(row));else await q(sb.from('khung_customer').update(row).eq('ma',ma));
    await logIt((isNew?'Thêm khách ':'Sửa khách ')+ma);D.kh=await qAll(()=>sb.from('khung_customer').select('*').order('ma'));d.close();render();toast('Đã lưu '+ma)}catch(e){$('#dup').textContent='Không lưu được: '+e.message}};
 }
