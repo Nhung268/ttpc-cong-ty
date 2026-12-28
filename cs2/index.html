@@ -98,7 +98,7 @@ $('#dlgX').onclick=()=>$('#dlg').close();
 const ME=await KHUNG.ready('cs2');const sb=KHUNG.sb;
 const q=async p=>{const{data,error}=await p;if(error)throw new Error(error.message);return data};
 const R=ME.role;const isAd=R==='admin';
-const CAN={sell:isAd||ME.sale||R==='sale'||R==='ql',bg:R!=='kho',giao:isAd||ME.sale||['sale','ql','kho'].includes(R),tra:isAd||['ql','kho'].includes(R),cd:isAd};
+const CAN={sell:isAd||ME.sale||R==='sale'||R==='ql',bg:R!=='kho'||!!ME.sale,giao:isAd||ME.sale||['sale','ql','kho'].includes(R),tra:isAd||['ql','kho'].includes(R),cd:isAd};
 const ROLEN={admin:'Admin / Tổng GĐ',gd:'Giám đốc',sale:'Sale',ql:'Quản lý SX CS2',kho:'Thủ kho',kt:'Kế toán',rieng:'Quyền riêng'};
 $('#me').textContent=ME.ho_ten+' · '+(ROLEN[R]||R)+(ME.sale&&R!=='sale'?' + Sale':'');
 $('#out').onclick=KHUNG.logout;
