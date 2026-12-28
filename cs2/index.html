@@ -730,8 +730,8 @@ function kDm(){const {bal}=krun();
 // ===================== ĐỢT 2 (27/12/2026): thu tiền khách lẻ, báo cáo, khách hàng, nhập Excel, phiếu cấp phôi =====================
 CAN.thu=isAd||R==='kho';  /* chủ 28/12: chỉ Admin, thủ kho (Quỳnh), Tổng GĐ thấy Thu tiền khách lẻ; Mr Thắng (quản lý + sale) không thấy */            // ghi đã thu, lập phiếu nộp
 CAN.thuV=CAN.thu||R==='gd';  // xem Thu tiền khách lẻ
-CAN.bc=isAd||['gd','ql','kt'].includes(R);          // xem báo cáo doanh thu
-CAN.bcS=CAN.bc||R==='sale'||!!ME.sale;              // xem doanh số sale (sale: của mình)
+CAN.bc=isAd||['gd','kt'].includes(R);  /* chủ 28/12: ẩn tab Báo cáo với quản lý (Mr Thắng) */          // xem báo cáo doanh thu
+CAN.bcS=CAN.bc||(R!=='ql'&&(R==='sale'||!!ME.sale));              // xem doanh số sale (sale: của mình)
 CAN.khE=isAd||R==='sale'||!!ME.sale;                // sửa danh sách khách (giống khung chung)
 CAN.imp=isAd;                                       // nhập đơn hàng từ Excel
 const dayDiff=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/864e5);
