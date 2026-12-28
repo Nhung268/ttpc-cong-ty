@@ -4110,6 +4110,12 @@ const CE=t=>typeof ME.canEdit!=='function'||ME.canEdit(t);
 const RO=()=>{const any=a=>a.some(CE);if(view==='o')return!any(['yc','board']);if(view==='kho')return!any(['kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_gia','kv_bc','kv_gnhap','kv_tien']);
  if(view==='kpi')return!any(['kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd']);const SK=window.__CS1SUBK?window.__CS1SUBK():null;if(SK&&(view==='bc'||view==='yc'||view==='dt'))return!CE(SK[view]);if(view==='bc')return!any(['bc','fw','ct']);if(view==='flow')return false;return!CE(view)};
 window.__CS1RO=RO;
+/* 28/12: ở mục "Chỉ xem" khóa luôn nút và ô nhập, chỉ chừa chuyển tab, xem, tìm, lọc, in, Excel */
+{const SA=new Set('go gosub sub bcsub dtsub fwsub ksub kvsub masub tmsub ycsub kttab ktgo ktclose dlgx dopen hdview hdxls kcsv kprint ktxls mhxls mhcopy tkxls paper pre pre2 preask bbprint bgprint qtopen maopen khopen kmview kzopen kopen lgfind nread todoqt ofgo bsel bselall bselclr kvsel gobv subm bvmode close'.split(' '));
+ const SC=new Set('bf bcy bvq cmpm dtkh dtm fwq fwqr hdf hiq kM kmon kvmon kvq khf khq lgf mafk mafm mafs mafy maq mcmon qfq qfs rgmmon tpq ktf ctq sel all'.split(' '));
+ const no=e=>{e.stopImmediatePropagation();e.preventDefault();toast('Mục này chị/anh chỉ được xem.')};
+ document.addEventListener('click',e=>{if(!RO())return;const t=e.target.closest('[data-a]');if(t&&!SA.has(t.dataset.a)&&!t.closest('#tabs'))no(e)},true);
+ document.addEventListener('change',e=>{if(!RO())return;const t=e.target.closest('[data-c]');if(t&&!SC.has(t.dataset.c)){no(e);rerender()}},true);}
 function roUndo(){let ch=false;
  S.O=S.O.filter(o=>{if(!snap.O.has(o.id)){ch=true;return false}return true});
  S.O.forEach((o,i)=>{const sj=snap.O.get(o.id);if(sj&&J(o)!==sj){S.O[i]=JSON.parse(sj);ch=true;if(cur&&cur.id===o.id)cur=S.O[i]}});
