@@ -2794,6 +2794,9 @@ $('me').addEventListener('change',e=>{S.me=e.target.value;save();render()});
 $('dlgClose').addEventListener('click',()=>$('dlg').close());
 render();
 
+/* web thật: quyền từng tab nhỏ (mã 'tab.tabnho' trong khung). Có mã con nào của tab thì chỉ hiện các tab nhỏ được cấp. */
+{const _sn=subnav;subnav=function(area,list){const M=window.__NSME;if(M&&M.tabs){const pre=area+'.';if(M.tabs.some(t=>t.startsWith(pre))){const f=list.filter(l=>M.tabs.includes(pre+l[0]));if(f.length)list=f}}const r=_sn(area,list);(window.__NS_CUR=window.__NS_CUR||{})[area]=r[0];return r}}
+
 window.__NS_GET=()=>S;window.__NS_RENDER=()=>render();window.__NS_H={Clk,Chg};
 }
 
@@ -2849,8 +2852,11 @@ window.__NS_GET=()=>S;window.__NS_RENDER=()=>render();window.__NS_H={Clk,Chg};
  window.__NS_ROWS=(rows,r)=>{role=r;const R={};rows.forEach(x=>{R[x.k]=x.data;V[x.k]=x.version;BASE[x.k]=C(x.data)});return join(R)};
  const ROWTABS={S:['nl','tc','np','le','tq','hs','nv','vr','cc','tts','db','sd','cb'],cc:['cc','vr','nv'],lv:['lv','pdg'],hs:['hs','gt','hd','mau','nv','dt','kt','bh','thue','at','bhld','td','sd','db','dbn','bct','nhap','tts','cb'],luong:['luong']};
  const ME=()=>window.__NSME||{};
- const canEd=t=>{const m=ME();return role==='admin'||!m.canEdit||m.canEdit(t)};
- const canW=k=>role==='admin'||ROWTABS[k].some(canEd);
+ const canEd1=t=>{const m=ME();return role==='admin'||!m.canEdit||m.canEdit(t)};
+ /* tab nhỏ có mức riêng (mã 'tab.tabnho') thì theo mức đó, không thì theo tab cha */
+ const canEd=t=>{const m=ME(),sub=(window.__NS_CUR||{})[t],c=t+'.'+sub;if(sub&&m.muc&&m.muc[c]!==undefined)return role==='admin'||m.muc[c]==='lam';return canEd1(t)};
+ const canW=k=>role==='admin'||ROWTABS[k].some(t=>canEd1(t)||(ME().muc&&Object.keys(ME().muc).some(c=>c.startsWith(t+'.')&&ME().muc[c]==='lam')));
+
  const allowed=()=>Object.keys(ROLES).filter(k=>ROLES[k].includes(role)&&canW(k));
  const allRead=()=>Object.keys(ROLES).filter(k=>ROLES[k].includes(role));
  /* tab "Chỉ xem": khóa nút/ô có lưu dữ liệu; nếu vẫn có thay đổi thì trả về bản trên máy chủ */
