@@ -151,7 +151,7 @@ const ROLES=[['admin','Admin'],['gd','Tổng giám đốc'],['kt','Kế toán'],
 const TABS=[['hd_cho','Chờ xuất HĐ'],['hd_da','Đã xuất HĐ'],['hd_khong','Không lấy HĐ'],['cn_kh','Công nợ khách'],['hd_vao','HĐ đầu vào'],['cn_ncc','Công nợ NCC'],['hop_dong','Theo dõi hợp đồng']];
 const PERM={admin:TABS.map(t=>t[0]),gd:TABS.map(t=>t[0]),kt:TABS.map(t=>t[0]),xem:['cn_kh']};
 const can=t=>window.__R.ME.can(t);
-const canEdit=()=>window.__R.ME.can('hd_cho');
+const canEdit=()=>{const M=window.__R.ME;return M.can('hd_cho')&&(typeof M.canEdit!=='function'||M.canEdit(F.tab))};/* 28/12 quyền 3 mức: tab Chỉ xem thì không có nút sửa */
 const meName=()=>window.__R.ME.ho_ten;
 
 /* ---- dữ liệu nguồn ---- */

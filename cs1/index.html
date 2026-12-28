@@ -4087,8 +4087,25 @@ snap.C={cfg:J(R.cfg.cfg||null),mc:J(R.cfg.mc||null),hist:J(HV.hist()),histOld:J(
 const maOf=n=>(S.staff.find(s=>s.n===n)||{}).ma;
 let tmr=null,busy=false,again=false;
 window.__SAVE=()=>{clearTimeout(tmr);tmr=setTimeout(flush,300)};
+/* 28/12/2026 (khung): quyền 3 mức Ẩn / Chỉ xem / Được làm. Ở mục "Chỉ xem": không lưu thay đổi, trả về bản cũ, báo người dùng. Máy chủ cũng chặn (khung_can_edit_tab). */
+const CE=t=>typeof ME.canEdit!=='function'||ME.canEdit(t);
+const RO=()=>{const any=a=>a.some(CE);if(view==='o')return!any(['yc','board']);if(view==='kho')return!any(['kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_gia','kv_bc','kv_gnhap','kv_tien']);
+ if(view==='kpi')return!any(['kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd']);if(view==='bc')return!any(['bc','fw','ct']);if(view==='flow')return false;return!CE(view)};
+window.__CS1RO=RO;
+function roUndo(){let ch=false;
+ S.O=S.O.filter(o=>{if(!snap.O.has(o.id)){ch=true;return false}return true});
+ S.O.forEach((o,i)=>{const sj=snap.O.get(o.id);if(sj&&J(o)!==sj){S.O[i]=JSON.parse(sj);ch=true;if(cur&&cur.id===o.id)cur=S.O[i]}});
+ for(const[id,sj]of snap.O)if(sj&&!S.O.some(o=>o.id===id)){S.O.push(JSON.parse(sj));ch=true}
+ S.cust=S.cust.filter(c=>{if(!snap.K.has(c.k)){ch=true;return false}return true});S.cust.forEach((c,i)=>{const sj=snap.K.get(c.k);if(sj&&J(c)!==sj){S.cust[i]=JSON.parse(sj);ch=true}});
+ {const g=kvGet();for(const[k,v]of Object.entries(g)){const sn=snap.KV[k];if(sn&&sn.j&&J(v)!==sn.j){kvApply(k,JSON.parse(sn.j));ch=true}}}
+ S.notif=S.notif.filter(n=>n.to===S.me);
+ if(ch){toast('Mục này chị/anh chỉ được xem nên thay đổi không được lưu. Cần sửa thì báo Admin mở mức "Được làm".');rerender()}}
+{const _rt=route;route=function(){_rt.apply(this,arguments);let b=document.getElementById('roBar');const ro=RO();
+ if(ro&&!b){b=document.createElement('div');b.id='roBar';b.style.cssText='background:#fff7e6;border:1px solid #f5c26b;color:#7a4b00;padding:8px 14px;border-radius:8px;margin:10px 16px 0;font-size:14px';b.textContent='Mục này chị/anh chỉ được xem. Các thay đổi sẽ không được lưu.';const m=document.querySelector('main');if(m)m.prepend(b)}
+ if(b)b.hidden=!ro}}
 async function flush(){if(busy){again=true;return}busy=true;
  try{
+  if(RO()){roUndo();busy=false;return}
   /* đơn */
   const ids=new Set(S.O.map(o=>o.id));
   /* mã hàng vừa sinh trên máy: xin số chính thức ở máy chủ để 2 người lưu cùng lúc không trùng */
