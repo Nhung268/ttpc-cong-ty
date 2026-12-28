@@ -7,7 +7,9 @@
             role,      // vai trò ở khu này: 'admin' | mã vai trò trong khung_area_role | 'sale' (chỉ có tên trong danh sách sale) | 'rieng' (chỉ có quyền tích riêng) | ''
             sale,      // true nếu có tên trong danh sách Sale sản xuất của khu này (cộng thêm mục bán hàng)
             tabs,      // mảng mã tab con được xem = mẫu vai trò (+ sale) ± chỉnh riêng khung_user_tab (Admin = null nghĩa là tất cả)
-            can(tab) } // được xem tab con này không
+            muc,       // {tab: 'lam'|'xem'} (Admin = null: được làm tất cả)
+            can(tab),  // được xem tab con này không
+            canEdit(tab) } // được thêm/sửa/xóa ở tab này không (mức 'Được làm'); 'Chỉ xem' thì ẩn nút sửa. Máy chủ: khung_can_edit_tab(khu, tab)
    - Không vào được khu này (role rỗng) -> hiện thông báo, không gọi callback. */
 (function(){
  const SB_URL='https://cpeidiipzmletxgnmfxl.supabase.co';
@@ -28,11 +30,10 @@
   const ut=await q(sb.from('khung_user_tab').select('tab,cho').eq('ma_hs',ma).eq('area',area)); // chỉnh quyền riêng từng người
   const role=p.is_admin?'admin':(raw||(sale?'sale':'')||(ut.some(x=>x.cho)?'rieng':''));
   if(!role){block('Không có quyền vào khu này','Báo Admin cấp vai trò cho chị/anh trong Quản trị › Tài khoản & vai trò.');return new Promise(()=>{})}
-  let tabs=null;
-  if(role!=='admin'){const rs=[role];if(sale&&role!=='sale')rs.push('sale');
-   const st=new Set((await q(sb.from('khung_role_tab').select('tab').eq('area',area).in('role',rs))).map(x=>x.tab));
-   ut.forEach(x=>x.cho?st.add(x.tab):st.delete(x.tab));tabs=[...st]}
-  return Object.assign({},p,{role,sale,tabs,can:t=>tabs===null||tabs.includes(t)});
+  let tabs=null,muc=null;
+  if(role!=='admin'){ // mức từng tab: 'lam' (được làm) hoặc 'xem' (chỉ xem); không có = ẩn
+   muc={};(await q(sb.rpc('khung_tabs_cua_toi',{p_area:area}))).forEach(x=>{if(x.tab&&x.muc)muc[x.tab]=x.muc});tabs=Object.keys(muc)}
+  return Object.assign({},p,{role,sale,tabs,muc,can:t=>tabs===null||tabs.includes(t),canEdit:t=>muc===null||muc[t]==='lam'});
  }
  async function logout(){await sb.auth.signOut();location.href='../'}
  async function log(viec){try{const ma=await q(sb.rpc('khung_me'));await sb.from('khung_log').insert({ma_hs:ma,viec})}catch(e){}}

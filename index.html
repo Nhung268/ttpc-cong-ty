@@ -128,6 +128,7 @@ dialog::backdrop{background:#0008}
 .rph{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 8px}.rph button{min-height:30px;padding:2px 10px}
 .rpi{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:8px 4px;border-top:1px solid var(--line)}
 @media(max-width:900px){#repp{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:70vh}}
+select.muc-an{color:#888}select.muc-xem{background:#fff6d6;border-color:#e0b400}select.muc-lam{background:#e6f4ea;border-color:#34a853}[data-theme=dark] select.muc-xem{background:#4a3f12}[data-theme=dark] select.muc-lam{background:#123d22}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header><div class="wrap"><button id="mnu" aria-label="Mở menu phân hệ">☰</button><h1><img src="logo-ttpc.png" alt="TTPC">TTPC GROUP</h1><nav id="navw" hidden></nav><div class="me" id="me"></div></div><div class="sample">Bản chạy thử trên máy chủ: chỉ mục Quản trị và Danh mục đã nối dữ liệu thật. Các mảng sản xuất nối dần.</div></header>
@@ -216,6 +217,13 @@ const roleOf=(id,a)=>{const p=P(id);if(!p||!p.dang_lam||p.khoa)return'';if(isAdm
 const permOf=(a,r)=>D.rt.filter(x=>x.area===a&&x.role===r).map(x=>x.tab);
 const tabsOf=(a,r)=>r==='admin'?AR[a].tabs.map(t=>t[0]):permOf(a,r);
 const tabsBase=(id,a)=>{const r=roleOf(id,a),t=tabsOf(a,r);return isSale(id,a)&&r!=='admin'?[...new Set([...t,...permOf(a,'sale')])]:t};
+const MUC=[['an','Ẩn'],['xem','Chỉ xem'],['lam','Được làm']],mucName=m=>(MUC.find(x=>x[0]===m)||MUC[0])[1];
+const rtMuc=(a,r,t)=>{const x=D.rt.find(y=>y.area===a&&y.role===r&&y.tab===t);return x?(x.muc||'lam'):'an'};
+const mucRank={an:0,xem:1,lam:2};
+const baseMuc=(id,a,t)=>{const r=roleOf(id,a);if(r==='admin')return'lam';let m=rtMuc(a,r,t);if(isSale(id,a)&&r!=='sale'){const m2=rtMuc(a,'sale',t);if(mucRank[m2]>mucRank[m])m=m2}return m};
+const effMuc=(id,a,t)=>{if(roleOf(id,a)==='admin')return'lam';const o=utOf(id,a).find(x=>x.tab===t);return o?(o.cho?(o.muc||'lam'):'an'):baseMuc(id,a,t)};
+const canEditTab=(id,a,t)=>effMuc(id,a,t)==='lam';
+const mucSel=(attr,cur,label)=>`<select ${attr} aria-label="${esc(label)}" class="muc muc-${cur}" style="min-height:32px;font-size:13px;padding:2px 4px">${MUC.map(m=>`<option value="${m[0]}" ${m[0]===cur?'selected':''}>${m[1]}</option>`).join('')}</select>`;
 const tabsFor=(id,a)=>{if(roleOf(id,a)==='admin')return tabsBase(id,a);const s=new Set(tabsBase(id,a));utOf(id,a).forEach(x=>x.cho?s.add(x.tab):s.delete(x.tab));return AR[a].tabs.map(t=>t[0]).filter(t=>s.has(t))};
 const rname=(a,r)=>r==='admin'?'Admin (quản trị web)':r==='rieng'?'Quyền riêng':(AR[a].roles.find(x=>x[0]===r)||[,''])[1];
 const rlabel=(id,a)=>{const r=roleOf(id,a);return rname(a,r)+(isSale(id,a)&&r!=='sale'?' + Sale':'')};
@@ -424,7 +432,7 @@ function khForm(k){
 
 /* ---------- Quản trị ---------- */
 function qtV(){
- const[cur,nav]=subNav('qt',[['tk','Tài khoản & vai trò'],['ng','Quyền từng người'],['sale','Sale sản xuất'],['vt','Quyền theo vai trò'],['nk','Nhật ký'],['sl','Sao lưu']]);
+ const[cur,nav]=subNav('qt',[['tk','Tài khoản & vai trò'],['ng','Quyền từng người'],['sale','Sale sản xuất'],['vt','Quyền theo vai trò (Ẩn / Xem / Làm)'],['nk','Nhật ký'],['sl','Sao lưu']]);
  let h=`<h2>Quản trị chung</h2><p class="mute">Chỉ Admin thấy mục này. Mọi thay đổi lưu ngay lên máy chủ và ghi vào nhật ký.</p>${nav}`;
  if(cur==='tk')h+=`<div class="note">Bước 1: bấm <b>Tạo tài khoản</b> cho người cần dùng thử và đặt mật khẩu ban đầu (báo riêng cho người đó, họ tự đổi sau). Bước 2: chọn vai trò ở từng mảng. Đăng nhập bằng Mã HS.</div>
   <div class="row"><div style="flex:1 1 220px"><label for="aq">Tìm người</label><input id="aq" placeholder="Tên, Mã HS, bộ phận"></div><div><label for="af">Chi nhánh</label><select id="af"><option value="">Tất cả</option><option>CS1</option><option>CS2</option></select></div><div><label for="ah">Tài khoản</label><select id="ah"><option value="">Tất cả</option><option value="co">Đã có</option><option value="chua">Chưa có</option></select></div></div>
@@ -437,20 +445,20 @@ function qtV(){
  }
  if(cur==='ng'){
   const act=D.staff.filter(p=>p.dang_lam);const id=UI.sub.qn&&P(UI.sub.qn)?UI.sub.qn:(act[0]||{}).ma_hs;UI.sub.qn=id;const p=P(id);
-  h+=`<div class="note">Chọn một người. Ô đã tích sẵn theo vai trò của người đó (mẫu quyền). Tích thêm hoặc bỏ bớt riêng cho người này, ví dụ khi một người kiêm nhiều việc. Ô <b style="background:#fff3c4;padding:0 4px">tô vàng</b> là chỉnh riêng, khác với mẫu. Bấm "Về theo vai trò" để bỏ hết chỉnh riêng của mảng đó.</div>
+  h+=`<div class="note">Chọn một người. Mỗi mục có 3 mức: <b>Ẩn</b> (không thấy), <b>Chỉ xem</b> (thấy nhưng không thêm, sửa, xóa), <b>Được làm</b>. Mức chọn sẵn theo vai trò của người đó (mẫu quyền); chị đổi riêng cho người này khi cần, ví dụ người kiêm nhiều việc. Dòng <b style="background:#fff3c4;padding:0 4px">tô vàng</b> là chỉnh riêng, khác với mẫu. Bấm "Về theo vai trò" để bỏ hết chỉnh riêng của mảng đó.</div>
   <div class="row"><div style="flex:1 1 280px"><label for="qn">Người</label><select id="qn">${act.map(x=>`<option value="${x.ma_hs}" ${x.ma_hs===id?'selected':''}>${esc(x.ho_ten)} · ${esc(x.ten_dn||x.ma_hs)} · ${esc(x.bo_phan)} · ${esc(x.chi_nhanh)}</option>`).join('')}</select></div></div>`;
   if(p&&isAdmin(id))h+=`<p class="ok" style="margin-top:10px">${esc(p.ho_ten)} là Admin: thấy tất cả các mục.</p>`;
   else if(p)h+=`<div class="grid" style="margin-top:10px">${AREAS.map(a=>{const base=new Set(tabsBase(id,a.id)),eff=new Set(tabsFor(id,a.id)),ov=utOf(id,a.id).length;
    return`<div class="card" style="border-top:5px solid var(${a.c})"><div class="row" style="justify-content:space-between"><b>${esc(a.name)}</b>${ov?`<button data-ngr="${a.id}" style="min-height:30px;padding:2px 8px">Về theo vai trò</button>`:''}</div>
    <label for="ngro-${a.id}" class="sm">Vai trò (mẫu quyền)</label><select id="ngro-${a.id}" data-ngro="${a.id}" style="min-height:36px;font-size:14px"><option value="">Không vào</option>${a.roles.map(r=>`<option value="${r[0]}" ${roleRaw(id,a.id)===r[0]?'selected':''}>${esc(r[1])}</option>`).join('')}</select>${isSale(id,a.id)?'<p class="sm mute">+ có tên trong danh sách Sale</p>':''}
-   <div style="margin-top:8px">${a.tabs.map(t=>{const on=eff.has(t[0]),dif=on!==base.has(t[0]);return a.id==='ns'&&t[0]==='luong'?'':`<label class="sm" style="display:flex;gap:8px;align-items:center;padding:3px 4px;${dif?'background:#fff3c4;':''}"><input type="checkbox" data-ng="${a.id}|${t[0]}" ${on?'checked':''} style="width:18px;min-height:0">${esc(t[1])}</label>`}).join('')}</div></div>`}).join('')}</div>`;
+   <div style="margin-top:8px">${a.tabs.map(t=>{const m=effMuc(id,a.id,t[0]),dif=m!==baseMuc(id,a.id,t[0]);return a.id==='ns'&&t[0]==='luong'?'':`<div class="sm" style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:3px 4px;${dif?'background:#fff3c4;':''}"><span>${esc(t[1])}</span>${mucSel(`data-ng="${a.id}|${t[0]}"`,m,t[1])}</div>`}).join('')}</div></div>`}).join('')}</div>`;
  }
  if(cur==='vt'){
   const a=AR[UI.sub.qa]||AREAS[0];UI.sub.qa=a.id;
   h+=`<div class="row">${AREAS.map(x=>`<button data-qa="${x.id}" ${x.id===a.id?'class="pri"':''}>${esc(x.name)}</button>`).join('')}</div>
-  <p class="sm mute" style="margin-top:10px">Tích là vai trò đó được xem mục đó. Admin luôn thấy hết.</p>
+  <p class="sm mute" style="margin-top:10px">Mỗi ô chọn 1 trong 3 mức: <b>Ẩn</b> · <b>Chỉ xem</b> (thấy, không thêm/sửa/xóa) · <b>Được làm</b>. Admin luôn được làm hết. Đổi ở đây là đổi cho mọi người giữ vai trò đó (trừ chỗ đã chỉnh riêng trong "Quyền từng người").</p>
   <div class="scroll" style="max-height:70vh"><table class="mx"><thead><tr><th>Mục (tab con)</th>${a.roles.map(r=>`<th>${esc(r[1])}</th>`).join('')}</tr></thead><tbody>
-  ${a.tabs.map(t=>`<tr><td>${esc(t[1])}</td>${a.roles.map(r=>a.id==='ns'&&t[0]==='luong'?'<td class="no">chỉ Admin</td>':`<td><input type="checkbox" data-mx="${a.id}|${r[0]}|${t[0]}" ${permOf(a.id,r[0]).includes(t[0])?'checked':''} aria-label="${esc(r[1])}: ${esc(t[1])}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  ${a.tabs.map(t=>`<tr><td>${esc(t[1])}</td>${a.roles.map(r=>a.id==='ns'&&t[0]==='luong'?'<td class="no">chỉ Admin</td>':`<td>${mucSel(`data-mx="${a.id}|${r[0]}|${t[0]}"`,rtMuc(a.id,r[0],t[0]),r[1]+': '+t[1])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
  }
  if(cur==='nk')h+=`<div class="scroll"><table class="stack" id="lt"><thead><tr><th>Lúc</th><th>Ai</th><th>Việc</th></tr></thead><tbody><tr><td colspan="3">Đang tải…</td></tr></tbody></table></div>`;
  if(cur==='sl')h+=`<div class="note"><b>Sao lưu theo phân hệ.</b> Mỗi phân hệ một file Excel (.xlsx) đủ toàn bộ dữ liệu trên máy chủ, mỗi bảng một trang tính, có trang "Đọc trước". Nên tải <b>mỗi tuần một lần</b> rồi kéo vào thư mục Google Drive "TTPC Sao lưu" (chỉ chia sẻ cho chị và Sếp). Khi web gặp sự cố, mở file trên Drive bằng Google Trang tính và chia sẻ phân hệ cần dùng cho đúng người.</div>
@@ -465,10 +473,10 @@ function bindQt(){
  bindSub();
  if($('#qn')){const id=UI.sub.qn;
   $('#qn').onchange=()=>{UI.sub.qn=$('#qn').value;saveUI();render()};
-  document.querySelectorAll('[data-ng]').forEach(c=>c.onchange=async()=>{const[a,t]=c.dataset.ng.split('|');const base=tabsBase(id,a).includes(t);try{
+  document.querySelectorAll('[data-ng]').forEach(c=>c.onchange=async()=>{const[a,t]=c.dataset.ng.split('|'),v=c.value;try{
    await q(sb.from('khung_user_tab').delete().eq('ma_hs',id).eq('area',a).eq('tab',t));D.ut=D.ut.filter(x=>!(x.ma_hs===id&&x.area===a&&x.tab===t));
-   if(c.checked!==base){await q(sb.from('khung_user_tab').insert({ma_hs:id,area:a,tab:t,cho:c.checked}));D.ut.push({ma_hs:id,area:a,tab:t,cho:c.checked})}
-   await logIt(`${c.checked?'Cho':'Bỏ'} ${P(id).ho_ten} xem "${AR[a].tabs.find(x=>x[0]===t)[1]}" (${AR[a].name})`);render()}catch(e){toast('Không lưu được: '+e.message);c.checked=!c.checked}});
+   if(v!==baseMuc(id,a,t)){const row={ma_hs:id,area:a,tab:t,cho:v!=='an',muc:v==='an'?'lam':v};await q(sb.from('khung_user_tab').insert(row));D.ut.push(row)}
+   await logIt(`${P(id).ho_ten}: "${AR[a].tabs.find(x=>x[0]===t)[1]}" (${AR[a].name}) → ${mucName(v)}`);render()}catch(e){toast('Không lưu được: '+e.message);render()}});
   document.querySelectorAll('[data-ngr]').forEach(b=>b.onclick=async()=>{const a=b.dataset.ngr;try{await q(sb.from('khung_user_tab').delete().eq('ma_hs',id).eq('area',a));D.ut=D.ut.filter(x=>!(x.ma_hs===id&&x.area===a));await logIt(`Đưa quyền ${P(id).ho_ten} ở ${AR[a].name} về theo vai trò`);render()}catch(e){toast('Không lưu được: '+e.message)}});
   document.querySelectorAll('[data-ngro]').forEach(s=>s.onchange=async()=>{const a=s.dataset.ngro;try{
    if(s.value)await q(sb.from('khung_area_role').upsert({ma_hs:id,area:a,role:s.value}));else await q(sb.from('khung_area_role').delete().eq('ma_hs',id).eq('area',a));
@@ -499,9 +507,10 @@ function bindQt(){
   try{await q(sb.from('khung_sale').insert({area:c,ma_hs:id}));D.sale.push({area:c,ma_hs:id});await logIt(`Thêm ${P(id).ho_ten} làm sale ${AR[c].name}`);render();toast('Đã thêm')}catch(e){toast(e.message)}});
  document.querySelectorAll('[data-sx]').forEach(b=>b.onclick=async()=>{const[c,id]=b.dataset.sx.split('|');try{await q(sb.from('khung_sale').delete().eq('area',c).eq('ma_hs',id));D.sale=D.sale.filter(s=>!(s.area===c&&s.ma_hs===id));await logIt(`Bỏ ${P(id).ho_ten} khỏi sale ${AR[c].name}`);render()}catch(e){toast(e.message)}});
  document.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{UI.sub.qa=b.dataset.qa;saveUI();render()});
- document.querySelectorAll('[data-mx]').forEach(c=>c.onchange=async()=>{const[a,r,t]=c.dataset.mx.split('|');try{
-  if(c.checked){await q(sb.from('khung_role_tab').insert({area:a,role:r,tab:t}));D.rt.push({area:a,role:r,tab:t})}else{await q(sb.from('khung_role_tab').delete().eq('area',a).eq('role',r).eq('tab',t));D.rt=D.rt.filter(x=>!(x.area===a&&x.role===r&&x.tab===t))}
-  await logIt(`${c.checked?'Cho':'Bỏ'} ${rname(a,r)} (${AR[a].name}) xem "${AR[a].tabs.find(x=>x[0]===t)[1]}"`)}catch(e){toast('Không lưu được: '+e.message);c.checked=!c.checked}});
+ document.querySelectorAll('[data-mx]').forEach(c=>c.onchange=async()=>{const[a,r,t]=c.dataset.mx.split('|'),v=c.value,old=rtMuc(a,r,t);try{
+  if(v==='an'){await q(sb.from('khung_role_tab').delete().eq('area',a).eq('role',r).eq('tab',t));D.rt=D.rt.filter(x=>!(x.area===a&&x.role===r&&x.tab===t))}
+  else{await q(sb.from('khung_role_tab').upsert({area:a,role:r,tab:t,muc:v}));D.rt=D.rt.filter(x=>!(x.area===a&&x.role===r&&x.tab===t));D.rt.push({area:a,role:r,tab:t,muc:v})}
+  c.className='muc muc-'+v;await logIt(`${rname(a,r)} (${AR[a].name}): "${AR[a].tabs.find(x=>x[0]===t)[1]}" ${mucName(old)} → ${mucName(v)}`)}catch(e){toast('Không lưu được: '+e.message);c.value=old}});
  if($('#lt'))q(sb.from('khung_log').select('*').order('id',{ascending:false}).limit(300)).then(l=>{$('#lt').tBodies[0].innerHTML=l.map(x=>`<tr><td>${esc(new Date(x.at).toLocaleString('vi-VN'))}</td><td>${esc(P(x.ma_hs)?.ho_ten||'Hệ thống')}</td><td>${esc(x.viec)}</td></tr>`).join('')||'<tr><td colspan="3">Chưa có.</td></tr>'}).catch(e=>toast(e.message));
  if($('#bkg')){let TB=[];const st=t=>$('#bks').textContent=t;
   bkLast().then(l=>{$('#bkl').innerHTML=l?`Lần sao lưu gần nhất: <b>${esc(new Date(l.at).toLocaleString('vi-VN'))}</b>${(Date.now()-new Date(l.at))>7*864e5?' <span style="color:var(--bad)">· đã quá 7 ngày, nên tải lại</span>':''}`:'<span style="color:var(--bad)">Chưa sao lưu lần nào.</span>'});
