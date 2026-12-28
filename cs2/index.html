@@ -459,7 +459,8 @@ CAN.kho=isAd||['ql','kho'].includes(R);CAN.khoa=isAd||R==='ql';
 let KI=[],KT=[],PD=[],KL=[],NCC=[],KLOADED=false,KSV='ton';
 const KF={q:'',g:'',only:true,the:'',ky:today().slice(0,7),pf:{t:'',d:'',w:'',l:'',all:false}},KK={};
 const draft={N:[],X:[]},KH2={N:{ngay:today(),loai:'N',ncc:'',tt:'CK công ty',gc:''},X:{ngay:today(),kieu:'sx',who:'',don:'',gia:'kg'}};
-async function kload(){const [a,b,c,d,e]=await Promise.all([qAll(()=>sb.from('cs2_item').select('*').order('code')),qAll(()=>sb.from('cs2_kho_tx').select('*').order('ngay').order('id')),qAll(()=>sb.from('cs2_phoi_du').select('*').order('id')),q(sb.from('cs2_kho_khoa').select('thang')),q(sb.from('khung_supplier').select('ma,ten,alias,dung').order('ten'))]);KI=a;KT=b;PD=c;KL=d.map(x=>x.thang);NCC=e;try{(await q(sb.from('cs2_loai').select('*').order('k'))||[]).forEach(r=>KTYPES[r.k]=[r.ten,num(r.ty_trong)])}catch(er){}KLOADED=true}
+async function kload(){const [a,b,c,d,e]=await Promise.all([qAll(()=>sb.from('cs2_item').select('*').order('code')),qAll(()=>sb.from('cs2_kho_tx').select('*').order('ngay').order('id')),qAll(()=>sb.from('cs2_phoi_du').select('*').order('id')),q(sb.from('cs2_kho_khoa').select('thang')),q(sb.from('khung_supplier').select('ma,ten,alias,dung').order('ten'))]);KI=a;KT=b;PD=c;KL=d.map(x=>x.thang);NCC=e;try{(await q(sb.from('cs2_loai').select('*').order('k'))||[]).forEach(r=>KTYPES[r.k]=[r.ten,num(r.ty_trong)])}catch(er){}try{TRA=await qAll(()=>sb.from('cs2_ccdc_tra').select('*').order('ngay').order('id'))}catch(er){TRA=[]}KLOADED=true}
+let TRA=[];const traOf=id=>TRA.filter(r=>r.tx_id===id),traNg=id=>{const r=traOf(id);return r.length?dvn(r[r.length-1].ngay):''};
 /* Thêm loại vật liệu mới (28/12/2026): bảng cs2_loai, tấm có khối lượng riêng > 0 */
 function newLoaiDlg(tam,done){dlg(`<h2 style="margin-top:0">Thêm loại vật liệu mới</h2><div class="grid"><div style="grid-column:span 2"><label>Tên vật liệu<input id="lvN" placeholder="${tam?'Đồng tấm':'Que hàn'}"></label></div><div><label>Mã viết tắt (2–4 chữ in hoa)<input id="lvK" maxlength="4" placeholder="DT"></label></div>
  <div><label class="row" style="margin-top:22px;color:var(--ink)"><input type="checkbox" id="lvT"${tam?' checked':''}> Là phôi tấm (tính m², kg)</label></div><div id="lvDW"><label>Khối lượng riêng (g/cm³)<input id="lvD" inputmode="decimal" placeholder="đồng 8,9 · inox 7,93 · thép 7,85 · nhôm 2,7"></label></div></div>
@@ -500,7 +501,7 @@ async function rKho(){
  if(!subs.some(s=>s[0]===KSV))KSV='ton';
  $('#main').innerHTML=`<div class="card"><div class="row seg" id="ks">${subs.map(([k,t])=>`<button data-k="${k}" aria-current="${k===KSV}">${t}</button>`).join('')}<span class="mute" style="margin-left:auto">${CAN.kho?'':'Chị/anh chỉ xem kho, không ghi phiếu.'}</span></div></div><div id="kb"></div>${itemOpts()}${nccOpts()}`;
  $('#ks').onclick=e=>{const k=e.target.dataset.k;if(k){KSV=k;rKho()}};
- ({ton:kTon,nhap:kNhap,xuat:kXuat,phoi:kPhoi,the:kThe,chot:kChot,dm:kDm,imp:()=>kImp(),th:()=>kTh()})[KSV]()}
+ ({ton:kTon,nhap:kNhap,xuat:kXuat,phoi:kPhoi,the:kThe,chot:kChot,dm:kDm,imp:()=>kImp(),th:()=>kTh(),ccdc:()=>kCcdc()})[KSV]()}
 async function kreload(){await kload();rKho()}
 
 // ---------- Tồn kho
@@ -636,7 +637,7 @@ function slipYc(g){const allC=g.lines.every(t=>isCCDC(t.item_code)),noC=g.lines.
  return `<div class="dnp"><table><tr><td style="width:120px"><img class="logo" src="../logo-ttpc.png"></td><td><div class="cn">CÔNG TY TNHH DỊCH VỤ VÀ THƯƠNG MẠI THIẾT BỊ CÔNG NGHIỆP TTPC</div><div class="inf">Cơ sở 2 – Kho vật tư</div></td><td style="text-align:right;white-space:nowrap">Số: <b>${esc(g.no)}</b></td></tr></table>
  <h1>PHIẾU YÊU CẦU CẤP ${loai}</h1><div class="c">Ngày ${dvn(g.d)}</div>
  <p>${g.kieu==='tho'?`Người đề nghị: <b>${esc(g.who)}</b>${st.bo_phan?' · Bộ phận: '+esc(st.bo_phan):''}`:`Dùng cho: <b>${esc(KIND[g.kieu]||'')}</b>${g.who&&g.who!=='Xưởng CS2'?' · Người nhận: <b>'+esc(g.who)+'</b>':''}`}${g.don?'<br>Theo đơn hàng: '+esc(g.don):''}</p>
- <table class="items"><tr><th>STT</th><th>Mã</th><th>Tên ${allC?"CCDC":noC?"vật tư":"vật tư, CCDC"}</th><th>ĐVT</th><th>Số lượng cấp</th><th style="width:90px">Ngày trả</th><th>Ghi chú</th></tr>${g.lines.map((t,ix)=>{const it=itemOf(t.item_code)||{};return `<tr><td class="c">${ix+1}</td><td>${esc(t.item_code)}</td><td>${esc(it.ten||'')}</td><td class="c">${esc(it.dvt||'')}</td><td class="c">${nf(t.sl,3)}</td><td class="c">${t.tra_ngay?dvn(t.tra_ngay):""}</td><td></td></tr>`}).join('')}</table>
+ <table class="items"><tr><th>STT</th><th>Mã</th><th>Tên ${allC?"CCDC":noC?"vật tư":"vật tư, CCDC"}</th><th>ĐVT</th><th>Số lượng cấp</th><th style="width:90px">Ngày trả</th><th>Ghi chú</th></tr>${g.lines.map((t,ix)=>{const it=itemOf(t.item_code)||{};return `<tr><td class="c">${ix+1}</td><td>${esc(t.item_code)}</td><td>${esc(it.ten||'')}</td><td class="c">${esc(it.dvt||'')}</td><td class="c">${nf(t.sl,3)}</td><td class="c">${traNg(t.id)}</td><td></td></tr>`}).join('')}</table>
  <p style="margin-top:8px">Người nhận cam kết dùng đúng mục đích, bảo quản; CCDC hỏng hoặc mất phải báo thủ kho.</p>
  <table class="sign" style="margin-top:14px"><tr><td>Người đề nghị / nhận<br><i>(ký, ghi rõ họ tên)</i><br><br><br><br>${g.kieu==='tho'?esc(g.who):''}</td><td>Thủ kho<br><i>(ký, ghi rõ họ tên)</i><br><br><br><br>${esc(staffName(g.by))}</td><td>Quản lý xưởng duyệt<br><i>(ký, ghi rõ họ tên)</i></td></tr></table></div>`}
 function slip(no){const g=vouchers(['X']).find(v=>v.no===no);if(!g)return;
@@ -975,7 +976,27 @@ function ordImport(book,yr,from,upd){const rows=findSheet(book,/T[ỔO]NG H[ỢO
   `Khớp cột theo tiêu đề trang TỔNG HỢP. Dòng đã có = cùng ngày nhận, khách, tên hàng, số lượng với đơn đã có trên web (dòng lặp lại trong file vẫn nhập riêng). Ô "Xuất HĐ" trống coi là Không lấy HĐ. Dòng cùng ngày cùng khách gộp thành một số đơn.${nk.length?' Có '+nk.length+' tên khách chưa có trong danh sách: đơn vẫn nhập, sau đó vào Báo giá › Khách hàng để thêm hoặc gắn khách.':''}${unk.length?' Cột không nhận ra (bỏ qua): '+unk.join(', ')+'.':''}`)}
 
 // ---------- Kho › Tiêu hao theo ngày (28/12/2026): vật tư và CCDC xuất dùng (sản xuất, cấp thợ, dùng chung, hỏng), theo ngày và theo người
-KSUB.push(['th','Tiêu hao theo ngày']);
+KSUB.push(['th','Tiêu hao theo ngày']);KSUB.push(['ccdc','CCDC đang ở thợ']);
+/* CCDC đang ở thợ (28/12/2026): phiếu xuất cấp thợ nhóm CCDC, trừ phần đã trả (bảng cs2_ccdc_tra); trả còn dùng được thì tự nhập lại kho (PN) theo giá vốn lúc cấp */
+let KCC={all:false,q:''};const TTR={hong:'Hỏng, hết dùng',dung:'Còn dùng được (nhập lại kho)',mat:'Làm mất'};
+function ccRows(){const {rows}=krun();return rows.filter(t=>t.loai==='X'&&t.kieu==='tho'&&isCCDC(t.item_code)).map(t=>{const tr=traOf(t.id),da=tr.reduce((a,r)=>a+num(r.sl),0);return Object.assign(t,{_da:da,_con:Math.round((num(t.sl)-da)*1000)/1000,_tr:tr})})}
+function kCcdc(){const R=ccRows(),qq=KCC.q.trim().toLowerCase(),L=R.filter(t=>(KCC.all||t._con>0)&&(!qq||(t.doi_tac+' '+t.item_code+' '+((itemOf(t.item_code)||{}).ten||'')+' '+t.so_phieu).toLowerCase().includes(qq))).sort((a,b)=>(a.doi_tac||'').localeCompare(b.doi_tac||'','vi')||b.ngay.localeCompare(a.ngay));
+ const by={};R.filter(t=>t._con>0).forEach(t=>{by[t.doi_tac]=(by[t.doi_tac]||0)+1});
+ $('#kb').innerHTML=`<div class="card"><div class="row"><input id="ccQ" placeholder="Tìm thợ, mã, tên CCDC, số phiếu" value="${esc(KCC.q)}" style="max-width:280px"><label><input type="checkbox" id="ccAll"${KCC.all?' checked':''}> Hiện cả CCDC đã trả hết</label></div>
+ <p style="margin:6px 0 0"><b>Đang giữ:</b> ${Object.entries(by).map(([k,n])=>esc(k)+' '+n+' món').join(' · ')||'không ai'}</p><p class="mute" style="margin:4px 0 0">Chỉ tính CCDC (nhóm Thiết bị, dụng cụ) xuất "Cấp cho thợ". Thợ mang trả thì bấm "Ghi trả": hỏng/hết dùng hoặc làm mất chỉ ghi nhận; còn dùng được thì tự nhập lại kho. Ngày trả hiện trên phiếu yêu cầu cấp khi in lại.</p></div>
+ <div class="scroll"><table class="t"><tr><th>Thợ</th><th>Ngày cấp</th><th>Phiếu</th><th>Mã</th><th>Tên CCDC</th><th class="n">SL cấp</th><th class="n">Đã trả</th><th class="n">Còn giữ</th><th>Các lần trả</th><th></th></tr>
+ ${L.map(t=>{const i=itemOf(t.item_code)||{};return `<tr><td><b>${esc(t.doi_tac||'')}</b></td><td>${dvn(t.ngay)}</td><td>${esc(t.so_phieu)}</td><td>${esc(t.item_code)}</td><td>${esc(i.ten||'')}</td><td class="n">${nf(t.sl,3)} ${esc(i.dvt||'')}</td><td class="n">${t._da?nf(t._da,3):''}</td><td class="n ${t._con>0?'bad':''}">${t._con>0?nf(t._con,3):'0'}</td><td>${t._tr.map(r=>dvn(r.ngay)+': '+nf(r.sl,3)+' '+(r.tinh_trang==='dung'?'còn dùng'+(r.nhap_so?' ('+esc(r.nhap_so)+')':''):r.tinh_trang==='mat'?'mất':'hỏng')+(r.ghi_chu?' · '+esc(r.ghi_chu):'')).join('<br>')}</td><td>${CAN.kho&&t._con>0?`<button data-cc="${t.id}">Ghi trả</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="10" class="mute">Không có CCDC nào đang ở thợ.</td></tr>'}</table></div>`;
+ $('#ccQ').oninput=e=>{KCC.q=e.target.value;clearTimeout(kCcdc.t);kCcdc.t=setTimeout(()=>{kCcdc();$('#ccQ').focus();$('#ccQ').setSelectionRange(99,99)},300)};$('#ccAll').onchange=e=>{KCC.all=e.target.checked;kCcdc()};
+ $$('[data-cc]').forEach(b=>b.onclick=()=>traCcDlg(R.find(t=>t.id===+b.dataset.cc)))}
+function traCcDlg(t){const i=itemOf(t.item_code)||{};
+ dlg(`<h2 style="margin-top:0">Ghi trả CCDC</h2><p><b>${esc(t.doi_tac||'')}</b> trả <b>${esc(i.ten||t.item_code)}</b> (${esc(t.item_code)}) · cấp ${dvn(t.ngay)} phiếu ${esc(t.so_phieu)} · còn giữ ${nf(t._con,3)} ${esc(i.dvt||'')}</p>
+ <div class="grid"><div><label>Ngày trả<input type="date" id="crN" value="${today()}"></label></div><div><label>Số lượng trả<input id="crS" inputmode="decimal" value="${dTxt(t._con)}"></label></div><div style="grid-column:span 2"><label>Ghi chú<input id="crG" placeholder="VD: mòn hết, gãy lưỡi"></label></div></div>
+ <div style="margin-top:8px"><b>Tình trạng</b>${Object.entries(TTR).map(([k,v],ix)=>`<label class="row" style="color:var(--ink);margin-top:4px"><input type="radio" name="crT" value="${k}"${ix?'':' checked'}> ${v}</label>`).join('')}</div><button class="pri" id="crOk" style="margin-top:10px">Lưu</button>`);
+ $('#crOk').onclick=async()=>{const d=$('#crN').value||today(),sl=num($('#crS').value),tt=$('[name=crT]:checked').value,gc=$('#crG').value.trim()||null;
+  if(!(sl>0)||sl>t._con+1e-9)return toast('Số lượng trả phải lớn hơn 0 và không quá '+nf(t._con,3));if(d<t.ngay)return toast('Ngày trả không được trước ngày cấp');
+  $('#crOk').disabled=true;try{let no=null;if(tt==='dung'){no=await q(sb.rpc('cs2_so_phieu',{p:'PN',d}));const unit=num(t.sl)?(t.cost||0)/num(t.sl):0;
+    await q(sb.from('cs2_kho_tx').insert({ngay:d,loai:'N',so_phieu:no,item_code:t.item_code,sl,gia_tri:Math.round(unit*sl),doi_tac:'Thợ trả lại: '+(t.doi_tac||''),ghi_chu:'Trả lại từ '+t.so_phieu+(gc?' · '+gc:'')}))}
+   await q(sb.from('cs2_ccdc_tra').insert({tx_id:t.id,ngay:d,sl,tinh_trang:tt,ghi_chu:gc,nhap_so:no}));$('#dlg').close();await kload();toast('Đã ghi trả'+(no?', nhập lại kho '+no:''));rKho()}catch(e){toast('Không lưu được: '+e.message);$('#crOk').disabled=false}}}
 const isCCDC=c=>{const i=itemOf(c)||{};return i.loai==='TB'||/^TB-/.test(c)};
 const TH_KIEU=['sx','tho','khac','hong'];
 let KTH={tu:today().slice(0,8)+'01',den:today(),q:''};
