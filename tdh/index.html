@@ -1464,6 +1464,18 @@ if(canTien())S.P.forEach(p=>{if(!p.comMan&&p.tasks.some(t=>COMSTG[t.stage]&&t.wh
 /* Phân quyền: quản lý ở web tổng */
 {const o=renderPerm;renderPerm=function(){o();const v=document.getElementById('tPerm');if(v&&!document.getElementById('realNote')){v.closest('.panel')?.insertAdjacentHTML('afterbegin','<div id="realNote" class="warnbox" style="margin-bottom:10px">Web thật: tài khoản, vai trò và quyền xem từng mục được Admin chỉnh ở <a href="../">Web tổng › Quản trị</a>. Ma trận dưới đây chỉ để xem, sửa ở đây không lưu. Danh sách nhân sự lấy từ Nhân sự; ở đây chỉ nhập lương / đơn giá giờ (Admin, Tổng GĐ).</div>')}}}
 {const o=renderMua;renderMua=function(){o();const v=document.getElementById('muaBody');if(v)v.insertAdjacentHTML('afterbegin','<div class="warnbox" style="margin-bottom:10px">Từ 21/12/2026 yêu cầu mua từ BOM máy được gửi sang phân hệ <a href="../mua-hang/">Mua hàng chung</a> (anh Phong duyệt, phòng mua hàng so giá, đặt hàng, nhập kho). Trạng thái từng dòng tự hiện trong BOM của máy. Tab này chỉ còn để xem phiếu cũ.</div>')}}
+/* Khách hàng riêng của TĐH trong danh sách chung (khung_customer, dung chứa 'tdh'); chỉ Admin + Sale thêm được */
+const KH=(R.kh||[]).slice();
+const khNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toUpperCase().replace(/\s+/g,' ').trim();
+const khFind=n=>KH.find(k=>khNorm(k.ten)===khNorm(n)||k.ma===n);
+function khCode(n){let w=khNorm(n).replace(/\b(CONG TY|CTY|TNHH|CO PHAN|CP|MTV|VIET NAM|VN|HA NOI)\b/g,' ').replace(/[^A-Z0-9 ]/g,' ').trim().split(' ').filter(Boolean)[0]||'KH';
+ let c='TDH-'+w.slice(0,6),i=2;while(KH.some(k=>k.ma===c))c='TDH-'+w.slice(0,5)+(i++);return c}
+{const o=renderYc;renderYc=function(){o();const d=document.getElementById('custL');if(d)d.innerHTML=[...new Set([...KH.map(k=>k.ten),...S.P.map(p=>p.cust).filter(Boolean)])].map(c=>`<option value="${esc(c)}">`).join('')}}
+{const b=document.getElementById('ySave'),o=b.onclick;b.onclick=async()=>{const n=$('yCust').value.trim();let k=n?khFind(n):null;
+ if(n&&!k){const ma=khCode(n);const{error}=await sb.from('khung_customer').insert({ma,ten:n,loai:'Công ty',dung:['tdh'],nhom:ma});
+  if(!error){k={ma,ten:n,nhom:ma};KH.push(k);toast('Đã thêm khách mới '+ma+' vào danh sách khách TĐH')}
+  else toast('Khách này chưa có trong danh sách khách TĐH; chỉ Admin hoặc Sale thêm được. Hồ sơ vẫn lưu tên khách.')}
+ if(k)$('yCust').value=k.ten;const n0=S.P.length;o();if(k&&S.P.length>n0){const p=S.P[S.P.length-1];p.custMa=k.ma;save()}}}
 window.__TDH={flush,pull,snap,ver,ev:x=>eval(x)};
 }
 
@@ -1477,13 +1489,14 @@ route();
  try{
   const ME=await KHUNG.ready('tdh'),sb=KHUNG.sb;
   const q=async p=>{const{data,error}=await p;if(error)throw new Error(error.message);return data};
-  const[rec,tb,ar,sale,st0]=await Promise.all([
+  const[rec,tb,ar,sale,st0,kh]=await Promise.all([
    q(sb.from('tdh_rec').select('bang,id,data,version,updated_at')),
    q(sb.from('tdh_tb').select('id,txt,link,at,doc').eq('to_ma',ME.ma_hs).eq('doc',false).order('at')),
    q(sb.from('khung_area_role').select('ma_hs,role').eq('area','tdh')),
    q(sb.from('khung_sale').select('ma_hs').eq('area','tdh')),
-   q(sb.from('khung_staff').select('ma_hs,ho_ten,is_admin,dang_lam,khoa'))]);
-  window.__R={ME,rec,tb,ar,sale,st0};
+   q(sb.from('khung_staff').select('ma_hs,ho_ten,is_admin,dang_lam,khoa')),
+   sb.from('khung_customer').select('ma,ten,nhom').contains('dung',['tdh']).then(r=>r.data||[],()=>[])]);
+  window.__R={ME,rec,tb,ar,sale,st0,kh};
   const me=document.getElementById('me');me.style.display='none';
   const lb=me.previousElementSibling;lb.innerHTML='Đăng nhập: <b style="color:#fff">'+ME.ho_ten.replace(/</g,'&lt;')+'</b>';
   const lo=document.createElement('button');lo.className='sm';lo.textContent='Đăng xuất';lo.onclick=()=>KHUNG.logout();
