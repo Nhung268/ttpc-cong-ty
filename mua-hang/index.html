@@ -72,7 +72,7 @@ dialog::backdrop{background:#0008}
 .ph{display:flex;gap:14px;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px}.ph img{height:56px}
 .sign{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin-top:24px;font-weight:700}.sign span{display:block;font-weight:400;font-style:italic;margin-top:60px}
 </style>
-<script src="../supabase.js"></script><script src="../khung-core.js"></script>
+<script src="../supabase.js"></script><script src="../khung-core.js?v=1798482342"></script>
 </head>
 <body>
 <div id="bootMsg" style="position:fixed;inset:0;background:#f6f7f9;display:flex;align-items:center;justify-content:center;font:16px system-ui;z-index:99;text-align:center;padding:20px">Đang tải dữ liệu Mua hàng…</div>
@@ -751,6 +751,9 @@ render();
  const st=document.getElementById('bootMsg');
  try{
   const ME=await KHUNG.ready('mh'),sb=KHUNG.sb;
+  /* quyền 3 mức: nếu khung-core cũ (trình duyệt còn giữ bản cũ) chưa có canEdit thì tự hỏi máy chủ, mặc định khóa */
+  if(typeof ME.canEdit!=='function'){let muc={};if(ME.role==='admin')muc=null;else{try{const{data}=await sb.rpc('khung_tabs_cua_toi',{p_area:'mh'});(data||[]).forEach(x=>{if(x.tab)muc[x.tab]=x.muc})}catch(e){}}
+   ME.muc=muc;ME.canEdit=t=>muc===null||muc[t]==='lam'}
   const q=async p=>{const{data,error}=await p;if(error)throw new Error(error.message);return data};
   const full=['admin','tgd'].includes(ME.role);
   const[ph,dn,tr,cf,tb,st0,ar,lg]=await Promise.all([
