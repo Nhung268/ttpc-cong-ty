@@ -510,7 +510,7 @@ render();
   /* ---- Tự động hóa: mỗi máy/cải tiến đã nghiệm thu là 1 dòng (rpc tdh_kt_list; bảo hành, nội bộ bỏ qua) ---- */
   const tdh={};
   const L3=(td||[]).filter(r=>!['bh','nb'].includes(r.loai)&&+r.gia_tri>0).map(r=>{const done=['tt','xong'].includes(r.giai_doan),sl=+r.sl||1,coc=+r.coc||0;tdh[r.id]={gia:+r.gia_tri,coc};
-   return {id:'TDH-'+r.id,cs:'TDH',don:r.ma_may,d:r.ngay_coc||r.ngay_ban_giao||'',giao:done?(r.ngay_ban_giao||r.hd_ngay||''):null,kh:r.khach||'',khN:r.khach||'',mst:null,sale:r.sale||'',ma:r.ma_may||'',
+   return {id:'TDH-'+r.id,cs:'TDH',don:r.ma_may,d:r.ngay_coc||r.ngay_ban_giao||'',giao:done?(r.ngay_ban_giao||r.hd_ngay||''):null,kh:r.khach||'',khN:r.khach||'',mst:(byMa[r.khach_ma]||byMa[r.khach_nhom]||{}).mst||null,sale:r.sale||'',ma:r.ma_may||'',
     ten:(r.loai==='ct'?'Cải tiến: ':'')+(r.ten_may||'')+(coc?' · đã cọc '+Math.round(coc).toLocaleString('vi-VN')+(r.ngay_coc?' ngày '+r.ngay_coc.split('-').reverse().join('/'):''):'')+(r.giai_doan==='nt'?' · đang nghiệm thu':''),
     hdTen:null,dvt:'Máy',sl,slGiao:done?sl:0,gia:Math.round(+r.gia_tri/sl),tien:Math.round(+r.gia_tri),vat:10,hd:r.hd_so||r.hd_ngay?'D':'C',hdNgay:r.hd_ngay||null,hdSo:r.hd_so||null,bx:'TTPC',
     pay:r.thu_dot2?'P':'N',ntt:r.ngay_thu_dot2||null,payDays:null,term:null,po:'',st:done?'G':''}});
