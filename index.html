@@ -359,9 +359,9 @@ function areaV(id){
  const a=AR[id],t=tabsFor(ME,id);
  let h=`<div class="ahd" style="border-left-color:var(${a.c})"><h2>${esc(a.name)}</h2><p class="mute">${esc(a.sub)}</p><p>Vai trò của bạn: <b>${esc(rlabel(ME,id))}</b></p>
  <div class="row">${a.url?`<a class="btn pri" href="${a.url}"${/^https?:/.test(a.url)?' target="_blank" rel="noopener"':''}>Mở ${esc(a.name)}</a>`:'<span class="tag">Đang làm</span>'}${(a.extra||[]).filter(()=>t.includes('kho_dao')).map(x=>`<a class="btn" href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join('')}</div></div>`;
- h+=`<h3>Các mục bạn được xem (${t.length}/${a.tabs.length})</h3><div class="tl">${a.tabs.filter(x=>t.includes(x[0])).map(x=>`<div>${esc(x[1])}</div>`).join('')||'<div class="mute">Chưa được xem mục nào.</div>'}</div>`;
+ if(isAdmin(ME))h+=`<h3>Các mục bạn được xem (${t.length}/${a.tabs.length})</h3><div class="tl">${a.tabs.filter(x=>t.includes(x[0])).map(x=>`<div>${esc(x[1])}</div>`).join('')||'<div class="mute">Chưa được xem mục nào.</div>'}</div>`;
  const rs=repsFor(id);if(rs.length)h+=`<h3>Báo cáo nhanh</h3><div class="tl">${rs.map(r=>`<div><b>${esc(r[0])}</b><div class="sm mute">${esc(r[2])} · chưa nối</div></div>`).join('')}</div>`;
- h+=`<div class="note">Giai đoạn chạy thử: ${id==='tv'?'TTVINA mở đúng web bán hàng đang dùng, không đổi gì.':'mảng này đang mở bản thử ở thẻ mới. Khi nối máy chủ, các mục trên sẽ hiện ngay tại đây.'}</div>`;
+ if(isAdmin(ME))h+=`<div class="note">Giai đoạn chạy thử: ${id==='tv'?'TTVINA mở đúng web bán hàng đang dùng, không đổi gì.':'mảng này đang mở bản thử ở thẻ mới. Khi nối máy chủ, các mục trên sẽ hiện ngay tại đây.'}</div>`;
  return h;
 }
 const subNav=(v,list)=>{const cur=UI.sub[v]&&list.some(x=>x[0]===UI.sub[v])?UI.sub[v]:list[0][0];UI.sub[v]=cur;return[cur,`<div class="sub">${list.map(x=>`<button data-s="${v}:${x[0]}" aria-current="${x[0]===cur}">${x[1]}</button>`).join('')}</div>`]};
@@ -374,17 +374,17 @@ function pwDialog(){const d=$('#dlg');d.innerHTML=`<h3>Đổi mật khẩu</h3><
 function homeV(){
  const me=ME,p=P(me),mine=AREAS.filter(a=>roleOf(me,a.id)),nT=mine.reduce((n,a)=>n+tabsFor(me,a.id).length,0);
  const act=D.staff.filter(x=>x.dang_lam),acc=act.filter(x=>x.user_id&&!x.khoa);
- const tiles=[['Mảng được vào',mine.length,'trên '+AREAS.length+' mảng'],['Mục được xem',nT,'cộng tất cả các mảng']];
+ const tiles=isAdmin(me)?[['Mảng được vào',mine.length,'trên '+AREAS.length+' mảng'],['Mục được xem',nT,'cộng tất cả các mảng']]:[];
  if(isAdmin(me))tiles.push(['Đã có tài khoản',acc.length,'trên '+act.length+' người đang làm'],['Khách hàng chung',D.kh.length,'mã dùng cho mọi mảng'],['Mã vật tư chung',D.vt.length,'mỗi kho giữ tồn riêng']);
  const bg=roleOf(me,'bgd')&&tabsFor(me,'bgd').includes('tq');
- let h=`<h2>Chào ${esc(p.ho_ten.split(' ').pop())}</h2>${bg?`<h3 style="margin-top:8px">Hôm nay ${new Date().toLocaleDateString('vi-VN')}</h3><div class="kpis">${[['Đi làm','—','CS1 · CS2 · TTVINA'],['Nghỉ','—','có phép · không phép'],['Chi phí hôm nay','—','vật tư, phôi, thuê ngoài, tăng ca']].map(t=>`<div class="kpi"><div class="l">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]} · chưa nối</div></div>`).join('')}</div>`:''}<div class="kpis">${tiles.map(t=>`<div class="kpi"><div class="l">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]}</div></div>`).join('')}</div>`;
+ let h=`<h2>Chào ${esc(p.ho_ten.split(' ').pop())}</h2>${bg?`<h3 style="margin-top:8px">Hôm nay ${new Date().toLocaleDateString('vi-VN')}</h3><div class="kpis">${[['Đi làm','—','CS1 · CS2 · TTVINA'],['Nghỉ','—','có phép · không phép'],['Chi phí hôm nay','—','vật tư, phôi, thuê ngoài, tăng ca']].map(t=>`<div class="kpi"><div class="l">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]} · chưa nối</div></div>`).join('')}</div>`:''}${tiles.length?`<div class="kpis">${tiles.map(t=>`<div class="kpi"><div class="l">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]}</div></div>`).join('')}</div>`:''}`;
  GROUPS.forEach(g=>{const as=mine.filter(a=>a.g===g[0]);if(!as.length)return;
   h+=`<div class="grp"><i style="background:var(${g[2]})"></i>${g[1]}</div><div class="grid">${as.map(a=>{const t=tabsFor(me,a.id);
    return `<div class="area"><div class="hd" style="border-top-color:var(${a.c})"><b><a href="#" data-go="a:${a.id}">${esc(a.name)}</a></b><span>${esc(a.sub)}</span></div><div class="bd">
-   <div class="sm">Vai trò: <b>${esc(rlabel(me,a.id))}</b></div><div class="sm mute">Thấy ${t.length}/${a.tabs.length} mục: ${esc(a.tabs.filter(x=>t.includes(x[0])).slice(0,6).map(x=>x[1]).join(', '))}${t.length>6?'…':''}</div>
+   <div class="sm">Vai trò: <b>${esc(rlabel(me,a.id))}</b></div>${isAdmin(me)?`<div class="sm mute">Thấy ${t.length}/${a.tabs.length} mục: ${esc(a.tabs.filter(x=>t.includes(x[0])).slice(0,6).map(x=>x[1]).join(', '))}${t.length>6?'…':''}</div>`:''}
    <div class="row">${a.url?`<a class="btn pri" href="${a.url}"${/^https?:/.test(a.url)?' target="_blank" rel="noopener"':''}>Vào ${esc(a.name)}</a>`:'<span class="tag">Đang làm</span>'}${(a.extra||[]).filter(()=>t.includes('kho_dao')).map(x=>`<a class="btn" href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join('')}</div></div></div>`}).join('')}</div>`});
  if(!mine.length)h+=`<div class="note">Bạn chưa được giao mảng nào. Báo Admin để được cấp quyền.</div>`;
- h+=`<div class="note">Giai đoạn chạy thử: các mảng CNC, Tự động hóa, CS2, Nhân sự vẫn mở bản thử ở thẻ mới. Kho dao cụ và TTVINA mở đúng web đang dùng, không đổi gì.</div>`;
+ if(isAdmin(me))h+=`<div class="note">Giai đoạn chạy thử: các mảng CNC, Tự động hóa, CS2, Nhân sự vẫn mở bản thử ở thẻ mới. Kho dao cụ và TTVINA mở đúng web đang dùng, không đổi gì.</div>`;
  return h;
 }
 
