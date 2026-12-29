@@ -185,7 +185,8 @@ function lnOf(don,von,nb,kh,gg,s1,sl){const u=don-von-don*(nb+kh)/100-gg/s1;retu
 
 // ===================== Khung trang =====================
 /* chủ 28/12: quản lý (Mr Thắng) chỉ thấy Báo giá, Đơn hàng + Kho (chỉ xem tồn kho nguyên vật liệu) */
-const QLH=R==='ql'&&!isAd;
+/* Quản lý (Mr Thắng): khi web tổng đã có bảng quyền từng tab thì theo bảng đó; chưa có thì giữ giới hạn cũ */
+const QLH=R==='ql'&&!isAd&&!(Array.isArray(ME.tabs)&&ME.tabs.length);
 const TABS=[['tq','Tổng quan',!QLH],['bg','Báo giá',CAN.bg],['gia','Bảng giá & giờ máy',isAd||R==='ql'||R==='gd'],['dh','Đơn hàng',true],['kho','Kho',true],['cd','Cài đặt & phân quyền',CAN.cd]].filter(t=>t[2]);
 let TAB=(location.hash.slice(1)||TABS[0][0]);if(!TABS.some(t=>t[0]===TAB))TAB=TABS[0][0];
 function nav(){$('#nav').innerHTML=TABS.map(([k,t])=>`<button data-t="${k}" aria-current="${k===TAB}">${t}</button>`).join('')}
