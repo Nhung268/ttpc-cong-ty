@@ -6,6 +6,7 @@
 <title>Sản xuất CS2 – TTPC</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23e8590c%27/%3E%3Cpath%20d%3D%27M10%2050V30l12%207v-7l12%207v-7l12%207V16h8v34z%27%20fill%3D%27%23fff%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2762%27%20font-family%3D%27Arial%27%20font-weight%3D%27700%27%20font-size%3D%270%27%20fill%3D%27%23fff%27%3E%3C/text%3E%3C/svg%3E">
 <style>
+table.t th{cursor:pointer;user-select:none}table.t th:hover{background:#eef2f7}
 #main.dxem #dBody input[type=checkbox],#main.dxem #dBody td select,#main.dxem #dBody td input{pointer-events:none;opacity:.45}
 #main.kxem #kb .pri,#main.kxem #kb .red,#main.kxem #kb [data-cc],#main.kxemf #kb input,#main.kxemf #kb select,#main.kxemf #kb button,#main.kxemf #kb textarea{pointer-events:none;opacity:.45}
 :root{--bg:#f6f7f9;--card:#fff;--ink:#1f2328;--mute:#656d76;--line:#d0d7de;--co:#1f6feb;--coL:#e8f0fe;--bad:#cf222e;--good:#1a7f37;--warn:#9a6700}
@@ -94,6 +95,15 @@ const vndTyped=v=>{v=String(v??'');if(!v.trim())return '';const neg=/^\s*-/.test
 const vndInit=v=>{v=String(v??'').trim();if(/^-?\d+(\.\d+)?$/.test(v)){const n=+v;return n.toLocaleString('vi-VN',{maximumFractionDigits:3})}return v};
 document.addEventListener('input',e=>{const el=e.target;if(!isMoneyEl(el))return;const pos=el.selectionStart??el.value.length,before=el.value.slice(0,pos).replace(/[^\d,]/g,'').length,nv=vndTyped(el.value);if(nv===el.value)return;el.value=nv;let c=0,p=0;while(p<nv.length&&c<before){if(/[\d,]/.test(nv[p]))c++;p++}try{el.setSelectionRange(p,p)}catch(er){}},true);
 new MutationObserver(ms=>{for(const m of ms)for(const nd of m.addedNodes){if(nd.nodeType!==1)continue;const L=nd.matches&&nd.matches('input')?[nd]:nd.querySelectorAll?nd.querySelectorAll('input'):[];for(const el of L)if(isMoneyEl(el)&&el!==document.activeElement&&el.value){const v=vndInit(el.value);if(v!==el.value)el.value=v}}}).observe(document.documentElement,{childList:true,subtree:true});
+
+/* Bấm tiêu đề cột của bảng để sắp xếp tăng / giảm (mọi bảng class "t") */
+(function(){const key=t=>{t=String(t||'').trim();let m=t.match(/^(\d{2})\/(\d{2})\/(\d{4})/);if(m)return [0,+(m[3]+m[2]+m[1])];m=t.match(/^-?[\d.]+(,\d+)?/);if(m&&/\d/.test(m[0]))return [0,num(m[0])];return [1,t.toLowerCase()]};
+ document.addEventListener('click',e=>{const th=e.target.closest('table.t th');if(!th||e.target.closest('input,button,select,a'))return;const tr=th.parentElement,tb=tr.parentElement,ci=[...tr.children].indexOf(th);
+  const rows=[...tb.children].filter(r=>r!==tr&&r.tagName==='TR'&&!r.querySelector('th')&&r.children.length===tr.children.length);if(rows.length<2)return;
+  const tail=rows.filter(r=>/^(Tổng|Cộng)/i.test((r.children[0]||{}).innerText||''));const body=rows.filter(r=>!tail.includes(r));
+  const after=body.length?body[body.length-1].nextSibling:null;const dir=th.dataset.sd==='a'?'d':'a';[...tr.children].forEach(x=>{delete x.dataset.sd;x.textContent=x.textContent.replace(/ [▲▼]$/,'')});th.dataset.sd=dir;th.textContent+=dir==='a'?' ▲':' ▼';
+  body.sort((x,y)=>{const a=key(x.children[ci]&&x.children[ci].innerText),b=key(y.children[ci]&&y.children[ci].innerText);let r=a[0]-b[0]||(a[0]?String(a[1]).localeCompare(b[1],'vi'):a[1]-b[1]);return dir==='a'?r:-r});
+  const anchor=tail[0]||after;body.forEach(r=>tb.insertBefore(r,anchor))});})();
 const money=n=>Math.round(num(n)).toLocaleString('vi-VN');
 const nf=(n,d=2)=>(+num(n).toFixed(d)).toLocaleString('vi-VN');
 const pad=n=>String(n).padStart(2,'0');
