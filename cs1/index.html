@@ -147,6 +147,7 @@ th input[type=checkbox]{margin:0 6px 0 0!important;vertical-align:middle;min-hei
 <section id="v-kt" hidden></section>
 <section id="v-ct" hidden></section>
 <section id="v-kpi" hidden></section>
+<section id="v-dm" hidden></section>
 <section id="v-fw" hidden></section>
 <section id="v-kho" hidden></section>
 <section id="v-flow" hidden></section>
@@ -183,8 +184,8 @@ const FLOW=[
  ['9. Hóa đơn và thu tiền','Kế toán','Ở tab Kế toán TTPC, kế toán đánh dấu đã xuất hóa đơn (số, ngày) và khách đã trả tiền (ngày), Sale thấy ngay trên Bảng đơn hàng. Doanh thu tính vào tháng xuất hóa đơn. Khách không lấy hóa đơn thì tính vào tháng khách trả tiền, đơn nội bộ tính vào tháng giao. Quá hạn thanh toán thì web báo.'],
  ['10. Báo cáo và lịch sử','Admin / Tổng GĐ / GĐ sản xuất','Tab Báo cáo có tổng quan, tỷ lệ chốt báo giá, khách trả hàng lỗi, giờ máy Faceworks. Tab Doanh thu và thưởng thiết kế chỉ Admin và Tổng GĐ xem. Lịch sử chỉnh sửa ghi lại ai sửa gì, lúc nào, chỉ Admin xem và không ai xóa được.']];
 const ROLES=[['admin','Admin'],['gd','GĐ'],['gdsx','GĐ sản xuất'],['qlsx','Quản lý sản xuất'],['sale','Sale'],['cam','Lập trình CAM'],['tho','Thợ CNC (phay, tiện, cắt dây)'],['ng','Thợ mài, nguội, cưa'],['qc','QC'],['mh','Mua hàng'],['kho','Thủ kho'],['kt','Kế toán'],['tlgd','Trợ lý GĐ']];
-const AREAS=[['toi','Việc của tôi'],['yc','Yêu cầu & báo giá'],['bc','Báo cáo GĐ'],['board','Bảng đơn hàng'],['o_tq','Đơn · Tổng quan'],['o_bg','Đơn · Chi tiết & bản vẽ'],['o_gia','Đơn · Giá vốn, giá bán, lãi'],['o_lsx','Đơn · Lệnh sản xuất'],['o_qc','Đơn · QC'],['o_gh','Đơn · Giao hàng & thanh toán'],['o_ll','Đơn · Lãi lỗ'],['may','Kế hoạch máy'],['qc','QC'],['gh','Giao hàng & công nợ'],['kt','Kế toán (hóa đơn, công nợ)'],['ct','Chi tiết theo mã bản vẽ'],['kpi','KPI · của tôi'],['kpi_bd','KPI · Bảng điểm cả xưởng'],['kpi_dl','KPI · Dữ liệu tháng'],['kpi_xet','KPI · Xét điều kiện'],['kpi_yt','KPI · Phiếu ý thức'],['kpi_cd','KPI · Cài đặt công thức'],['kho_dao','Kho · Dao cụ'],['kv_tp','Kho · Thành phẩm'],['kv_ton','Kho VL · Tồn kho & phôi dư'],['kv_yc','Kho VL · Phiếu yêu cầu cấp'],['kv_cap','Kho VL · Cấp & xuất'],['kv_nhap','Kho VL · Nhập kho'],['kv_mua','Kho VL · Đề nghị mua'],['kv_gia','Kho VL · Danh mục & giá'],['kv_bc','Kho VL · Báo cáo NXT & kiểm kê'],['kv_tien','Kho · Xem tất cả giá (cả giá vốn kho thành phẩm)'],['kv_gnhap','Kho VL · Xem giá nhập vật tư (không thấy giá thành phẩm)'],['fw','Giờ máy Faceworks'],['flow','Quy trình'],['perm','Phân quyền & cài đặt']];
-const QL_NO=['perm','o_gia','o_ll','o_gh','gh','kt','bc','yc','ct','kv_tien','kv_gnhap','kv_gia','kv_mua','kpi_cd'];
+const AREAS=[['toi','Việc của tôi'],['yc','Yêu cầu & báo giá'],['bc','Báo cáo GĐ'],['board','Bảng đơn hàng'],['o_tq','Đơn · Tổng quan'],['o_bg','Đơn · Chi tiết & bản vẽ'],['o_gia','Đơn · Giá vốn, giá bán, lãi'],['o_lsx','Đơn · Lệnh sản xuất'],['o_qc','Đơn · QC'],['o_gh','Đơn · Giao hàng & thanh toán'],['o_ll','Đơn · Lãi lỗ'],['may','Kế hoạch máy'],['qc','QC'],['gh','Giao hàng & công nợ'],['kt','Kế toán (hóa đơn, công nợ)'],['ct','Chi tiết theo mã bản vẽ'],['kpi','KPI · của tôi'],['kpi_bd','KPI · Bảng điểm cả xưởng'],['kpi_dl','KPI · Dữ liệu tháng'],['kpi_xet','KPI · Xét điều kiện'],['kpi_yt','KPI · Phiếu ý thức'],['kpi_cd','KPI · Cài đặt công thức'],['dm','Danh mục & giá (giờ máy, thuê ngoài, giờ chuẩn, phôi, máy, nhân sự)'],['kho_dao','Kho · Dao cụ'],['kv_tp','Kho · Thành phẩm'],['kv_ton','Kho VL · Tồn kho & phôi dư'],['kv_yc','Kho VL · Phiếu yêu cầu cấp'],['kv_cap','Kho VL · Cấp & xuất'],['kv_nhap','Kho VL · Nhập kho'],['kv_mua','Kho VL · Đề nghị mua'],['kv_gia','Kho VL · Danh mục & giá'],['kv_bc','Kho VL · Báo cáo NXT & kiểm kê'],['kv_tien','Kho · Xem tất cả giá (cả giá vốn kho thành phẩm)'],['kv_gnhap','Kho VL · Xem giá nhập vật tư (không thấy giá thành phẩm)'],['fw','Giờ máy Faceworks'],['flow','Quy trình'],['perm','Phân quyền & cài đặt']];
+const QL_NO=['perm','dm','o_gia','o_ll','o_gh','gh','kt','bc','yc','ct','kv_tien','kv_gnhap','kv_gia','kv_mua','kpi_cd'];
 function defPerm(){const all=AREAS.map(a=>a[0]);return{admin:all,gd:all,gdsx:all.filter(a=>a!=='perm'),qlsx:all.filter(a=>!QL_NO.includes(a)),tlgd:['toi','bc','board','o_tq','kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd','fw','flow'],
  sale:['toi','kpi','kv_ton','kv_tp','yc','board','o_tq','o_bg','o_gia','o_gh','gh','ct','flow'],cam:['toi','kpi','kho_dao','kv_ton','kv_yc','o_tq','o_bg','o_lsx','may','ct'],
  tho:['toi','kpi','kho_dao','kv_ton','kv_yc','o_tq','may','flow'],ng:['toi','kpi','kho_dao','kv_ton','kv_yc','o_tq','may','flow'],qc:['toi','kpi','kv_tp','board','o_tq','o_bg','o_qc','qc','flow'],mh:['toi','kpi','kho_dao','kv_ton','kv_nhap','kv_mua','kv_gia','board','o_tq','o_lsx','flow'],kt:['toi','kt'],kho:['toi','kho_dao','kv_gnhap','kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_mua','kv_gia','kv_bc','flow']}}
@@ -278,7 +279,7 @@ function notify(to,txt,link){[].concat(to).filter(n=>n&&n!==S.me).forEach(n=>S.n
 function qNo(c){const mm=today.slice(5,7)+'.'+today.slice(0,4),n=Math.max(0,...S.O.filter(o=>o.cust===c&&o.code.endsWith(mm)).map(o=>+(o.code.match(/ (\d+)-/)||[0,0])[1]))+1;return c+' '+String(n).padStart(3,'0')+'-'+mm}
 
 /* ---------- khung, tab ---------- */
-const TABS=[['yc','Yêu cầu & báo giá'],['board','Bảng đơn hàng'],['kho','Kho'],['kt','Kế toán'],['kpi','KPI'],['bc','Báo cáo'],['flow','Quy trình'],['perm','Phân quyền & cài đặt']];
+const TABS=[['yc','Yêu cầu & báo giá'],['board','Bảng đơn hàng'],['kho','Kho'],['kt','Kế toán'],['kpi','KPI'],['dm','Danh mục & giá'],['bc','Báo cáo'],['flow','Quy trình'],['perm','Phân quyền & cài đặt']];
 const OSUB=[['tq','Tổng quan','o_tq'],['bg','Chi tiết & báo giá','o_bg'],['gh','Giao hàng & thanh toán','o_gh'],['ll','Lãi lỗ','o_ll']];
 let view='board',cur=null,sub='tq';
 const canV=t=>t==='kpi'?['kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd'].some(x=>can(x)):t==='bc'?['bc','fw','ct'].some(x=>can(x)):can(t);
@@ -288,8 +289,8 @@ function route(){const h=location.hash.slice(1);
  if(view==='o'&&!can('o_tq'))view=TABS.map(t=>t[0]).find(canV)||'flow';
  $('tabs').innerHTML=TABS.filter(t=>canV(t[0])).map(t=>`<button data-a="go" data-v="${t[0]}" aria-current="${view===t[0]}">${t[1]}</button>`).join('')+(view==='o'?`<button aria-current="true">${esc(cur.oc||cur.code)}</button>`:'');
  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+view);
- head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn()})[view]()}
-function rerender(){head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn()})[view]()}
+ head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn(),dm:()=>rDm()})[view]()}
+function rerender(){head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn(),dm:()=>rDm()})[view]()}
 function head(){const run=S.O.filter(o=>o.st==='run'&&stage(o)!=='xong');
  $('kpi').innerHTML=isMgr()?[[S.O.filter(o=>['yc','bg','ch'].includes(o.st)).length,'báo giá đang mở'],[run.length,'đơn đang làm'],[run.filter(late).length,'đơn trễ hạn'],[fmT(S.O.reduce((a,o)=>a+debt(o),0)),'khách còn nợ']].map(k=>`<div><b>${k[0]}</b>${k[1]}</div>`).join(''):'';
  const n=S.notif.filter(x=>x.to===S.me&&!x.read).length;$('bell').textContent='Thông báo'+(n?' · '+n:'');$('bell').style.background=n?'#ffd84a':'#fff';$('bell').style.borderColor=n?'#ffd84a':'#fff';
@@ -4102,6 +4103,36 @@ Act.tmlfillok=()=>{const l=tmCur;if(!l)return;document.querySelectorAll('.tmlf')
     tr.insertBefore(td,tr.children[1])})})};
 
 }
+/* ===== 29/12 chủ: tab riêng "Danh mục & giá" sau KPI, gom 6 mục từ Phân quyền & cài đặt, để Mr Hai (GĐ SX) và Mr Thanh (TGĐ) sửa
+   mà không cần vào Phân quyền & cài đặt. Quyền: mục 'dm' (Admin, gd, gdsx). Nhân sự CS1 = người có giờ máy trên Faceworks. ===== */
+{const DM_H=[/^Giá một giờ máy$/,/^Giá 1 giờ máy theo chi phí/,/^Danh mục thuê ngoài/,/^Bảng giờ chuẩn theo độ khó/,/^Giá phôi theo kg/,/^Danh sách máy/,/^Nhân sự CS1/];
+ ['admin','gd','gdsx'].forEach(r=>{const L=S.perm&&S.perm[r];if(L&&!L.includes('dm'))L.push('dm')});
+ const isDm=el=>{const h=el.querySelector(':scope h2, :scope > .row h2');const t=h?h.textContent.trim():'';return DM_H.some(re=>re.test(t))};
+ const dmEd=()=>can('dm')&&(typeof window.__CS1CE!=='function'||window.__CS1CE('dm'));
+ let swap=null;const unswap=()=>{if(swap){swap.s.rk=swap.rk;swap=null}};
+ const nvHtml=()=>{const P={};(S.fw&&S.fw.rows||[]).forEach(r=>{if(!r.nv||!r.may||!(+r.h>0))return;const x=P[r.nv]=P[r.nv]||{bp:{},may:new Set(),h:0,mo:{}};x.bp[r.bp||'']=(x.bp[r.bp||'']||0)+1;x.may.add(r.may);x.h+=+r.h;const m=String(r.e||r.s||'').slice(0,7);x.mo[m]=(x.mo[m]||0)+(+r.h)});
+  const L=Object.entries(P).map(([n,x])=>({n,bp:Object.entries(x.bp).sort((a,b)=>b[1]-a[1])[0][0],may:[...x.may].sort(),h:x.h,mo:x.mo})).filter(x=>x.h>=1&&x.may.some(m=>!/^(NGUỘI|THƯỚC ĐO|ĐÁNH BÓNG)$/i.test(m))).sort((a,b)=>a.bp.localeCompare(b.bp)||a.n.localeCompare(b.n));
+  const mons=[...new Set(L.flatMap(x=>Object.keys(x.mo)))].filter(Boolean).sort().slice(-3);
+  return `<p class="hint" style="margin-top:0">Danh sách lấy theo giờ máy trên Faceworks: chỉ người có chạy máy (tổng từ 1 giờ trở lên) mới hiện. Người không làm máy (văn phòng, sale, kho…) không có ở đây. Muốn thêm người mới thì tải báo cáo Faceworks mới nhất lên.</p>
+  ${L.length?`<div class="scroll"><table class="lines stack"><thead><tr><th>Họ tên</th><th>Bộ phận</th><th>Máy đã chạy</th>${mons.map(m=>`<th class="n">Giờ máy ${m.slice(5)}/${m.slice(0,4)}</th>`).join('')}</tr></thead><tbody>
+  ${L.map(x=>`<tr><td>${esc(x.n)}</td><td>${esc(x.bp)}</td><td>${esc(x.may.join(', '))}</td>${mons.map(m=>`<td class="n">${x.mo[m]?r1(x.mo[m]):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="hint">${L.length} người có giờ máy.</p>`:'<p class="mute">Chưa có dữ liệu Faceworks. Chị tải báo cáo Faceworks ở Báo cáo › Faceworks.</p>'}`};
+ window.rDm=function(){const had=!!swap;doSwap();try{rDm0()}finally{if(!had)unswap()}};
+ const rDm0=function(){
+  const v=$('v-dm');if(!v)return;v.innerHTML='';const keep=view;view='dm';try{rPerm()}catch(e){console.warn(e)}view=keep;const src=$('v-perm');
+  const ps=src?[...src.querySelectorAll('.panel')].filter(isDm):[];
+  v.innerHTML=`<div class="panel"><h2 style="margin:0">Danh mục & giá</h2><p class="hint" style="margin:4px 0 0">Các bảng dùng để tính giá báo giá: giá giờ máy, thuê ngoài, giờ chuẩn, giá phôi, danh sách máy và người chạy máy. ${dmEd()?'Sửa ô nào web tự lưu.':'Chị/anh chỉ được xem mục này.'}</p></div>`;
+  const ord=DM_H.map(re=>ps.find(p=>{const h=p.querySelector('h2');return h&&re.test(h.textContent.trim())})).filter(Boolean);
+  ord.forEach(p=>{p.style.marginTop='12px';v.appendChild(p)});
+  const nv=ord.find(p=>/^Nhân sự CS1/.test(p.querySelector('h2').textContent.trim()));if(nv)nv.innerHTML='<h2>Nhân sự CS1 (theo giờ máy Faceworks)</h2>'+nvHtml();
+  if(!dmEd())v.querySelectorAll('input,select,textarea,button[data-a]').forEach(x=>x.disabled=true)};
+ /* quyền sửa chỉ trong tab này: tạm coi như GĐ khi vẽ và khi bấm/sửa trong #v-dm, xong trả lại ngay */
+ const doSwap=()=>{const me=meS();if(!swap&&dmEd()&&me&&!['admin','gd'].includes(me.rk)){swap={s:me,rk:me.rk};me.rk='gd'}};
+ ['click','change','input'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target&&e.target.closest&&e.target.closest('#v-dm')){doSwap();setTimeout(unswap,0)}},true));
+ /* Phân quyền & cài đặt: bỏ 6 mục đã chuyển sang tab Danh mục & giá */
+ const _rp=rPerm;rPerm=function(){if(view==='perm'&&$('v-dm'))$('v-dm').innerHTML='';_rp.apply(this,arguments);if(view!=='perm')return;const v=$('v-perm');if(!v)return;
+  [...v.querySelectorAll('.panel')].filter(isDm).forEach(p=>p.remove());
+  if(can('dm')&&!$('dmMoved'))v.insertAdjacentHTML('afterbegin','<p class="hint" id="dmMoved">Giá giờ máy, thuê ngoài, giờ chuẩn, giá phôi, danh sách máy, nhân sự CS1 đã chuyển sang tab <a href="#dm">Danh mục & giá</a>.</p>')};
+}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
@@ -4173,7 +4204,7 @@ window.__SAVE=()=>{clearTimeout(tmr);tmr=setTimeout(flush,300)};
 const CE=t=>typeof ME.canEdit!=='function'||ME.canEdit(t);
 const RO=()=>{const any=a=>a.some(CE);if(view==='o')return!any(['yc','board']);if(view==='kho')return!any(['kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_gia','kv_bc','kv_gnhap','kv_tien']);
  if(view==='kpi')return!any(['kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd']);const SK=window.__CS1SUBK?window.__CS1SUBK():null;if(SK&&(view==='bc'||view==='yc'||view==='dt'))return!CE(SK[view]);if(view==='bc')return!any(['bc','fw','ct']);if(view==='flow')return false;return!CE(view)};
-window.__CS1RO=RO;
+window.__CS1RO=RO;window.__CS1CE=CE;
 /* 28/12: ở mục "Chỉ xem" khóa luôn nút và ô nhập, chỉ chừa chuyển tab, xem, tìm, lọc, in, Excel */
 {const SA=new Set('huyds go gosub sub bcsub dtsub fwsub ksub kvsub masub tmsub ycsub kttab ktgo ktclose dlgx dopen hdview hdxls kcsv kprint ktxls mhxls mhcopy tkxls paper pre pre2 preask bbprint bgprint qtopen maopen khopen kmview kzopen kopen lgfind nread todoqt ofgo bsel bselall bselclr kvsel gobv subm bvmode close'.split(' '));
  const SC=new Set('bf bcy bvq cmpm dtkh dtm fwq fwqr hdf hiq kM kmon kvmon kvq khf khq lgf mafk mafm mafs mafy maq mcmon qfq qfs rgmmon tpq ktf ctq sel all'.split(' '));
@@ -4222,7 +4253,7 @@ async function flush(){if(busy){again=true;return}busy=true;
    if(!e2&&!c.ma){c.ma=ma;snap.K.set(c.k,'');__SAVE()}}
   /* cấu hình chung */
   for(const k of ['cfg','mc','hist','histOld']){const v=HV[k]?HV[k]():S[k],j=J(v);if(snap.C[k]===j)continue;
-   if(k!=='hist'&&ME.role!=='admin'&&!CE('perm'))continue;/* cài đặt chung: chỉ Admin hoặc người được làm mục Phân quyền & cài đặt */
+   if(k!=='hist'&&ME.role!=='admin'&&!CE('perm')&&!((k==='cfg'||k==='mc')&&CE('dm')))continue;/* 29/12: tab Danh mục & giá (dm) được lưu cfg + danh sách máy *//* cài đặt chung: chỉ Admin hoặc người được làm mục Phân quyền & cài đặt */
    const{error}=await sb.from('cs1_cfg').upsert({k,data:v});if(!error)snap.C[k]=j;else toast('Chưa lưu được '+k+': '+error.message)}
   /* Thương mại: chỉ Admin/TGĐ (máy chủ chặn người khác) */
   if(can('tm_all')){const j=J(S.tm);if(snap.TM!==j){const{error}=await sb.from('cs1_tm').upsert({k:'tm',data:S.tm});if(!error)snap.TM=j;else toast('Chưa lưu được Thương mại: '+error.message)}}
