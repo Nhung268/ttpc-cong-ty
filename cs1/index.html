@@ -4069,9 +4069,10 @@ Act.tmlfillok=()=>{const l=tmCur;if(!l)return;document.querySelectorAll('.tmlf')
    const hi=rows.findIndex(r=>Object.values(r).includes('Mã lỗi')&&Object.values(r).includes('Người tạo'));if(hi<0){toast('File không đúng mẫu: cần cột "Mã lỗi" và "Người tạo" (hoặc "NGƯỜI BỊ LỖI")');return}
    const M=kMo(),H={};Object.entries(rows[hi]).forEach(([c,v])=>H[String(v).trim()]=c);const g=(r,k)=>String(r[H[k]]??'').trim();let n=0,nd=0;M.loi=M.loi.filter(l=>!l.mau);const have=new Set(M.loi.map(l=>l.ma));
    rows.slice(hi+1).forEach(r=>{const ma=g(r,'Mã lỗi');if(!ma||have.has(ma))return;have.add(ma);const dt=(fwDate(g(r,'Ngày phát sinh').slice(0,16))||'').slice(0,10);
-    const ct=g(r,'Sản phẩm'),cd=g(r,'Công đoạn'),who=fwWho(ct,cd,dt);if(!who)nd++;
-    M.loi.push({ma,nb:g(r,'Người tạo'),nl:who||'(chưa rõ, sửa tay)',doan:1,d:dt,ct,cd,q:+g(r,'Số lượng')||1,loi:g(r,'Lỗi')+(g(r,'Lý do lỗi')?' · '+g(r,'Lý do lỗi'):'')});n++});
-   save();rerender();toast('Đã thêm '+n+' lỗi. Người bị lỗi web đoán theo Faceworks'+(nd?', '+nd+' dòng chưa đoán được':''))}catch(e){console.warn(e);toast('Không đọc được file lỗi')}};
+    const ct=g(r,'Sản phẩm'),cd=g(r,'Công đoạn'),tg=g(r,'Người tạo'),who=tg||fwWho(ct,cd,dt);if(!who)nd++;
+    /* 29/12 chủ: người làm công đoạn tự ghi lỗi → Người tạo = người bị lỗi */
+    M.loi.push({ma,nb:'Tự ghi',nl:who||'(chưa rõ, sửa tay)',doan:tg?0:1,d:dt,ct,cd,q:+g(r,'Số lượng')||1,loi:g(r,'Lỗi')+(g(r,'Lý do lỗi')?' · '+g(r,'Lý do lỗi'):'')});n++});
+   save();rerender();toast('Đã thêm '+n+' lỗi'+(nd?', '+nd+' dòng chưa rõ người bị lỗi':''))}catch(e){console.warn(e);toast('Không đọc được file lỗi')}};
  /* bảng lỗi ở Dữ liệu tháng: cho sửa tay người bị lỗi */
  Chg.kloinl=(d,v)=>{const M=kMo(),l=M.loi.find(x=>x.ma===d.m);if(!l)return;l.nl=v.trim();l.doan=0;save();rerender()};
  const _dl=kDl;kDl=function(){_dl.apply(this,arguments);const M=kMo(),ed=can('kpi_dl')&&!kLocked();if(!ed)return;const b=$('kBody');if(!b)return;
