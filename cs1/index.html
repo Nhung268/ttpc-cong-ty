@@ -4059,6 +4059,26 @@ Act.tmlfillok=()=>{const l=tmCur;if(!l)return;document.querySelectorAll('.tmlf')
   const inp=$('maF_'+x.p.id);let td=inp?inp.parentNode:null;if(!td){const b=el.querySelector(`[data-p="${x.p.id}"]`);td=b?b.closest('td'):null}
   if(!td){const tr=[...el.querySelectorAll('tbody tr')].find(r=>r.querySelector('.code')&&r.querySelector('.code').textContent===x.ma);td=tr?tr.lastElementChild:null}
   if(td&&!td.querySelector('.mhanh'))td.insertAdjacentHTML('afterbegin',`<div class="mhanh"><small class="mute">Ảnh hàng:</small> ${A.map((d,i)=>`<button class="sm" data-a="dopen" data-o="${x.o.id}" data-d="${d.id}" style="margin:2px">Ảnh${A.length>1?' '+(i+1):''}</button>`).join('')}</div>`)})}}
+/* ===== 2026-12-29: file "Quản lý bảng sản phẩm lỗi" mới của Faceworks không có cột NGƯỜI BỊ LỖI / NGƯỜI BẮT LỖI, chỉ có "Người tạo".
+   Người bị lỗi: đoán theo Giờ máy Faceworks (người làm đúng chi tiết + công đoạn đó, lần gần nhất trước giờ ghi lỗi). Người bắt lỗi = Người tạo. ===== */
+{const nz=x=>String(x||'').normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
+ const fwWho=(ct,cd,dt)=>{const c=nz(ct),d=nz(cd);let R=(S.fw&&S.fw.rows||[]).filter(r=>{const rc=nz(r.ct);return (rc===c||rc.startsWith(c+'-')||c.startsWith(rc+'-'))&&(!dt||String(r.s||'')<=dt+'T23:59')});
+  const R2=R.filter(r=>nz(r.cd)===d);R=(R2.length?R2:[]).sort((a,b)=>String(b.e||'').localeCompare(String(a.e||'')));return R[0]?R[0].nv:''};
+ const _k=kImport;kImport=async function(f,kind){if(kind!=='loi')return _k.apply(this,arguments);
+  try{const rows=xlRows(await unzipXlsx(await f.arrayBuffer()));if(rows.some(r=>Object.values(r).includes('NGƯỜI BỊ LỖI')))return _k.apply(this,arguments);
+   const hi=rows.findIndex(r=>Object.values(r).includes('Mã lỗi')&&Object.values(r).includes('Người tạo'));if(hi<0){toast('File không đúng mẫu: cần cột "Mã lỗi" và "Người tạo" (hoặc "NGƯỜI BỊ LỖI")');return}
+   const M=kMo(),H={};Object.entries(rows[hi]).forEach(([c,v])=>H[String(v).trim()]=c);const g=(r,k)=>String(r[H[k]]??'').trim();let n=0,nd=0;M.loi=M.loi.filter(l=>!l.mau);const have=new Set(M.loi.map(l=>l.ma));
+   rows.slice(hi+1).forEach(r=>{const ma=g(r,'Mã lỗi');if(!ma||have.has(ma))return;have.add(ma);const dt=(fwDate(g(r,'Ngày phát sinh').slice(0,16))||'').slice(0,10);
+    const ct=g(r,'Sản phẩm'),cd=g(r,'Công đoạn'),who=fwWho(ct,cd,dt);if(!who)nd++;
+    M.loi.push({ma,nb:g(r,'Người tạo'),nl:who||'(chưa rõ, sửa tay)',doan:1,d:dt,ct,cd,q:+g(r,'Số lượng')||1,loi:g(r,'Lỗi')+(g(r,'Lý do lỗi')?' · '+g(r,'Lý do lỗi'):'')});n++});
+   save();rerender();toast('Đã thêm '+n+' lỗi. Người bị lỗi web đoán theo Faceworks'+(nd?', '+nd+' dòng chưa đoán được':''))}catch(e){console.warn(e);toast('Không đọc được file lỗi')}};
+ /* bảng lỗi ở Dữ liệu tháng: cho sửa tay người bị lỗi */
+ Chg.kloinl=(d,v)=>{const M=kMo(),l=M.loi.find(x=>x.ma===d.m);if(!l)return;l.nl=v.trim();l.doan=0;save();rerender()};
+ const _dl=kDl;kDl=function(){_dl.apply(this,arguments);const M=kMo(),ed=can('kpi_dl')&&!kLocked();if(!ed)return;const b=$('kBody');if(!b)return;
+  const ppl=KP().ppl.map(p=>p.n);b.querySelectorAll('table').forEach(t=>{if(!/Người bị lỗi/.test(t.querySelector('thead')?.textContent||''))return;
+   [...t.querySelectorAll('tbody tr')].forEach((tr,i)=>{const l=M.loi[i];if(!l||!tr.children[1])return;
+    tr.children[1].innerHTML=`<select data-c="kloinl" data-m="${esc(l.ma)}" style="max-width:190px">${(ppl.includes(l.nl)?[]:[l.nl]).concat(ppl).map(n=>`<option ${n===l.nl?'selected':''}>${esc(n)}</option>`).join('')}</select>${l.doan?'<br><small class="mute">web đoán theo Faceworks</small>':''}`})})};
+}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
