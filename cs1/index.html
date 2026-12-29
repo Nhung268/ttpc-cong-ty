@@ -4069,9 +4069,13 @@ Act.tmlfillok=()=>{const l=tmCur;if(!l)return;document.querySelectorAll('.tmlf')
     (2) Lỗi trừ điểm chỉ áp dụng cho bộ phận sản xuất (người QC tự ghi không bị trừ ở đây).
     (3) QC bị tính lỗi khi khách phản hồi chất lượng sau khi hàng ra khỏi công ty (không lấy từ file này). */
  const kLoiXet=M=>{const L=M.loi.filter(l=>l.kieu);L.forEach(l=>{const n=l.tg||l.nb||l.nl||l.nbKo||'';
-   if(l.kieu==='tk'){l.nb='';l.nbKo='';l.nl=kLoiQC(n)?'':n;l.why=kLoiQC(n)?'Người QC: không trừ lỗi (chỉ tính lỗi khi khách phản hồi)':''}
+   if(l.kieu==='tk'){l.nb='';l.nbKo='';l.nlKo='';l.nl=kLoiQC(n)?'':n;l.why=kLoiQC(n)?'Người QC: không trừ lỗi (chỉ tính lỗi khi khách phản hồi)':''}
    else{const sx=L.find(x=>x!==l&&x.kieu==='tk'&&nz(x.ct)===nz(l.ct)&&nz(x.cd)===nz(l.cd)&&String(x.t||x.d)<String(l.t||l.d));l.nl='';
-    if(sx){l.nb='';l.nbKo=n;l.why='Bộ phận đã tự báo trước ('+(sx.tg||sx.nl)+'), QC không tính bắt lỗi'}else{l.nb=n;l.nbKo='';l.why=''}}})};
+    if(sx){l.nb='';l.nbKo=n;l.why='Bộ phận đã tự báo trước ('+(sx.tg||sx.nl)+'), QC không tính bắt lỗi'}else{l.nb=n;l.nbKo='';l.why=''}}});
+   /* 29/12 chủ: trùng mã trong tháng → QC tính 1 lần bắt lỗi, người làm sai tính 1 lỗi */
+   const sb=new Set(),sl=new Set();[...L].sort((x,y)=>String(x.t||x.d).localeCompare(String(y.t||y.d))).forEach(l=>{
+    if(l.nb){const k=nz(l.nb)+'|'+nz(l.ct);if(sb.has(k)){l.nbKo=l.nb;l.nb='';l.why='Trùng mã trong tháng: QC chỉ tính 1 lần'}else sb.add(k)}
+    if(l.nl){const k=nz(l.nl)+'|'+nz(l.ct);if(sl.has(k)){l.nlKo=l.nl;l.nl='';l.why='Trùng mã trong tháng: chỉ tính 1 lỗi'}else sl.add(k)}})};
  const _k=kImport;kImport=async function(f,kind){if(kind!=='loi')return _k.apply(this,arguments);
   try{const rows=xlRows(await unzipXlsx(await f.arrayBuffer()));if(rows.some(r=>Object.values(r).includes('NGƯỜI BỊ LỖI')))return _k.apply(this,arguments);
    const hi=rows.findIndex(r=>Object.values(r).includes('Mã lỗi')&&Object.values(r).includes('Người tạo'));if(hi<0){toast('File không đúng mẫu: cần cột "Mã lỗi" và "Người tạo" (hoặc "NGƯỜI BỊ LỖI")');return}
@@ -4089,7 +4093,7 @@ Act.tmlfillok=()=>{const l=tmCur;if(!l)return;document.querySelectorAll('.tmlf')
    [...t.querySelectorAll('tbody tr')].forEach((tr,i)=>{const l=M.loi[i];if(!l||!tr.children[1])return;const td=document.createElement('td');
     const k=l.kieu||(l.nb&&!l.nl?'qc':l.nl&&!l.nb?'tk':'');
     td.innerHTML=ed&&k?`<select data-c="kloikieu" data-m="${esc(l.ma)}"><option value="qc" ${k==='qc'?'selected':''}>QC bắt lỗi (QC +)</option><option value="tk" ${k==='tk'?'selected':''}>Tự khai (người làm −)</option></select>`:(k==='qc'?'QC bắt lỗi (QC +)':k==='tk'?'Tự khai (người làm −)':'Cả hai');
-    if(l.why)td.innerHTML+=`<br><small style="color:#b45309">${esc(l.why)}</small>`;if(!l.nb&&!l.nl&&l.tg&&tr.children[2])tr.children[2].textContent='('+l.tg+')';
+    if(l.why)td.innerHTML+=`<br><small style="color:#b45309">${esc(l.why)}</small>`;if(!l.nb&&!l.nl&&l.tg&&tr.children[2]&&!(l.kieu==='tk'))tr.children[2].textContent='('+l.tg+')';
     tr.insertBefore(td,tr.children[1])})})};
 
 }
