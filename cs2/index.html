@@ -769,11 +769,13 @@ function kPhoi(){const f=KF.pf,d=num(f.d),w=num(f.w),l=num(f.l);
 
 // ---------- Thẻ kho
 function kThe(){const cur=KF.the||(KI[0]||{}).code;const i=itemOf(cur);const {rows}=krun();const rs=rows.filter(t=>t.item_code===cur);
- $('#kb').innerHTML=`<div class="card"><div class="row"><h3 style="margin:0">Thẻ kho</h3><select id="tI" style="max-width:520px">${KI.map(x=>`<option value="${esc(x.code)}"${x.code===cur?' selected':''}>${esc(x.code)} · ${esc(x.ten)}</option>`).join('')}</select></div>
+ $('#kb').innerHTML=`<div class="card"><div class="row"><h3 style="margin:0">Thẻ kho</h3><input id="tI" list="tIL" style="max-width:520px" placeholder="Gõ mã, tên hoặc mã cũ để tìm" value="${i?esc(i.code+' · '+i.ten):''}" onfocus="this.select()"><datalist id="tIL">${KI.map(x=>`<option value="${esc(x.code+' · '+x.ten)}">${x.ma_cu?esc(x.ma_cu):''}</option>`).join('')}</datalist></div>
  ${i?`<p class="mute">${i.ma_cu?'Mã cũ '+esc(i.ma_cu)+' · ':''}đơn vị ${esc(i.dvt)}${karea(i)?' · 1 tấm = '+nf(karea(i),3)+' m²':''}${kgRate(i)?' · 1 '+esc(i.dvt)+' ≈ '+nf(kgRate(i),1)+' kg':''}${i.ncc?' · NCC gần nhất: '+esc(i.ncc):''}</p>`:''}
  <div class="scroll"><table class="t"><tr><th>Ngày</th><th>Chứng từ</th><th>Diễn giải</th><th class="n">Nhập</th><th class="n">Xuất</th><th class="n">Tồn</th><th class="n">Giá trị tồn</th></tr>
  ${rs.map(t=>{const out=t.loai==='X'||(t.loai==='DC'&&num(t.sl)<0);return `<tr><td>${dvn(t.ngay)}</td><td><b>${esc(t.so_phieu)}</b></td><td>${esc(t.doi_tac||'')}${t.kieu?' · '+(KIND[t.kieu]||''):''}${t.so_don?' · '+esc(t.so_don):''}${t.ghi_chu?`<div class="mute">${esc(t.ghi_chu)}</div>`:''}</td><td class="n">${out?'':nf(t.sl,3)}</td><td class="n">${out?nf(Math.abs(num(t.sl)),3):''}</td><td class="n ${t.bq<0?'bad':''}">${nf(t.bq,3)}</td><td class="n">${money(t.bv)}</td></tr>`}).join('')||'<tr><td colspan="7" class="mute">Mã này chưa có phát sinh.</td></tr>'}</table></div></div>`;
- $('#tI').onchange=e=>{KF.the=e.target.value;kThe()}}
+ const pick=v=>{v=String(v||'').trim();if(!v)return null;const c=v.split(' · ')[0];let x=KI.find(y=>y.code===c)||KI.find(y=>y.code.toLowerCase()===v.toLowerCase()||(y.ma_cu||'').toLowerCase()===v.toLowerCase());if(!x){const n=khNorm(v);x=KI.find(y=>khNorm(y.code+' '+y.ten+' '+(y.ma_cu||'')).includes(n))}return x};
+ $('#tI').onchange=e=>{const x=pick(e.target.value);if(x){if(x.code===cur&&e.target.value===x.code+' · '+x.ten)return;KF.the=x.code;setTimeout(kThe,0)}else toast('Không tìm thấy mã nào khớp')};
+ $('#tI').oninput=e=>{const v=e.target.value;if(v.includes(' · ')){const x=pick(v);if(x&&x.code!==cur){KF.the=x.code;setTimeout(kThe,0)}}}}
 
 // ---------- Nhập xuất tồn tháng, kiểm kê, chốt sổ
 const mEnd=m=>{const [y,mo]=m.split('-').map(Number);return m+'-'+String(new Date(y,mo,0).getDate()).padStart(2,'0')};
