@@ -114,6 +114,10 @@ button{min-height:38px;border-radius:8px}
 button.pri{background:#1f6feb;border-color:#1f6feb}
 dialog{border-radius:12px}
 nav .wrap{padding:8px 16px}
+
+/* 29/12 chủ: tiêu đề mọi bảng căn giữa ngang + dọc, chữ đậm (nội dung dòng giữ nguyên) */
+th,th.n,.paper th{text-align:center!important;vertical-align:middle!important;font-weight:700!important}
+th input[type=checkbox]{margin:0 6px 0 0!important;vertical-align:middle;min-height:16px!important;width:16px!important}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="../supabase.js"></script><script src="../khung-core.js"></script>
 </head><body>
@@ -3549,7 +3553,7 @@ Act.bselbb=()=>{const R=bselRows().filter(({o,p})=>!pHuy(p)&&shipQ(o,p)<(+p.qty|
  Act.bbmulti({k:ks[0]});const want=new Set(R.map(x=>x.o.id+':'+x.p.id));(window._bbL||[]).forEach((x,i)=>{const c=document.querySelector('.bbck[data-i="'+i+'"]');if(c&&want.has(x.o.id+':'+x.p.id))c.checked=true})};
 {const _rb=rBoard;rBoard=function(){_rb.apply(this,arguments);const t=$('maT');if(!t)return;
  const H=[...t.querySelectorAll('thead th')].map(x=>x.textContent),iDue=H.indexOf('Giao dự kiến'),R=new Map(maRows().map(r=>[r.o.id+':'+r.p.id,r]));
- const h0=t.querySelector('thead th');if(h0&&!h0.querySelector('input'))h0.insertAdjacentHTML('afterbegin','<input type="checkbox" data-a="bselall" title="Chọn tất cả dòng đang hiện" style="width:16px;min-height:16px;margin-right:6px">');
+ const h0=t.querySelector('thead th');if(h0&&!h0.querySelector('input'))h0.insertAdjacentHTML('afterbegin','<input type="checkbox" data-a="bselall" title="Chọn tất cả dòng đang hiện" style="width:16px;min-height:16px;margin-right:6px">');if(h0)h0.style.whiteSpace='nowrap';t.querySelectorAll('thead th').forEach(th=>{if(/^Số bản vẽ khách$/.test(th.textContent.trim()))th.style.minWidth='120px'});
  t.querySelectorAll('tbody tr[data-p]').forEach(tr=>{const k=tr.dataset.o+':'+tr.dataset.p,r=R.get(k);const c0=tr.children[0];
   if(c0)c0.insertAdjacentHTML('afterbegin',`<input type="checkbox" data-a="bsel" data-o="${tr.dataset.o}" data-p="${tr.dataset.p}" ${BSEL.has(k)?'checked':''} style="width:16px;min-height:16px;margin-right:6px">`);
   if(!r)return;
