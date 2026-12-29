@@ -149,6 +149,10 @@ table.xl{font-size:13px}table.xl th{background:#cce3fd;border:1px solid #9bb8dd;
 .hscn{display:flex;gap:16px;align-items:center;margin:12px 0;flex-wrap:wrap}.hsava{width:150px;height:180px;border:1px solid var(--line);background:var(--zone);display:grid;place-items:center;overflow:hidden;border-radius:8px;text-align:center}.hsava span{font:700 48px "Space Grotesk",sans-serif;color:var(--co2)}.hsava small{color:var(--mute)}
 .hsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;align-items:start}.hsgrid .panel{margin:0}
 .kpis{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.kpis div{background:#fff;border:1px solid #dde3f0;border-radius:8px;padding:8px 14px;font-size:13px;color:#555;min-width:110px}.kpis b{display:block;font:700 24px "Space Grotesk",sans-serif;color:#1240e6}
+
+/* Tiêu đề bảng: căn giữa ngang + dọc, chữ đậm (chuẩn chung các phân hệ, 29/12) */
+table:not(.nlr) thead th,table:not(.nlr):not(:has(thead)) tr:first-child>th{text-align:center!important;vertical-align:middle!important;font-weight:700!important;min-width:4.5em}
+.nlr th,tbody th{font-weight:700}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="../supabase.js"></script><script src="../khung-core.js"></script>
 </head><body>
