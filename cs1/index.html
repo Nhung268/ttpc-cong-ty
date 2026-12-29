@@ -4079,12 +4079,13 @@ Act.tmlfillok=()=>{const l=tmCur;if(!l)return;document.querySelectorAll('.tmlf')
  const _k=kImport;kImport=async function(f,kind){if(kind!=='loi')return _k.apply(this,arguments);
   try{const rows=xlRows(await unzipXlsx(await f.arrayBuffer()));if(rows.some(r=>Object.values(r).includes('NGƯỜI BỊ LỖI')))return _k.apply(this,arguments);
    const hi=rows.findIndex(r=>Object.values(r).includes('Mã lỗi')&&Object.values(r).includes('Người tạo'));if(hi<0){toast('File không đúng mẫu: cần cột "Mã lỗi" và "Người tạo" (hoặc "NGƯỜI BỊ LỖI")');return}
-   const M=kMo(),H={};Object.entries(rows[hi]).forEach(([c,v])=>H[String(v).trim()]=c);const g=(r,k)=>String(r[H[k]]??'').trim();let n=0,nd=0;M.loi=M.loi.filter(l=>!l.mau);const seen=new Set();/* tải lại cùng file: thay dòng cũ cùng Mã lỗi */
-   rows.slice(hi+1).forEach(r=>{const ma=g(r,'Mã lỗi');if(!ma||seen.has(ma))return;seen.add(ma);M.loi=M.loi.filter(l=>l.ma!==ma);const dt=(fwDate(g(r,'Ngày phát sinh').slice(0,16))||'').slice(0,10);
+   const M=kMo(),H={};Object.entries(rows[hi]).forEach(([c,v])=>H[String(v).trim()]=c);const g=(r,k)=>String(r[H[k]]??'').trim();let n=0,nd=0;M.loi=M.loi.filter(l=>!l.mau);const seen=new Set(),mos=new Set();/* tải lại cùng file: thay dòng cũ cùng Mã lỗi */
+   rows.slice(hi+1).forEach(r=>{const ma=g(r,'Mã lỗi');if(!ma||seen.has(ma))return;seen.add(ma);Object.values(KP().m).forEach(x=>{if(x.loi)x.loi=x.loi.filter(l=>l.ma!==ma)});const dt=(fwDate(g(r,'Ngày phát sinh').slice(0,16))||'').slice(0,10);
+    /* 29/12: lỗi vào đúng tháng của Ngày phát sinh, không theo tháng đang chọn */const mo=dt.slice(0,7)||kMon,MM=KP().m[mo]=KP().m[mo]||{cc:{},loi:[],xet:{},yt:{},lock:null};mos.add(mo);
     const ct=g(r,'Sản phẩm'),cd=g(r,'Công đoạn'),tg=g(r,'Người tạo'),qc=kLoiQC(tg);if(!tg)nd++;
     /* 29/12 chủ: 2 loại lỗi. QC ghi = QC bắt lỗi (QC được cộng). Người làm tự ghi = tự khai (người làm bị trừ). Cùng 1 lỗi có cả 2 dòng thì tính cả 2. */
-    M.loi.push({ma,kieu:qc?'qc':'tk',nb:qc?tg:'',nl:qc?'':(tg||'(chưa rõ, sửa tay)'),d:dt,t:fwDate(g(r,'Ngày phát sinh').slice(0,16))||dt,tg,ct,cd,q:+g(r,'Số lượng')||1,loi:g(r,'Lỗi')+(g(r,'Lý do lỗi')?' · '+g(r,'Lý do lỗi'):'')});n++});
-   kLoiXet(M);save();rerender();toast('Đã thêm '+n+' lỗi: '+M.loi.filter(l=>l.kieu==='qc').length+' QC bắt, '+M.loi.filter(l=>l.kieu==='tk').length+' tự khai'+(nd?', '+nd+' dòng thiếu Người tạo':''))}catch(e){console.warn(e);toast('Không đọc được file lỗi')}};
+    MM.loi.push({ma,kieu:qc?'qc':'tk',nb:qc?tg:'',nl:qc?'':(tg||'(chưa rõ, sửa tay)'),d:dt,t:fwDate(g(r,'Ngày phát sinh').slice(0,16))||dt,tg,ct,cd,q:+g(r,'Số lượng')||1,loi:g(r,'Lỗi')+(g(r,'Lý do lỗi')?' · '+g(r,'Lý do lỗi'):'')});n++});
+   mos.forEach(mo=>kLoiXet(KP().m[mo]));const A=[...mos].flatMap(mo=>KP().m[mo].loi);if(mos.size===1)kMon=[...mos][0];save();rerender();toast('Đã thêm '+n+' lỗi (tháng '+[...mos].map(m=>m.slice(5)+'/'+m.slice(0,4)).join(', ')+'): '+A.filter(l=>l.kieu==='qc').length+' QC bắt, '+A.filter(l=>l.kieu==='tk').length+' tự khai'+(nd?', '+nd+' dòng thiếu Người tạo':''))}catch(e){console.warn(e);toast('Không đọc được file lỗi')}};
  /* bảng lỗi ở Dữ liệu tháng: chọn loại lỗi (QC bắt / tự khai) từng dòng */
  Chg.kloikieu=(d,v)=>{const M=kMo(),l=M.loi.find(x=>x.ma===d.m);if(!l)return;l.tg=l.tg||l.nb||l.nl||l.nbKo;l.kieu=v;kLoiXet(M);save();rerender()};
  const _dl=kDl;kDl=function(){_dl.apply(this,arguments);const M=kMo(),ed=can('kpi_dl')&&!kLocked();const b=$('kBody');if(!b)return;
