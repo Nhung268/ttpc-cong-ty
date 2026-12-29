@@ -4053,6 +4053,12 @@ Act.tmlfillok=()=>{const l=tmCur;if(!l)return;document.querySelectorAll('.tmlf')
  const _rb=rBoard;rBoard=function(){_rb.apply(this,arguments);const b=document.querySelector('#v-board [data-a=maxls]');if(!b||document.querySelector('#v-board [data-a=huyds]'))return;
   const n=huyRows().length;b.insertAdjacentHTML('afterend',` <button data-a="huyds">Đơn đã hủy${n?' ('+n+')':''}</button>`)};
 }
+/* ===== 2026-12-29 chủ: tab Mã hàng hiện ảnh hàng (ảnh nhập từ file đơn cũ / ảnh sale tải) ở cột Bản vẽ ===== */
+{const _r=rMa;rMa=function(){_r.apply(this,arguments);const el=$('v-ma');if(!el||!can('ma'))return;
+ mhFilt().slice(0,800).forEach(x=>{if(x.sub)return;const A=(x.o.docs||[]).filter(d=>d.pid===x.p.id&&d.kind==='anh');if(!A.length)return;
+  const inp=$('maF_'+x.p.id);let td=inp?inp.parentNode:null;if(!td){const b=el.querySelector(`[data-p="${x.p.id}"]`);td=b?b.closest('td'):null}
+  if(!td){const tr=[...el.querySelectorAll('tbody tr')].find(r=>r.querySelector('.code')&&r.querySelector('.code').textContent===x.ma);td=tr?tr.lastElementChild:null}
+  if(td&&!td.querySelector('.mhanh'))td.insertAdjacentHTML('afterbegin',`<div class="mhanh"><small class="mute">Ảnh hàng:</small> ${A.map((d,i)=>`<button class="sm" data-a="dopen" data-o="${x.o.id}" data-d="${d.id}" style="margin:2px">Ảnh${A.length>1?' '+(i+1):''}</button>`).join('')}</div>`)})}}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
