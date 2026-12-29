@@ -212,7 +212,8 @@ async function load(){
   qAll(()=>sb.from('khung_staff').select('*').order('ma_hs')),qAll(()=>sb.from('khung_area_role').select('*').order('ma_hs').order('area')),qAll(()=>sb.from('khung_role_tab').select('*').order('area').order('role').order('tab')),
   qAll(()=>sb.from('khung_sale').select('*').order('area').order('ma_hs')),qAll(()=>sb.from('khung_customer').select('*').order('ma')),qAll(()=>sb.from('khung_customer_alias').select('*').order('ma_kh').order('area').order('ten')),
   qAll(()=>sb.from('khung_material').select('*').order('ma')),qAll(()=>sb.from('khung_supplier').select('*').order('ma')),qAll(()=>sb.from('khung_user_tab').select('*').order('ma_hs').order('area').order('tab'))]);
- D={staff,ar,rt,sale,kh,ka,vt,ncc,ut,log:[],mk:[]};
+ D={staff,ar,rt,sale,kh,ka,vt,ncc,ut,log:[],mk:[],ht:[]};
+ try{D.ht=await q(sb.from('khung_hien_ten').select('*'))}catch(e){D.ht=[]}
  try{D.mk=await qAll(()=>sb.from('khung_mk_tam').select('*').order('ma_hs'))}catch(e){D.mk=[]}
 }
 async function logIt(viec){try{await sb.from('khung_log').insert({ma_hs:ME,viec})}catch(e){}}
@@ -230,6 +231,7 @@ const rtMuc=(a,r,t)=>{const x=D.rt.find(y=>y.area===a&&y.role===r&&y.tab===t);re
 const mucRank={an:0,xem:1,lam:2};
 const baseMuc=(id,a,t)=>{const r=roleOf(id,a);if(r==='admin')return'lam';let m=rtMuc(a,r,t);if(isSale(id,a)&&r!=='sale'){const m2=rtMuc(a,'sale',t);if(mucRank[m2]>mucRank[m])m=m2}return m};
 const effMuc=(id,a,t)=>{if(roleOf(id,a)==='admin')return'lam';const o=utOf(id,a).find(x=>x.tab===t);return o?(o.cho?(o.muc||'lam'):'an'):baseMuc(id,a,t)};
+const hienTen=(id,a)=>!roleOf(id,a)&&(D.ht||[]).some(x=>x.ma_hs===id&&x.area===a);
 const canEditTab=(id,a,t)=>effMuc(id,a,t)==='lam';
 const mucSel=(attr,cur,label)=>`<select ${attr} aria-label="${esc(label)}" class="muc muc-${cur}" style="min-height:32px;font-size:13px;padding:2px 4px">${MUC.map(m=>`<option value="${m[0]}" ${m[0]===cur?'selected':''}>${m[1]}</option>`).join('')}</select>`;
 const tabsFor=(id,a)=>{if(roleOf(id,a)==='admin')return tabsBase(id,a);const s=new Set(tabsBase(id,a));utOf(id,a).forEach(x=>x.cho?s.add(x.tab):s.delete(x.tab));return AR[a].tabs.map(t=>t[0]).filter(t=>s.has(t))};
@@ -378,8 +380,10 @@ function homeV(){
  if(isAdmin(me))tiles.push(['Đã có tài khoản',acc.length,'trên '+act.length+' người đang làm'],['Khách hàng chung',D.kh.length,'mã dùng cho mọi mảng'],['Mã vật tư chung',D.vt.length,'mỗi kho giữ tồn riêng']);
  const bg=roleOf(me,'bgd')&&tabsFor(me,'bgd').includes('tq');
  let h=`<h2>Chào ${esc(p.ho_ten.split(' ').pop())}</h2>${bg?`<h3 style="margin-top:8px">Hôm nay ${new Date().toLocaleDateString('vi-VN')}</h3><div class="kpis">${[['Đi làm','—','CS1 · CS2 · TTVINA'],['Nghỉ','—','có phép · không phép'],['Chi phí hôm nay','—','vật tư, phôi, thuê ngoài, tăng ca']].map(t=>`<div class="kpi"><div class="l">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]} · chưa nối</div></div>`).join('')}</div>`:''}${tiles.length?`<div class="kpis">${tiles.map(t=>`<div class="kpi"><div class="l">${t[0]}</div><div class="v">${t[1]}</div><div class="s">${t[2]}</div></div>`).join('')}</div>`:''}`;
- GROUPS.forEach(g=>{const as=mine.filter(a=>a.g===g[0]);if(!as.length)return;
+ const lock=AREAS.filter(a=>hienTen(me,a.id));
+ GROUPS.forEach(g=>{const as=[...mine,...lock].filter(a=>a.g===g[0]).sort((x,y)=>AREAS.indexOf(x)-AREAS.indexOf(y));if(!as.length)return;
   h+=`<div class="grp"><i style="background:var(${g[2]})"></i>${g[1]}</div><div class="grid">${as.map(a=>{const t=tabsFor(me,a.id);
+   if(hienTen(me,a.id))return `<div class="area" style="opacity:.55"><div class="hd" style="border-top-color:var(${a.c})"><b>${esc(a.name)}</b><span>${esc(a.sub)}</span></div><div class="bd"><span class="tag">Không có quyền vào</span></div></div>`;
    return `<div class="area"><div class="hd" style="border-top-color:var(${a.c})"><b><a href="#" data-go="a:${a.id}">${esc(a.name)}</a></b><span>${esc(a.sub)}</span></div><div class="bd">
    <div class="sm">Vai trò: <b>${esc(rlabel(me,a.id))}</b></div>${isAdmin(me)?`<div class="sm mute">Thấy ${t.length}/${a.tabs.length} mục: ${esc(a.tabs.filter(x=>t.includes(x[0])).slice(0,6).map(x=>x[1]).join(', '))}${t.length>6?'…':''}</div>`:''}
    <div class="row">${a.url?`<a class="btn pri" href="${a.url}"${/^https?:/.test(a.url)?' target="_blank" rel="noopener"':''}>Vào ${esc(a.name)}</a>`:'<span class="tag">Đang làm</span>'}${(a.extra||[]).filter(()=>t.includes('kho_dao')).map(x=>`<a class="btn" href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join('')}</div></div></div>`}).join('')}</div>`});
@@ -459,7 +463,7 @@ function qtV(){
   if(p&&isAdmin(id))h+=`<p class="ok" style="margin-top:10px">${esc(p.ho_ten)} là Admin: thấy tất cả các mục.</p>`;
   else if(p)h+=`<div class="grid" style="margin-top:10px">${AREAS.map(a=>{const base=new Set(tabsBase(id,a.id)),eff=new Set(tabsFor(id,a.id)),ov=utOf(id,a.id).length;
    return`<div class="card" style="border-top:5px solid var(${a.c})"><div class="row" style="justify-content:space-between"><b>${esc(a.name)}</b>${ov?`<button data-ngr="${a.id}" style="min-height:30px;padding:2px 8px">Về theo vai trò</button>`:''}</div>
-   <label for="ngro-${a.id}" class="sm">Vai trò (mẫu quyền)</label><select id="ngro-${a.id}" data-ngro="${a.id}" style="min-height:36px;font-size:14px"><option value="">Không vào</option>${a.roles.map(r=>`<option value="${r[0]}" ${roleRaw(id,a.id)===r[0]?'selected':''}>${esc(r[1])}</option>`).join('')}</select>${isSale(id,a.id)?'<p class="sm mute">+ có tên trong danh sách Sale</p>':''}
+   <label for="ngro-${a.id}" class="sm">Vai trò (mẫu quyền)</label><select id="ngro-${a.id}" data-ngro="${a.id}" style="min-height:36px;font-size:14px"><option value="">Không vào</option>${a.roles.map(r=>`<option value="${r[0]}" ${roleRaw(id,a.id)===r[0]?'selected':''}>${esc(r[1])}</option>`).join('')}</select>${isSale(id,a.id)?'<p class="sm mute">+ có tên trong danh sách Sale</p>':''}${roleRaw(id,a.id)?'':`<label class="sm" style="display:flex;gap:6px;align-items:center;color:var(--ink);margin-top:6px"><input type="checkbox" data-ht="${a.id}" style="width:20px;min-height:0" ${(D.ht||[]).some(x=>x.ma_hs===id&&x.area===a.id)?'checked':''}>Vẫn hiện tên phân hệ trên trang chủ (không vào được)</label>`}
    <div style="margin-top:8px">${a.tabs.map(t=>{const m=effMuc(id,a.id,t[0]),dif=m!==baseMuc(id,a.id,t[0]);return a.id==='ns'&&(t[0]==='luong'||t[2]==='luong')?'':`<div class="sm" style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:3px 4px;${t[2]?'padding-left:22px;':''}${dif?'background:#fff3c4;':''}"><span>${esc(tabLbl(t))}</span>${mucSel(`data-ng="${a.id}|${t[0]}"`,m,t[1])}</div>`}).join('')}</div></div>`}).join('')}</div>`;
  }
  if(cur==='vt'){
@@ -486,6 +490,8 @@ function bindQt(){
    await q(sb.from('khung_user_tab').delete().eq('ma_hs',id).eq('area',a).eq('tab',t));D.ut=D.ut.filter(x=>!(x.ma_hs===id&&x.area===a&&x.tab===t));
    if(v!==baseMuc(id,a,t)){const row={ma_hs:id,area:a,tab:t,cho:v!=='an',muc:v==='an'?'lam':v};await q(sb.from('khung_user_tab').insert(row));D.ut.push(row)}
    await logIt(`${P(id).ho_ten}: "${AR[a].tabs.find(x=>x[0]===t)[1]}" (${AR[a].name}) → ${mucName(v)}`);render()}catch(e){toast('Không lưu được: '+e.message);render()}});
+  document.querySelectorAll('[data-ht]').forEach(c=>c.onchange=async()=>{const a=c.dataset.ht;try{if(c.checked){await q(sb.from('khung_hien_ten').insert({ma_hs:id,area:a}));D.ht.push({ma_hs:id,area:a})}else{await q(sb.from('khung_hien_ten').delete().eq('ma_hs',id).eq('area',a));D.ht=D.ht.filter(x=>!(x.ma_hs===id&&x.area===a))}
+   await logIt(`${P(id).ho_ten}: ${AR[a].name} ${c.checked?'hiện tên, không vào được':'không hiện'}`);toast('Đã lưu')}catch(e){toast('Không lưu được: '+e.message);c.checked=!c.checked}});
   document.querySelectorAll('[data-ngr]').forEach(b=>b.onclick=async()=>{const a=b.dataset.ngr;try{await q(sb.from('khung_user_tab').delete().eq('ma_hs',id).eq('area',a));D.ut=D.ut.filter(x=>!(x.ma_hs===id&&x.area===a));await logIt(`Đưa quyền ${P(id).ho_ten} ở ${AR[a].name} về theo vai trò`);render()}catch(e){toast('Không lưu được: '+e.message)}});
   document.querySelectorAll('[data-ngro]').forEach(s=>s.onchange=async()=>{const a=s.dataset.ngro;try{
    if(s.value)await q(sb.from('khung_area_role').upsert({ma_hs:id,area:a,role:s.value}));else await q(sb.from('khung_area_role').delete().eq('ma_hs',id).eq('area',a));
