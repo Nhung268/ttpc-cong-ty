@@ -2238,7 +2238,7 @@ function diCheck(x){const W=[],E=[];x.sh=diShip(x.duT,x.y4,x.nhan,x.sl);x.sh.due
  if(!x.dg)W.push('Thiếu đơn giá');else if(x.dgTu)W.push('Không có đơn giá, lấy thành tiền ÷ SL');else if(x.tien&&Math.abs(x.tien-x.dg*x.sl)>1000)W.push('Thành tiền '+fm(x.tien)+' khác SL × đơn giá');
  if(x.sh.warn)W.push(x.sh.warn);if(!DI.map[diK(x)])W.push('Chưa chọn khách cho mã "'+(x.mkh||'trống')+'"');else if(DI.guess&&DI.guess[diK(x)]&&DI.map[diK(x)]===DI.guess[diK(x)])W.push('Mã KH trong file là "'+(x.mkh||'trống')+'", web tạm gán khách chính của file ('+DI.map[diK(x)]+'), kiểm lại');
  x.key=[DI.map[diK(x)]||x.mkh,x.po,khNorm(x.ten),x.sl,x.nhan].join('|');
- if(S.O.some(o=>o.parts.some(p=>p.impK===x.key))){x.dup=1;x.on=false}
+ if(S.O.some(o=>o.parts.some(p=>p.impK===x.key))){x.dup=1;x.on=false}else if(x.dup){x.dup=0;x.on=!x.E.length}
  x.E=E;x.W=W;x.lv=E.length?'do':W.length?'vang':'xanh';if(E.length)x.on=false}
 function diAutoMap(rows){const ks=[...new Set(rows.map(x=>diK(x)))];DI.guess={};ks.forEach(k0=>{if(DI.map[k0]!=null)return;const k=k0.replace(/^KE:/,'').toUpperCase();const al={TTA:'TDH','TĐH':'TDH',CN:'CRE'};let c=S.cust.find(c=>c.k.toUpperCase()===(al[k]||k))||S.cust.find(c=>(c.mk||'').toUpperCase()===k);
   if(!c){const n=khNorm(k);c=S.cust.find(c=>khNorm(c.n)===n||khNorm(c.k)===n)}DI.map[k0]=c?c.k:''});
