@@ -4168,6 +4168,113 @@ window.matsHtml=function(o,p,dis){if(p.src==='ngoai')return '';const L=p.mats||[
 Act.pmxadd=d=>{const o=OB(d.o),p=o&&PB(o,d.p);if(!p)return;(p.mats=p.mats||[]).push({k:(S.cfg.mat[0]||{}).k||'',shape:'tam',a:'',b:'',c:'',add:p.add||''});save();rerender()};
 Act.pmxdel=d=>{const o=OB(d.o),p=o&&PB(o,d.p);if(!p||!p.mats)return;p.mats.splice(+d.i,1);if(!p.mats.length)delete p.mats;save();rerender()};
 Chg.pmx=(d,v)=>{const o=OB(d.o),p=o&&PB(o,d.p);if(!p||!p.mats||!p.mats[+d.i])return;p.mats[+d.i][d.f]=['a','b','c','add'].includes(d.f)?num(v):v;rerender()};
+/* ===== 30/12/2026 (owner): tách tab "Yêu cầu & báo giá" thành 3 tab như TTVN: Yêu cầu khách hàng → Tính giá → Báo giá.
+   Dữ liệu không đổi: cùng một phiếu (o), mỗi tab lọc theo bước. Yêu cầu mới có o.ycMoi=1 cho tới khi Sale bấm "Chuyển tính giá". ===== */
+{
+ TABS.splice(TABS.findIndex(t=>t[0]==='yc'),1,['yc','Yêu cầu khách hàng'],['tg','Tính giá'],['bgl','Báo giá']);
+ {const i=AREAS.findIndex(a=>a[0]==='yc');AREAS[i]=['yc','Yêu cầu khách hàng'];AREAS.splice(i+1,0,['tg','Tính giá'],['bgl','Báo giá'])}
+ if(!S.tgV1){Object.keys(S.perm||{}).forEach(r=>{const a=S.perm[r];if(Array.isArray(a)&&a.includes('yc'))['tg','bgl'].forEach(x=>{if(!a.includes(x))a.push(x)})});S.tgV1=1;try{save()}catch(e){}}
+ const OL=()=>typeof isSaleOnly==='function'&&isSaleOnly()&&typeof myO==='function'?S.O.filter(myO):S.O;
+ const tkCho=o=>o.tkq&&o.tkq.st!=='ok';
+ const choDuyet=o=>o.st==='bg'&&o.sub&&!o.ap;
+ const dangTinh=o=>['yc','bg'].includes(o.st)&&!o.ycMoi&&!tkCho(o)&&!choDuyet(o);
+ const ttYc=o=>o.ycMoi?tag('Chưa chuyển tính giá','warn'):tkCho(o)?tag('Đang thiết kế trước báo giá'):choDuyet(o)?tag('Chờ duyệt giá','warn'):o.st==='ch'?tag('Đã duyệt, chờ khách chốt','ok'):tag('Đang tính giá');
+ const mas=o=>o.parts.map(p=>esc(p.dwgKh||p.dwg||p.name||'')).filter(Boolean);
+ const masTxt=o=>{const m=mas(o);return m.length?m.slice(0,3).join(', ')+(m.length>3?' … +'+(m.length-3)+' mã':''):'chưa có dòng hàng'};
+ const gl=o=>`<a href="#o-${o.id}" class="code" data-a="tgo" data-o="${o.id}">${esc(o.oc||o.code)}</a>`;
+ Act.tgo=d=>{sub='bg';const h='o-'+d.o;if(location.hash.slice(1)===h){cur=OB(d.o);view='o';rerender()}else location.hash=h};
+ const _gl=document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-a="tgo"]');if(a)e.preventDefault()},true);
+ const row=(o,extra)=>`<tr><td>${gl(o)}</td><td><b>${esc(CU(o.cust).n)}</b>${o.ct?`<br><small class="mute">${esc(o.ct)}</small>`:''}</td><td title="${mas(o).join(', ')}">${masTxt(o)}</td><td class="c" style="white-space:nowrap">${dvn(o.created)}</td><td class="c" style="white-space:nowrap">${o.due?dvn(o.due):''}</td><td>${esc(o.qBy||o.by||'')}</td>${extra||''}</tr>`;
+ const tbl=(L,head,fn,empty)=>L.length?`<div class="tw"><table><thead><tr><th>Số phiếu</th><th>Khách</th><th>Mã / nội dung</th><th>Ngày nhận</th><th>Khách cần</th><th>Người phụ trách</th>${head||''}</tr></thead><tbody>${L.map(fn).join('')}</tbody></table></div>`:`<p class="hint">${empty}</p>`;
+ const byNew=(a,b)=>(a.created||'')<(b.created||'')?1:-1;
+
+ /* Tab Yêu cầu khách hàng: giữ ô nhập cũ, thay danh sách bên dưới */
+ const _rYc=rYc;rYc=function(){_rYc.apply(this,arguments);if(typeof ycSub!=='undefined'&&ycSub==='kh')return;const v=$('v-yc');if(!v)return;
+  v.querySelectorAll('p.hint').forEach(p=>{if(p.textContent.startsWith('Cần có file hoặc ghi chú'))p.innerHTML='Cần có file hoặc ghi chú. Lưu xong, yêu cầu nằm ở danh sách bên dưới. Sale thêm dòng hàng (mã, tên, số lượng) nếu cần rồi bấm <b>Chuyển tính giá</b> để gửi sang tab Tính giá.'});
+  const h=[...v.querySelectorAll('.panel h2')].find(x=>x.textContent.trim()==='Đang báo giá');if(!h)return;const P=h.parentElement;
+  const all=OL().filter(o=>['yc','bg','ch'].includes(o.st)).sort(byNew),moi=all.filter(o=>o.ycMoi),con=all.filter(o=>!o.ycMoi);
+  const ed=typeof isCom==='function'?isCom():true;
+  P.innerHTML=`<h2>Yêu cầu mới, chưa chuyển tính giá (${moi.length})</h2>${tbl(moi,'<th></th>',o=>row(o,`<td class="c" style="white-space:nowrap"><button class="sm" data-a="tgo" data-o="${o.id}">Mở, thêm dòng hàng</button> ${ed?`<button class="sm pri" data-a="ycmv" data-o="${o.id}">Chuyển tính giá</button>`:''}</td>`),'Không có yêu cầu mới nào.')}
+  <h2 style="margin-top:16px">Theo dõi yêu cầu đang mở (${con.length})</h2>${tbl(con,'<th>Đang ở bước</th>',o=>row(o,`<td>${ttYc(o)}</td>`),'Không có yêu cầu nào đang mở.')}`};
+ Act.ycmv=d=>{const o=OB(d.o);if(!o)return;delete o.ycMoi;if(o.st==='yc')o.st='bg';
+  const who=S.staff.filter(s=>s.on!==false&&['gdsx','cam'].includes(s.rk)).map(s=>s.n);notify([...who,...(o.qWho||[])],'Yêu cầu '+o.code+' ('+CU(o.cust).n+') chờ tính giá','tg');
+  save();ok('Đã chuyển sang tab Tính giá');rerender()};
+ const _yn=Act.ycnew;Act.ycnew=async d=>{const n0=S.O.length;await _yn(d);const o=S.O.length>n0?S.O[S.O.length-1]:null;if(o&&['yc','bg'].includes(o.st)&&!o.tkq){o.ycMoi=1;save();rerender()}};
+
+ /* Tab Tính giá */
+ window.rTg=function(){const v=$('v-tg');if(!v)return;const all=OL().filter(o=>['yc','bg'].includes(o.st)).sort(byNew),L=all.filter(dangTinh),D=all.filter(choDuyet),gia=can('o_gia');
+  const tien=o=>{if(!gia||!o.parts.length)return '<td></td><td></td>';const c=calcO(o);return `<td class="r">${fm(Math.round(c.cost))}</td><td class="r">${c.val?fm(Math.round(c.val)):''}</td>`};
+  v.innerHTML=`<div class="panel"><h2>Chờ tính giá (${L.length})</h2><p class="hint" style="margin-top:0">Bấm số phiếu để mở. Ở mỗi mã nhập vật liệu, phôi, công đoạn hoặc thuê ngoài; web tính giá vốn và giá gợi ý. Tính xong bấm "Gửi duyệt" ở cuối phiếu.</p>
+  ${tbl(L,`<th>Số mã</th>${gia?'<th>Giá vốn</th><th>Giá báo</th>':''}<th></th>`,o=>row(o,`<td class="c">${o.parts.length}</td>${gia?tien(o):''}<td class="c"><button class="sm pri" data-a="tgo" data-o="${o.id}">Tính giá</button></td>`),'Không có yêu cầu nào chờ tính giá.')}</div>
+  <div class="panel"><h2>Đã gửi duyệt, chờ GĐ duyệt (${D.length})</h2>${tbl(D,`<th>Số mã</th>${gia?'<th>Giá vốn</th><th>Giá báo</th>':''}`,o=>row(o,`<td class="c">${o.parts.length}</td>${gia?tien(o):''}`),'Không có phiếu nào đang chờ duyệt.')}</div>`};
+
+ /* Tab Báo giá */
+ let bgF='mo';
+ window.rBgl=function(){const v=$('v-bgl');if(!v)return;const O=OL(),gia=can('o_gia')||can('yc');
+  const D=O.filter(choDuyet).sort(byNew),C=O.filter(o=>o.st==='ch').sort((a,b)=>((a.ap||{}).d||'')<((b.ap||{}).d||'')?1:-1),T=O.filter(o=>o.st==='truot').sort(byNew);
+  const val=o=>`<td class="r" style="white-space:nowrap">${o.parts.length?fm(Math.round(calcO(o).val))+' đ':''}</td>`;
+  const ap=typeof isAppr==='function'&&isAppr();
+  v.innerHTML=`<div class="panel"><div class="row" style="gap:6px;margin-bottom:10px">${[['mo','Chờ duyệt và chờ khách chốt'],['tr','Khách không lấy ('+T.length+')']].map(([k,t])=>`<button class="${bgF===k?'pri':''}" data-a="bglf" data-s="${k}">${t}</button>`).join('')}</div>
+  ${bgF==='mo'?`<h2>Chờ GĐ duyệt (${D.length})</h2>${tbl(D,'<th>Giá trị (chưa VAT)</th><th></th>',o=>row(o,val(o)+`<td class="c"><button class="sm ${ap?'pri':''}" data-a="tgo" data-o="${o.id}">${ap?'Mở để duyệt':'Xem'}</button></td>`),'Không có báo giá nào chờ duyệt.')}
+  <h2 style="margin-top:16px">Đã duyệt, chờ khách chốt (${C.length})</h2><p class="hint" style="margin-top:0">Mở phiếu để xem phiếu báo giá, chọn VAT, in hoặc lưu PDF, và bấm "Khách chốt, chuyển thành đơn hàng".</p>${tbl(C,'<th>Duyệt ngày</th><th>Giá trị (chưa VAT)</th><th></th>',o=>row(o,`<td class="c" style="white-space:nowrap">${o.ap&&o.ap.d?dvn(o.ap.d):''}</td>`+val(o)+`<td class="c" style="white-space:nowrap"><button class="sm" data-a="tgo" data-o="${o.id}">Mở</button> <button class="sm" data-a="paper" data-o="${o.id}">Xem phiếu</button></td>`),'Không có báo giá nào chờ khách chốt.')}`
+  :`<h2>Khách không lấy (${T.length})</h2>${tbl(T.slice(0,200),'<th>Lý do</th><th>Giá trị (chưa VAT)</th>',o=>row(o,`<td>${esc((o.lost&&(o.lost.why||o.lost.r))||'')}</td>`+val(o)),'Chưa có.')}`}</div>`};
+ Act.bglf=d=>{bgF=d.s;rBgl()};
+}
+
+/* ===== 30/12/2026 (owner): "Công đoạn khác" trong Tính giá: bảng phụ Tên, Số lượng, Đơn giá (cụm jig, cụm máy nhỏ: nhiều bản vẽ + thiết bị mua kèm như xi lanh…).
+   Thành tiền của công đoạn = tổng bảng phụ × số chiếc của mã. Tải được file Excel theo file mẫu. Không tạo việc sản xuất. ===== */
+function khacCell(o,p,x,k,dis,gia){const it=x.it||(x.it=[]),A=j=>`data-o="${o.id}" data-p="${p.id}" data-i="${k}" data-j="${j}"`,T=khacT(x);
+ return `<td colspan="2"><div class="tw"><table style="font-size:13px"><thead><tr><th style="min-width:200px">Tên thiết bị, vật tư, chi tiết</th><th>SL / 1 chiếc</th>${gia?'<th>Đơn giá</th><th>Thành tiền</th>':''}<th></th></tr></thead><tbody>
+ ${it.map((r,j)=>`<tr><td><input data-c="khf" ${A(j)} data-f="n" value="${esc(r.n||'')}" placeholder="vd Xi lanh SMC CDQ2B20" ${dis}></td><td><input data-c="khf" ${A(j)} data-f="q" value="${r.q||''}" inputmode="decimal" style="width:70px" ${dis}></td>${gia?`<td><input data-c="khf" ${A(j)} data-f="g" value="${r.g?fm(r.g):''}" inputmode="numeric" style="width:110px" ${dis}></td><td class="r" style="white-space:nowrap">${fm((+r.q||0)*(+r.g||0))}</td>`:''}<td>${dis?'':`<button class="x" data-a="khdel" ${A(j)} aria-label="Xóa dòng">✕</button>`}</td></tr>`).join('')}
+ ${gia?`<tr><td colspan="3" class="b">Tổng cho 1 chiếc</td><td class="r b" style="white-space:nowrap">${fm(T)}</td><td></td></tr>`:''}</tbody></table></div>
+ ${dis?'':`<div class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap"><button class="sm" data-a="khadd" ${A(0)}>+ Thêm dòng</button><label class="sm" style="display:inline-flex;align-items:center;gap:4px;font-weight:400">Tải Excel <input type="file" class="khxl" accept=".xlsx" ${A(0)} style="max-width:190px"></label><button class="sm" data-a="khmau">Tải file mẫu</button></div>`}</td>`}
+{const re=o=>{if(o.ap&&o.st!=='run'){o.ap=null;o.sub=0;if(o.st==='ch')o.st='bg'}if(o.st==='yc')o.st='bg'};
+ const X=d=>{const o=OB(d.o),p=o&&PB(o,d.p),x=p&&p.ops[+d.i];return {o,p,x}};
+ Chg.khf=(d,v)=>{const {o,x}=X(d);if(!x)return;const r=x.it[+d.j];if(!r)return;r[d.f]=d.f==='n'?v:d.f==='g'?num(v):(parseFloat(String(v).replace(',','.'))||0);re(o);rerender()};
+ Act.khadd=d=>{const {o,x}=X(d);if(!x)return;(x.it=x.it||[]).push({n:'',q:1,g:0});rerender()};
+ Act.khdel=d=>{const {o,x}=X(d);if(!x)return;x.it.splice(+d.j,1);re(o);rerender()};
+ Act.khmau=()=>khDownload(new Blob([xlsxMake([['Tên thiết bị, vật tư, chi tiết','Số lượng cho 1 chiếc (1 cụm)','Đơn giá (đ)','Ghi chú'],['VD: Xi lanh SMC CDQ2B20-10D','2','350000','Xóa dòng ví dụ này'],['VD: Cảm biến tiệm cận E2E-X5ME1','1','280000','']])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'mau-cong-doan-khac-CS1.xlsx');
+ const nv=s=>{s=String(s==null?'':s).trim();return /^\d+(\.\d+)?$/.test(s)?parseFloat(s):num(s)};
+ document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('khxl'))return;const f=t.files&&t.files[0];if(!f)return;const d=t.dataset,{o,x}=X(d);if(!x)return;
+  try{const rows=xlRows(await unzipXlsx(await f.arrayBuffer()));const hi=rows.findIndex(r=>Object.values(r).some(v=>/^tên/i.test(String(v).trim())));if(hi<0){toast('File không có cột "Tên". Chị dùng file mẫu nhé.');return}
+   const H=rows[hi],col=re2=>Object.keys(H).find(c=>re2.test(String(H[c]).trim())),cN=col(/^tên/i),cQ=col(/số lượng|^sl/i),cG=col(/đơn giá/i);
+   const L=rows.slice(hi+1).map(r=>({n:String(r[cN]||'').trim(),q:cQ?nv(r[cQ])||0:1,g:cG?nv(r[cG])||0:0})).filter(r=>r.n&&!/^vd:/i.test(r.n));
+   if(!L.length){toast('File không có dòng nào');return}
+   x.it=(x.it||[]).filter(r=>r.n||+r.g).concat(L);re(o);save();ok('Đã thêm '+L.length+' dòng từ file');rerender()}catch(err){toast('Không đọc được file Excel này')}});
+}
+
+/* ===== 30/12/2026 (owner OK): "Khách đặt lại" đơn cũ cùng mã bản vẽ, cùng giá: không qua Tính giá / Báo giá.
+   Tích dòng cũ → đơn mới st 'ch' (đã duyệt theo giá cũ), Sale sửa SL, ngày giao, PO rồi bấm Khách chốt như thường.
+   Mã hàng mới vẫn sinh theo quy tắc; bản vẽ mã cũ gắn sẵn (p.bvCu), không chờ thiết kế (tkL '-'). ===== */
+{let RO={k:'',q:'',sel:{}};
+ const rows=()=>{const R=[],seen=new Set();S.O.filter(o=>o.cust===RO.k&&o.oc&&!['truot','cu'].includes(o.st)).sort((a,b)=>(a.poD||a.created||'')<(b.poD||b.created||'')?1:-1).forEach(o=>o.parts.forEach(p=>{if(p.huy)return;const kh=(p.dwgKh!=null?p.dwgKh:p.dwg)||'',key=(kh+'|'+(p.name||'')).toLowerCase();if(seen.has(key))return;seen.add(key);
+  let unit=+p.price||0;try{unit=calcP(o,p).unit||unit}catch(e){}R.push({o,p,kh,unit,d:o.poD||o.created||''})}));return R};
+ const draw=()=>{const b=$('dlgBody');if(!b)return;const q=(RO.q||'').toLowerCase(),L=rows().filter(x=>!q||(x.kh+' '+(x.p.name||'')+' '+(x.p.dwg||'')).toLowerCase().includes(q)),gia=can('o_gia')||isCom();
+  b.innerHTML=`<h2 style="margin-top:0">Khách đặt lại đơn cũ</h2><p class="hint" style="margin-top:0">Chọn khách, tích các mã khách đặt lại. Web tạo đơn mới đúng giá cũ, không cần tính giá và báo giá lại. Mã hàng mới web tự sinh khi chốt, bản vẽ mã cũ được gắn sẵn cho sản xuất.</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><select id="roK"><option value="">Chọn khách…</option>${S.cust.map(c=>`<option value="${c.k}" ${RO.k===c.k?'selected':''}>${esc(c.k+' · '+c.n)}</option>`).join('')}</select><input id="roQ" placeholder="Tìm mã bản vẽ, tên hàng" value="${esc(RO.q)}" style="min-width:240px"></div>
+  ${RO.k?`<div class="scroll" style="max-height:55vh;margin-top:8px"><table class="lines"><thead><tr><th></th><th>Mã bản vẽ khách</th><th>Tên hàng</th><th>Vật liệu</th><th>Mã hàng lần trước</th><th>Ngày đặt lần trước</th>${gia?'<th>Đơn giá cũ</th>':''}<th>SL đặt lại</th></tr></thead><tbody>
+  ${L.slice(0,300).map(x=>{const id=x.o.id+'|'+x.p.id,s=RO.sel[id];return `<tr><td class="c"><input type="checkbox" class="roC" data-id="${id}" ${s?'checked':''}></td><td class="code">${esc(x.kh)}</td><td>${esc(x.p.name||'')}</td><td>${esc(matTxt(x.p))}</td><td class="code">${esc(x.p.dwg||'')}</td><td class="c">${dvn(x.d)}</td>${gia?`<td class="r">${fm(x.unit)}</td>`:''}<td><input class="roN" data-id="${id}" value="${s?s.q:x.p.qty}" inputmode="numeric" style="width:70px"></td></tr>`}).join('')||`<tr><td colspan="8" class="mute">Khách này chưa có đơn cũ.</td></tr>`}</tbody></table></div>`:''}
+  <div class="row" style="gap:8px;margin-top:10px"><button class="pri" data-a="rook">Tạo đơn đặt lại (${Object.keys(RO.sel).length} mã)</button><button data-a="dlgx">Đóng</button></div>`};
+ Act.reord=()=>{RO={k:RO.k||'',q:'',sel:{}};openDlg('<div></div>');draw()};
+ document.addEventListener('change',e=>{const t=e.target;if(!t||!$('dlgBody')||!$('dlgBody').contains(t))return;
+  if(t.id==='roK'){RO.k=t.value;RO.sel={};draw()}else if(t.classList.contains('roC')){const id=t.dataset.id;if(t.checked){const n=document.querySelector(`.roN[data-id="${id}"]`);RO.sel[id]={q:+((n||{}).value)||1}}else delete RO.sel[id];draw()}
+  else if(t.classList.contains('roN')){const id=t.dataset.id;if(RO.sel[id])RO.sel[id].q=+t.value||1}});
+ document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='roQ'){RO.q=t.value;draw();const n=$('roQ');if(n){n.focus();n.setSelectionRange(RO.q.length,RO.q.length)}}});
+ Act.rook=()=>{const ids=Object.keys(RO.sel);if(!RO.k||!ids.length){toast('Chọn khách và tích ít nhất 1 mã');return}
+  const src=ids.map(id=>{const [oi,pi]=id.split('|'),o=OB(oi),p=o&&PB(o,pi);return o&&p?{o,p,q:RO.sel[id].q}:null}).filter(Boolean);if(!src.length)return;
+  const o0=src[0].o,n={id:uid('o'),code:qNo(RO.k),cust:RO.k,ct:o0.ct||'',mg:o0.mg,pNB:o0.pNB,pKH:o0.pKH,due:'',need:'Khách đặt lại theo giá cũ: '+[...new Set(src.map(x=>x.o.oc||x.o.code))].join(', '),st:'ch',created:today,parts:[],jobs:[],qc:[],ships:[],pays:[],docs:[],qWho:[],note:'',qBy:S.me,by:S.me,
+   ap:{by:S.me,d:today,reord:1},sent:today,reord:src.map(x=>({o:x.o.oc||x.o.code,ma:x.p.dwg}))};
+  src.forEach(({o,p,q})=>{let unit=+p.price||0;try{unit=calcP(o,p).unit||unit}catch(e){}
+   const c=JSON.parse(JSON.stringify(p)),pid=uid('p');c.id=pid;c.qty=q;c.price=unit;const oldMa=p.dwg||'';c.dwg=(p.dwgKh!=null?p.dwgKh:p.dwg)||'';
+   ['dwgKh','maAuto','bvOk','qtcn','huy','inv','noCh','dueP','ton','subs','tkBy','tkWho','maNote','tkNh','po','poL'].forEach(k=>delete c[k]);c.tkL='-';c.bvCu=oldMa;
+   (o.docs||[]).filter(dc=>dc.pid===p.id).forEach(dc=>n.docs.push(Object.assign({},dc,{pid,dwg:c.dwg,cu:oldMa})));n.parts.push(c)});
+  S.O.push(n);save();$('dlg').close();ok('Đã tạo đơn đặt lại '+n.code+'. Chị sửa SL, ngày giao, PO rồi bấm Khách chốt.');sub='bg';location.hash='o-'+n.id};
+ const _rb=rBoard;rBoard=function(){_rb.apply(this,arguments);if(!isCom())return;const v=$('v-board');if(!v||v.querySelector('[data-a=reord]'))return;const b=v.querySelector('[data-a=pobd]')||v.querySelector('[data-a=bbmulti]');if(b)b.insertAdjacentHTML('afterend','<button data-a="reord" style="margin-left:8px">Khách đặt lại đơn cũ</button>')};
+ const _rbl=rBgl;window.rBgl=function(){_rbl.apply(this,arguments);if(!isCom())return;const v=$('v-bgl');const h=v&&v.querySelector('.panel .row');if(h&&!v.querySelector('[data-a=reord]'))h.insertAdjacentHTML('beforeend','<button data-a="reord" style="margin-left:auto">Khách đặt lại đơn cũ (không cần báo giá)</button>')};
+ /* Mã hàng: mã đặt lại dùng bản vẽ cũ */
+ const _rm=rMa;rMa=function(){_rm.apply(this,arguments);const el=$('v-ma');if(!el)return;mhFilt().slice(0,800).forEach(x=>{if(x.sub||!x.p.bvCu)return;const tr=[...el.querySelectorAll('tbody tr')].find(r=>r.querySelector('.code')&&r.querySelector('.code').textContent===x.ma);
+  const td=tr&&tr.lastElementChild;if(td&&!td.querySelector('.bvcu'))td.insertAdjacentHTML('afterbegin',`<div class="bvcu">${tag('Dùng bản vẽ cũ '+x.p.bvCu,'good')}</div>`)})};
+}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
