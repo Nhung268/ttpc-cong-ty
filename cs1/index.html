@@ -4353,6 +4353,67 @@ function khacCell(o,p,x,k,dis,gia){const it=x.it||(x.it=[]),A=j=>`data-o="${o.id
  const dl=()=>{let d=$('cs1NccDl');if(!d){d=document.createElement('datalist');d.id='cs1NccDl';document.body.appendChild(d)}d.innerHTML=S.ncc.filter(x=>!x.nghi&&x.n).map(x=>`<option value="${esc(x.n)}">`).join('')};
  new MutationObserver(()=>{const L=document.querySelectorAll('input[data-f="ncc"]:not([list]),input[id*="ncc" i]:not([list]):not([type=file])');if(!L.length)return;dl();L.forEach(i=>{if(i.id!=='nccF')i.setAttribute('list','cs1NccDl')})}).observe(document.body,{childList:true,subtree:true});
 }
+
+/* ===== 30/12/2026 (owner): 3 mẫu biên bản giao hàng. Mẫu chính (Phiếu xuất kho kiêm BBGH, Mẫu 02-VT) dùng chung;
+   Phụ 1 (như Cresyn): cột PO ghi "Chưa có PO", Ghi chú = người order; Phụ 2 (như FCC): "Biên bản giao hàng" Bên giao / Bên nhận.
+   Mẫu mặc định theo khách (cust.bbMau; CRE=p1, FCC=p2 nếu chưa chọn). Lập BBGH có ô Người order; Phụ 1/2 không gộp nhiều người order. ===== */
+{
+ const MAU=[['chinh','Mẫu chính (Phiếu xuất kho kiêm BBGH)'],['p1','Phụ 1 (PO + người order, như Cresyn)'],['p2','Phụ 2 (Biên bản giao hàng, như FCC)']];
+ const mauOf=k=>{const c=CU(k)||{};return c.bbMau||({CRE:'p1',FCC:'p2'})[k]||'chinh'};
+ const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem('cs1_'+k)||'';localStorage.setItem('cs1_'+k,v)}catch(e){return ''}};
+ const ordOf=o=>String(o.kOrder||o.ct||'').trim();
+ const soVN=no=>{const m=/^PX-(\d{2})(\d{2})-(\d+)$/.exec(no||'');return m?m[3].padStart(3,'0')+'-'+m[2]+'/20'+m[1]:no};
+ const ngay=d=>{const [y,m,dd]=(d||today).split('-');return `Ngày ${+dd} tháng ${m} năm ${y}`};
+ let BM={no:'',mau:'',treo:true};
+ const CSS=`<style>.bbx{font:13px/1.35 "Times New Roman",serif;color:#000}.bbx table{border-collapse:collapse;width:100%}.bbx .g td,.bbx .g th{border:1px solid #000;padding:4px 5px;vertical-align:middle}.bbx .g th{text-align:center;font-weight:700}.bbx .c{text-align:center}.bbx .b{font-weight:700}.bbx .hd td{border:1px solid #000;padding:4px 6px;vertical-align:top}.bbx h2{text-align:center;font-size:17px;margin:8px 0 2px;font-family:"Times New Roman",serif;color:#000}.bbx .it{font-style:italic}.bbx .sg td{border:0;text-align:center;vertical-align:top;padding:2px}.bbx .tall td{height:34px}</style>`;
+ const head=treo=>`<table class="hd"><tr><td style="width:17%;text-align:center;vertical-align:middle;position:relative">${treo&&S.cfg.stampDn?`<img src="${S.cfg.stampDn}" alt="Dấu treo" style="position:absolute;left:60%;top:-4mm;height:26mm;mix-blend-mode:multiply;opacity:.95;-webkit-print-color-adjust:exact;print-color-adjust:exact">`:''}<img src="${LOGO}" alt="Logo TTPC" style="max-width:100%;max-height:18mm"></td><td style="font-size:11.5px"><b style="font-size:12.5px">CÔNG TY TNHH DV&amp;TM THIẾT BỊ CÔNG NGHIỆP TTPC</b><br>Trụ sở: Thôn Dậu, xã Hoài Đức, Thành phố Hà Nội<br>Xưởng sản xuất CS1: Số 11 ngách 68 ngõ 467 Lĩnh Nam, phường Vĩnh Hưng, TP.Hà Nội<br>Xưởng sản xuất CS2: Thôn Trà Hồi, xã Thái Thụy, tỉnh Hưng Yên</td><td style="width:24%;text-align:center;font-size:11px"><b style="font-size:12.5px">Mẫu số 02- VT</b><br><br>(Ban hành theo Thông tư số 133/2016/TT-BTC ngày 26 tháng 08 năm 2016 của BTC)</td></tr></table>`;
+ function rows(no){const R=[];let k='',d='',recv='';S.O.forEach(o=>(o.ships||[]).forEach(s=>{if(s.no!==no)return;k=o.cust;d=s.d;recv=s.recv||'';s.items.forEach(it=>{const p=PB(o,it.pid);if(p)R.push({o,p,q:+it.q||0})})}));return {R,k,d,recv}}
+ function html(no,mau,treo){const {R,k,d,recv}=rows(no),cu=CU(k)||{},bd=((cu.book||{}).dChi||[]).slice(-1)[0],dc=cu.dcHD||cu.dc||(bd?(typeof bd==='string'?bd:bd.v||bd.n||''):'');
+  const ng=LS('bbNg'),lap=LS('bbLap'),kh=x=>(x.p.dwgKh!=null?x.p.dwgKh:'')||'',tot=R.reduce((a,x)=>a+x.q,0);
+  if(mau==='p2'){const n=Math.max(8,R.length),po=R.map(x=>x.o.po||''),ss=[];for(let i=0;i<R.length;i++){let j=i;while(j+1<R.length&&po[j+1]===po[i])j++;ss.push([i,j]);i=j}
+   const span={};ss.forEach(([a,b])=>span[a]=b-a+1);
+   const body=Array.from({length:n},(_,i)=>{const x=R[i];if(!x)return `<tr class="tall"><td class="c">${i+1}</td><td></td><td></td><td></td><td></td><td></td></tr>`;
+    const nm=esc(x.p.name||'')+(kh(x)?' '+esc(kh(x)):'');const pc=span[i]?`<td class="c" rowspan="${span[i]}">${esc(x.o.po||'Chưa có PO')}</td><td class="c" rowspan="${span[i]}">${esc(x.o.bbGc||'Giao mới')}</td>`:'';
+    return `<tr class="tall"><td class="c">${i+1}</td><td>${nm}</td><td class="c">${esc(x.p.dvt||'Cái')}</td><td class="c">${x.q}</td>${pc}</tr>`}).join('');
+   return `${CSS}<div class="bbx"><h2>BIÊN BẢN GIAO HÀNG</h2><div class="it" style="text-align:right;margin-right:22%">${ngay(d)}<br>Số : TTPC/${esc(k)}${no?' · '+esc(soVN(no)):''}</div>
+   <div><b><u>Bên giao hàng</u></b><br><b>Tên công ty : Công Ty TNHH Dịch Vụ và Thương Mại Thiết Bị Công Nghiệp TTPC</b><br>Địa chỉ : Thôn Dậu, xã Hoài Đức, Thành phố Hà Nội<br>ĐT : ${esc(CTY_BG.hot)}<br><b><u>Bên nhận hàng</u></b><br><b>Tên công ty : ${esc(cu.n||k)}</b><br>Địa chỉ : ${esc(dc)}<br>Đại diện : ${esc(recv)}<br>Nội Dung : <b>Hai bên đồng ý bán và mua những mục hàng sau:</b></div>
+   <table class="g" style="margin-top:8px"><thead><tr><th style="width:5%">TT</th><th>TÊN HÀNG</th><th style="width:9%">ĐƠN VỊ</th><th style="width:9%">SỐ LƯỢNG</th><th style="width:15%">SỐ PO</th><th style="width:15%">GHI CHÚ</th></tr></thead><tbody>${body}</tbody></table>
+   <p style="margin:10px 0 4px">1- Địa điểm giao hàng tại kho của quý công ty (Xin vui lòng kí và gửi lại, xin chân thành cảm ơn)</p><p style="margin:4px 0">2- Biên bản được in thành 2 bản, mỗi bên giữ 01 bản</p>
+   <table class="sg"><tr><td><b><u>Đại diện bên giao hàng</u></b><br><i>(Xác nhận kí ghi rõ họ tên)</i><div style="height:24mm;position:relative">${treo&&(S.cfg.stampDn||S.cfg.stamp)?`<img src="${S.cfg.stampDn||S.cfg.stamp}" alt="Dấu" style="max-height:24mm;mix-blend-mode:multiply">`:''}</div>${esc(ng)}</td><td><b><u>Đại diện bên nhận hàng</u></b><br><i>(Xác nhận kí ghi rõ họ tên)</i><div style="height:24mm"></div></td></tr></table></div>`}
+  const p1=mau==='p1',n=Math.max(9,R.length);
+  const body=Array.from({length:n},(_,i)=>{const x=R[i];if(!x)return `<tr class="tall"><td class="c">${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+   return `<tr class="tall"><td class="c">${i+1}</td><td class="c">${esc(x.p.dwg||'')}</td><td style="font-size:14px">${esc(x.p.name||'')}${kh(x)?`<br><small>${esc(kh(x))}</small>`:''}</td><td class="c">${esc(x.p.dvt||'Cái')}</td><td class="c">${x.q}</td><td class="c">${x.q}</td><td class="c">${esc(x.o.po||(p1?'Chưa Có PO':''))}</td><td class="c">${esc(p1?ordOf(x.o):(x.o.bbGc||''))}</td></tr>`}).join('');
+  return `${CSS}<div class="bbx" style="border:1px solid #000">${head(treo)}<h2>PHIẾU XUẤT KHO KIÊM BIÊN BẢN GIAO HÀNG</h2><div class="c it">${ngay(d)}</div><div class="c b">Số: ${esc(soVN(no))}</div>
+  <div class="b" style="padding:8px 6px 6px">Bên nhận hàng: ${esc((cu.n||k).toUpperCase())}<br>Địa chỉ: ${esc(dc)}<br>Người nhận: ${esc(recv)}<br>Xuất tại kho : Công ty TTPC<br>Nội dung : Xuất kho bán hàng</div>
+  <table class="g"><thead><tr><th rowspan="2" style="width:5%">TT</th><th rowspan="2" style="width:13%">Mã hàng hóa</th><th rowspan="2">Tên hàng hóa</th><th rowspan="2" style="width:8%">Đơn vị tính</th><th colspan="2">Số lượng</th><th rowspan="2" style="width:12%">${p1?'PO':'SỐ PO'}</th><th rowspan="2" style="width:12%">Ghi chú</th></tr><tr><th style="width:7%">Yêu cầu</th><th style="width:7%">Thực xuất</th></tr>
+  <tr><th>A</th><th>B</th><th>C</th><th>D</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody>${body}<tr><td colspan="4" class="c b">TỔNG</td><td></td><td class="c b">${tot}</td><td></td><td></td></tr></tbody></table>
+  <table class="sg" style="margin-top:6px"><tr><td style="width:36%"><b>Người giao hàng</b><br><i>(Ký, họ tên)</i></td><td style="width:32%"><b>Người lập phiếu</b><br><i>(Ký, họ tên)</i></td><td><b>Người nhận hàng</b><br><i>(Ký, họ tên)</i></td></tr><tr><td style="height:22mm;vertical-align:bottom"><b>${esc(ng)}</b></td><td style="vertical-align:bottom"><b>${esc(lap)}</b></td><td></td></tr></table></div>`}
+ function show(){const {R,k}=rows(BM.no);if(!R.length)return;const mau=BM.mau||mauOf(k),stf=S.staff.filter(s=>s.on!==false).map(s=>s.n);
+  openDlg(`<div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0 0 8px"><button class="sm pri" data-a="bbprint">In / Lưu PDF</button>
+  <label>Mẫu<select id="bmMau">${MAU.map(([v,t])=>`<option value="${v}" ${mau===v?'selected':''}>${t}</option>`).join('')}</select></label>
+  ${canKh()?`<label class="row" style="gap:4px;font-weight:400"><input type="checkbox" id="bmDef"> Dùng mẫu này cho khách ${esc(k)} từ nay</label>`:''}
+  <label>Người giao hàng<input id="bmNg" list="bmStf" value="${esc(LS('bbNg'))}" style="width:170px"></label><label>Người lập phiếu<input id="bmLap" list="bmStf" value="${esc(LS('bbLap'))}" style="width:170px"></label>
+  <label class="row" style="gap:4px;font-weight:400"><input type="checkbox" id="bmTreo" ${BM.treo?'checked':''}> Đóng dấu</label>${S.cfg.stampDn||S.cfg.stamp?'':'<small class="mute">Chưa có ảnh dấu: Admin tải ở Phân quyền &amp; cài đặt.</small>'}
+  <datalist id="bmStf">${stf.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div><div class="paper">${html(BM.no,mau,BM.treo)}</div>`)}
+ bbPrintMulti=function(no){BM={no,mau:'',treo:BM.treo!==false};show()};
+ {const _b=Act.bbgh;Act.bbgh=d=>{const o=OB(d.o),s=o&&o.ships[+d.i];if(s&&s.no){bbPrintMulti(s.no);return}_b(d)}}
+ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id||!/^bm/.test(t.id))return;
+  if(t.id==='bmMau'){BM.mau=t.value;const df=$('bmDef');const keep=df&&df.checked;show();if(keep&&$('bmDef'))$('bmDef').checked=true}
+  else if(t.id==='bmDef'&&t.checked){const {k}=rows(BM.no),c=CU(k);if(c&&canKh()){c.bbMau=BM.mau||mauOf(k);save();ok('Đã đặt mẫu mặc định cho khách '+k)}}
+  else if(t.id==='bmNg'){LS('bbNg',t.value.trim());show()}else if(t.id==='bmLap'){LS('bbLap',t.value.trim());show()}else if(t.id==='bmTreo'){BM.treo=t.checked;show()}});
+ /* Lập BBGH: ô Người order */
+ let ORD='';
+ const _dlg=bbDlg;bbDlg=function(){_dlg.apply(this,arguments);const L=window._bbL||[];if(!L.length)return;const os=[...new Set(L.map(x=>ordOf(x.o)).filter(Boolean))];
+  const host=$('bbR')&&$('bbR').closest('label');if(!host||$('bbOrd'))return;if(ORD&&!os.includes(ORD))ORD='';
+  host.insertAdjacentHTML('beforebegin',`<label>Người order<select id="bbOrd"><option value="">Tất cả</option>${os.map(n=>`<option ${ORD===n?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label>Mẫu biên bản<select id="bbMau">${MAU.map(([v,t])=>`<option value="${v}" ${mauOf(BG3.k)===v?'selected':''}>${t}</option>`).join('')}</select></label>`);
+  const ap=()=>{document.querySelectorAll('.bbck').forEach(c=>{const x=L[+c.dataset.i],tr=c.closest('tr'),ok_=!ORD||ordOf(x.o)===ORD;tr.style.display=ok_?'':'none';if(!ok_)c.checked=false});
+   if(ORD){const o=L.find(x=>ordOf(x.o)===ORD);if(o&&$('bbR'))$('bbR').value=o.o.nNhan||ORD}};
+  $('bbOrd').onchange=e=>{ORD=e.target.value;ap()};ap();
+  const a=$('bbAll');if(a)a.onchange=e=>document.querySelectorAll('.bbck').forEach(c=>{if(c.closest('tr').style.display!=='none')c.checked=e.target.checked})};
+ const _mk=Act.bbmk;Act.bbmk=d=>{const L=window._bbL||[],mau=($('bbMau')||{}).value||mauOf(BG3.k);const pick=[...document.querySelectorAll('.bbck:checked')].map(c=>L[+c.dataset.i]).filter(Boolean);
+  const os=[...new Set(pick.map(x=>ordOf(x.o)))];if(mau!=='chinh'&&os.length>1){toast('Mẫu '+(mau==='p1'?'Phụ 1':'Phụ 2')+': các mã đang thuộc nhiều người order ('+os.join(', ')+'). Chọn 1 người ở ô Người order rồi lập từng biên bản.');return}
+  BM.mau=mau;const keep=mau;_mk(d);if(BM.no){}/* bbPrintMulti đã mở */;if($('bmMau')&&$('bmMau').value!==keep){BM.mau=keep;show()}};
+}
 /* ===== 30/12/2026 (owner): ô ngày hiện dd/mm/yyyy (trình duyệt tiếng Anh tự hiện mm/dd/yyyy).
    Mỗi input[type=date] được che bằng 1 ô chữ dd/mm/yyyy + nút lịch; giá trị thật vẫn nằm ở ô date (yyyy-mm-dd), sự kiện change/input giữ nguyên. ===== */
 (function(){
