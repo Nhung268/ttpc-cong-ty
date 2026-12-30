@@ -4417,6 +4417,18 @@ function khacCell(o,p,x,k,dis,gia){const it=x.it||(x.it=[]),A=j=>`data-o="${o.id
 
 /* 30/12/2026 (owner): Quy trình mục 10 "Báo cáo và lịch sử" chỉ hiện cho tài khoản Admin. */
 {const _rf=rFlow;rFlow=function(){if(meRk()==='admin')return _rf.apply(this,arguments);const keep=FLOW.slice();FLOW.splice(0,FLOW.length,...keep.filter(f=>!/^10\./.test(f[0])));try{return _rf.apply(this,arguments)}finally{FLOW.splice(0,FLOW.length,...keep)}}}
+
+/* 30/12/2026 (owner OK): mỗi file tải lên tối đa 30 MB; Mã hàng: tải bản 3D mới thì hỏi thay bản 3D cũ của mã đó. */
+{
+ const MAXMB=30,RX3D=/\.(step|stp|igs|iges|x_t|sldprt|sldasm|ipt|iam|stl)$/i;
+ document.addEventListener('change',e=>{const t=e.target;if(!t||t.type!=='file'||!t.files)return;const big=[...t.files].filter(f=>f.size>MAXMB*1048576);
+  if(big.length){e.stopImmediatePropagation();t.value='';alert('File quá nặng (tối đa '+MAXMB+' MB mỗi file):\n'+big.map(f=>f.name+' ('+(f.size/1048576).toFixed(1)+' MB)').join('\n')+'\n\nChị/anh nén .zip hoặc xuất file STEP nhẹ hơn rồi tải lại.')}},true);
+ const _up=Act.maup;Act.maup=async d=>{const o=OB(d.o),p=o&&PB(o,d.p),inp=p&&$('maF_'+p.id),fs=inp?[...(inp.files||[])]:[];
+  const old=(fs.some(f=>RX3D.test(f.name))&&o)?(o.docs||[]).filter(x=>x.pid===p.id&&x.ma&&RX3D.test(x.name||'')):[];
+  let rm=false;if(old.length)rm=confirm('Mã '+(p.dwg||'')+' đã có '+old.length+' file 3D cũ:\n'+old.map(x=>x.name).join('\n')+'\n\nBấm OK để THAY bằng bản mới (xóa bản cũ cho nhẹ máy chủ).\nBấm Hủy để giữ cả bản cũ.');
+  const n0=(o&&o.docs||[]).length;await _up(d);
+  if(rm&&o.docs.length>n0){const ids=new Set(old.map(x=>x.id));o.docs=o.docs.filter(x=>!ids.has(x.id));if(window.__CS1FDEL)ids.forEach(id=>window.__CS1FDEL(id));save();toast('Đã thay bản 3D cũ bằng bản mới');rMa()}};
+}
 /* ===== 30/12/2026 (owner): ô ngày hiện dd/mm/yyyy (trình duyệt tiếng Anh tự hiện mm/dd/yyyy).
    Mỗi input[type=date] được che bằng 1 ô chữ dd/mm/yyyy + nút lịch; giá trị thật vẫn nằm ở ô date (yyyy-mm-dd), sự kiện change/input giữ nguyên. ===== */
 (function(){
@@ -4492,6 +4504,7 @@ Object.defineProperty(S,'pxN',{configurable:true,enumerable:false,get(){const ym
 
 /* ---- file bản vẽ: lưu lên máy chủ (kho file cs1-files), mọi người mở được ---- */
 fPut=async(id,b)=>{const{error}=await sb.storage.from('cs1-files').upload(id,b,{upsert:true});if(error){toast('Chưa tải được file lên máy chủ: '+error.message);throw error}};
+window.__CS1FDEL=id=>sb.storage.from('cs1-files').remove([id]).catch(()=>{});
 fGet=async id=>{const{data,error}=await sb.storage.from('cs1-files').download(id);return error?null:data};
 
 /* ---- lưu: so với lần tải gần nhất, chỉ gửi phần đổi ---- */
