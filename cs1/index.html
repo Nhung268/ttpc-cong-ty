@@ -4414,6 +4414,9 @@ function khacCell(o,p,x,k,dis,gia){const it=x.it||(x.it=[]),A=j=>`data-o="${o.id
   const os=[...new Set(pick.map(x=>ordOf(x.o)))];if(mau!=='chinh'&&os.length>1){toast('Mẫu '+(mau==='p1'?'Phụ 1':'Phụ 2')+': các mã đang thuộc nhiều người order ('+os.join(', ')+'). Chọn 1 người ở ô Người order rồi lập từng biên bản.');return}
   BM.mau=mau;const keep=mau;_mk(d);if(BM.no){}/* bbPrintMulti đã mở */;if($('bmMau')&&$('bmMau').value!==keep){BM.mau=keep;show()}};
 }
+
+/* 30/12/2026 (owner): Quy trình mục 10 "Báo cáo và lịch sử" chỉ hiện cho tài khoản Admin. */
+{const _rf=rFlow;rFlow=function(){if(meRk()==='admin')return _rf.apply(this,arguments);const keep=FLOW.slice();FLOW.splice(0,FLOW.length,...keep.filter(f=>!/^10\./.test(f[0])));try{return _rf.apply(this,arguments)}finally{FLOW.splice(0,FLOW.length,...keep)}}}
 /* ===== 30/12/2026 (owner): ô ngày hiện dd/mm/yyyy (trình duyệt tiếng Anh tự hiện mm/dd/yyyy).
    Mỗi input[type=date] được che bằng 1 ô chữ dd/mm/yyyy + nút lịch; giá trị thật vẫn nằm ở ô date (yyyy-mm-dd), sự kiện change/input giữ nguyên. ===== */
 (function(){
