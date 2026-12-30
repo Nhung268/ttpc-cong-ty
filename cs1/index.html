@@ -4135,6 +4135,13 @@ Act.tmlfillok=()=>{const l=tmCur;if(!l)return;document.querySelectorAll('.tmlf')
   [...v.querySelectorAll('.panel')].filter(isDm).forEach(p=>p.remove());
   if(can('dm')&&!$('dmMoved'))v.insertAdjacentHTML('afterbegin','<p class="hint" id="dmMoved">Giá giờ máy, thuê ngoài, giờ chuẩn, giá phôi, danh sách máy, nhân sự CS1 đã chuyển sang tab <a href="#dm">Danh mục & giá</a>.</p>')};
 }
+/* 30/12 chủ: Phiếu ý thức: ô gõ tên để tìm người (bên cạnh ô chọn) */
+{const _y=kYt;kYt=function(){_y.apply(this,arguments);const sel=document.querySelector('#kBody select[data-c=kytp]');if(!sel||$('kytpQ'))return;
+ const ns=[...sel.options].map(o=>o.value||o.textContent);
+ sel.insertAdjacentHTML('beforebegin',`<input id="kytpQ" list="kytpL" placeholder="Gõ tên để tìm…" autocomplete="off" style="max-width:220px;margin-right:6px"><datalist id="kytpL">${ns.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`);
+ const q=$('kytpQ'),go=()=>{const v=q.value.trim().toLowerCase();if(!v)return;const nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase();
+  const hit=ns.find(n=>n.toLowerCase()===v)||ns.find(n=>nz(n).includes(nz(v)));if(hit&&hit!==sel.value){sel.value=hit;sel.dispatchEvent(new Event('change',{bubbles:true}))}};
+ q.addEventListener('change',go);q.addEventListener('keydown',e=>{if(e.key==='Enter')go()})};}
 
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
