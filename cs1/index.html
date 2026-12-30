@@ -139,6 +139,8 @@ th input[type=checkbox]{margin:0 6px 0 0!important;vertical-align:middle;min-hei
 <section id="v-board" hidden></section>
 <section id="v-o" hidden></section>
 <section id="v-yc" hidden></section>
+<section id="v-tg" hidden></section>
+<section id="v-bgl" hidden></section>
 <section id="v-toi" hidden></section>
 <section id="v-bc" hidden></section>
 <section id="v-may" hidden></section>
@@ -162,7 +164,7 @@ const KEY='cnc-cs1-v6';
 const OPS=[['cua','Cắt phôi (cưa)'],['cam','Lập trình CAM'],['p40','Phay CNC BT40'],['p30','Phay CNC BT30'],['pvn','Phay vạn năng'],['tien','Tiện CNC'],['day','Cắt dây'],['ban','Bắn lỗ'],['mai','Mài'],['nguoi','Nguội, khoan, taro'],['tn','Thuê ngoài công đoạn (mạ, nhiệt…)'],['qc','QC đo kiểm'],['han','Hàn']];
 const OPN=k=>(CDL.find(o=>o[0]===k)||OPS.find(o=>o[0]===k)||['',k])[1];
 /* Danh sách công đoạn theo bảng chị gửi 15/12 (khóa, tên, nhóm máy tính giá) */
-const CDL=[['ban','Bắn Lỗ','ban'],['ng_bong','Nguội Đánh Bóng','nguoi'],['qc_cd','QC-Công Đoạn','qc'],['tien_sn','Tiện Tinh Sau Nhiệt','tien'],['qc_phoi','QC-Phôi trước g/c','qc'],['qc_ngoai','QC-Hàng Đặt Ngoài','qc'],['khoan_xd','Khoan Xỏ Dây, Chấm Dấu','nguoi'],['day_phoi','Cắt Dây Tạo Phôi','day'],['ph_bt','Phay Bán Tinh','p30'],['han','Hàn','han'],['cam','Lập Trình Phay','cam'],['ph_tho','Phay Thô','p30'],['ph_tinh','Phay Tinh','p30'],['tien_tho','Tiện Thô','tien'],['tien_tinh','Tiện Tinh Hoàn Thiện','tien'],['day_tho','Cắt Dây Thô','day'],['day_tinh','Cắt Dây Tinh','day'],['mai_tho','Mài Thô','mai'],['mai_bt','Mài Bán Tinh, Sửa Dung Sai, Khử cong vênh','mai'],['mai_tinh','Mài Tinh Hoàn Thiện','mai'],['taro','Taro ren trước nhiệt','nguoi'],['ng_ht','Nguội Hoàn Thiện','nguoi'],['qc_ht','QC-Hoàn Thiện','qc'],['qc_lr','QC-Lắp Ráp','qc'],['cua','Cắt phôi (cưa)','cua'],['tn','Thuê ngoài công đoạn (mạ, nhiệt…)','tn']];
+const CDL=[['ban','Bắn Lỗ','ban'],['ng_bong','Nguội Đánh Bóng','nguoi'],['qc_cd','QC-Công Đoạn','qc'],['tien_sn','Tiện Tinh Sau Nhiệt','tien'],['qc_phoi','QC-Phôi trước g/c','qc'],['qc_ngoai','QC-Hàng Đặt Ngoài','qc'],['khoan_xd','Khoan Xỏ Dây, Chấm Dấu','nguoi'],['day_phoi','Cắt Dây Tạo Phôi','day'],['ph_bt','Phay Bán Tinh','p30'],['han','Hàn','han'],['cam','Lập Trình Phay','cam'],['ph_tho','Phay Thô','p30'],['ph_tinh','Phay Tinh','p30'],['tien_tho','Tiện Thô','tien'],['tien_tinh','Tiện Tinh Hoàn Thiện','tien'],['day_tho','Cắt Dây Thô','day'],['day_tinh','Cắt Dây Tinh','day'],['mai_tho','Mài Thô','mai'],['mai_bt','Mài Bán Tinh, Sửa Dung Sai, Khử cong vênh','mai'],['mai_tinh','Mài Tinh Hoàn Thiện','mai'],['taro','Taro ren trước nhiệt','nguoi'],['ng_ht','Nguội Hoàn Thiện','nguoi'],['qc_ht','QC-Hoàn Thiện','qc'],['qc_lr','QC-Lắp Ráp','qc'],['cua','Cắt phôi (cưa)','cua'],['tn','Thuê ngoài công đoạn (mạ, nhiệt…)','tn'],['khac','Công đoạn khác (thiết bị, vật tư mua kèm…)','khac']];
 const CDG=Object.fromEntries(CDL.map(c=>[c[0],c[2]]));const PHG=['p40','p30','pvn'];
 const MG=x=>(CDG[x.k]==='p30'&&x.g)?x.g:(CDG[x.k]||x.k);
 const TN=['Nhiệt luyện','Nhuộm đen','Mạ kẽm','Mạ crom','Anod','Sơn tĩnh điện'];
@@ -229,7 +231,7 @@ function seed(){
  return {staff,mc,cfg,cust,hist,O,perm:defPerm(),notif:[],me:'GĐ sản xuất',pxN:15,v:1};
 }
 function pMake(p){return Math.max(0,(+p.qty||0)-(+p.ton||0))}
-function genJobs(o){o.jobs=[];o.parts.forEach(p=>{const mk=pMake(p);if(mk<=0)return;if(p.src==='ngoai')o.jobs.push(J(p,{k:'tn',n:'Thuê ngoài trọn gói'+(p.ncc?' · '+p.ncc:''),p:0},mk));else p.ops.forEach(x=>o.jobs.push(J(p,x,mk)))})}
+function genJobs(o){o.jobs=[];o.parts.forEach(p=>{const mk=pMake(p);if(mk<=0)return;if(p.src==='ngoai')o.jobs.push(J(p,{k:'tn',n:'Thuê ngoài trọn gói'+(p.ncc?' · '+p.ncc:''),p:0},mk));else p.ops.filter(x=>x.k!=='khac').forEach(x=>o.jobs.push(J(p,x,mk)))})}
 function J(p,x,qty,rw){const h=x.k==='tn'?0:(+x.s||0)+(x.k==='cam'?0:qty*(+x.m||0)/60);return {id:uid('j'),pid:p.id,k:x.k,g:x.g||'',n:x.k==='tn'?x.n:'',hE:Math.round(h*10)/10,qty:x.k==='cam'?1:qty,mc:'',who:[],from:'',due:'',hA:0,qD:0,ng:0,st:x.k==='tn'?'Chưa gửi':'Chưa giao',log:[],rw:rw||0}}
 
 let S=seed();
@@ -252,11 +254,13 @@ const matOf=k=>S.cfg.mat.find(m=>m.k===k)||{d:7.85,p:0};
 /* 30/12 chủ: 1 mã có thể làm từ nhiều vật liệu: p.mat = vật liệu chính, p.mats = [{k,shape,a,b,c,add}] vật liệu thêm, phôi cộng dồn */
 const matTxt=p=>[p.mat||'',...((p&&p.mats)||[]).map(x=>x.k)].filter(Boolean).join(' + ');
 const kgOf=(x,m)=>{const a=+x.add||0;return x.shape==='tron'?Math.PI*((+x.a||0)+a)**2/4*((+x.b||0)+a)/1e6*m.d:((+x.a||0)+a)*((+x.b||0)+a)*((+x.c||0)+a)/1e6*m.d};
+/* 30/12: công đoạn khác = bảng phụ (tên, SL cho 1 chiếc, đơn giá); tiền = tổng bảng phụ × SL chiếc */
+const khacT=x=>(x.it||[]).reduce((a,r)=>a+(+r.q||0)*(+r.g||0),0);
 function calcP(o,p){const m=matOf(p.mat);
  const kg0=kgOf(p,m),ex=(p.mats||[]).map(x=>{const mx=matOf(x.k),k=kgOf(x,mx);return {kg:k,v:k*mx.p}}),kg=kg0+ex.reduce((s,x)=>s+x.kg,0);
  /* chi phí khác / chiếc (QC, đóng gói, vận chuyển…) khi thuê ngoài trọn gói */
  const ng=p.src==='ngoai',mat=ng?0:+p.matOv||Math.round((kg0*m.p+ex.reduce((s,x)=>s+x.v,0))/100)*100;let h=0,lab=0,tn=ng?((+p.nccP||0)+(+p.cpK||0))*p.qty:0;
- (ng?[]:p.ops).forEach(x=>{if(x.k==='tn'){tn+=(+x.p||0)*p.qty;return}const hh=(+x.s||0)+(x.k==='cam'?0:p.qty*(+x.m||0)/60);h+=hh;lab+=hh*rate(MG(x))});
+ (ng?[]:p.ops).forEach(x=>{if(x.k==='tn'){tn+=(+x.p||0)*p.qty;return}if(x.k==='khac'){tn+=khacT(x)*p.qty;return}const hh=(+x.s||0)+(x.k==='cam'?0:p.qty*(+x.m||0)/60);h+=hh;lab+=hh*rate(MG(x))});
  const base=mat*p.qty+lab+tn,mg=(o.mg??S.cfg.mg)/100,kc=((+o.pNB||0)+(+o.pKH||0))/100;
  let sug=p.qty?Math.ceil(base/p.qty/Math.max(0.05,1-Math.min(mg,0.9)-kc)/1000)*1000:0;if(CU(o.cust).int)sug=Math.ceil(sug*(1-S.cfg.intDisc/100)/1000)*1000;
  const unit=+p.price||sug,amt=unit*p.qty,cm=Math.round(amt*kc),cost=base+cm,pm=amt?(amt-cost)/amt*100:0;
@@ -293,8 +297,8 @@ function route(){const h=location.hash.slice(1);
  if(view==='o'&&!can('o_tq'))view=TABS.map(t=>t[0]).find(canV)||'flow';
  $('tabs').innerHTML=TABS.filter(t=>canV(t[0])).map(t=>`<button data-a="go" data-v="${t[0]}" aria-current="${view===t[0]}">${t[1]}</button>`).join('')+(view==='o'?`<button aria-current="true">${esc(cur.oc||cur.code)}</button>`:'');
  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+view);
- head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn(),dm:()=>rDm()})[view]()}
-function rerender(){head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn(),dm:()=>rDm()})[view]()}
+ head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn(),dm:()=>rDm(),tg:()=>rTg(),bgl:()=>rBgl()})[view]()}
+function rerender(){head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn(),dm:()=>rDm(),tg:()=>rTg(),bgl:()=>rBgl()})[view]()}
 function head(){const run=S.O.filter(o=>o.st==='run'&&stage(o)!=='xong');
  $('kpi').innerHTML=isMgr()?[[S.O.filter(o=>['yc','bg','ch'].includes(o.st)).length,'báo giá đang mở'],[run.length,'đơn đang làm'],[run.filter(late).length,'đơn trễ hạn'],[fmT(S.O.reduce((a,o)=>a+debt(o),0)),'khách còn nợ']].map(k=>`<div><b>${k[0]}</b>${k[1]}</div>`).join(''):'';
  const n=S.notif.filter(x=>x.to===S.me&&!x.read).length;$('bell').textContent='Thông báo'+(n?' · '+n:'');$('bell').style.background=n?'#ffd84a':'#fff';$('bell').style.borderColor=n?'#ffd84a':'#fff';
@@ -364,10 +368,10 @@ function sBg(o){const ed=['yc','bg'].includes(o.st)&&isCom(),edT=['yc','bg','qt'
   ${tkRow(o,p)}<div class="row" style="align-items:flex-end;margin-top:6px;padding:8px;background:var(--zone)"><div style="flex:0 0 220px"><label>Nơi gia công</label><select data-c="pf" data-o="${o.id}" data-p="${p.id}" data-f="src" ${disT}><option value="nha">TTPC gia công (xưởng nhà)</option><option value="ngoai" ${p.src==='ngoai'?'selected':''}>Thuê ngoài trọn gói (nhận thành phẩm)</option></select></div>
    ${p.src==='ngoai'?I('ncc','Nhà cung cấp gia công')+(gia?I('nccP','Giá NCC báo / chiếc','150px',1)+I('cpK','Chi phí khác / chiếc (QC, đóng gói, vận chuyển…)','260px',1):''):'<p class="hint" style="margin:0">Xưởng nhà làm: tính phôi + giờ máy từng công đoạn bên dưới.</p>'}</div>
   ${p.src==='ngoai'?`<p class="hint">Thuê ngoài trọn gói (xưởng ngoài làm hết, mình nhận thành phẩm): giá vốn = giá NCC × số lượng, không tính phôi và giờ máy. Mã này không lên danh sách xin phôi của xưởng, lệnh sản xuất chỉ có 1 việc "Thuê ngoài trọn gói" cho Mua hàng theo dõi gửi đi, nhận về.</p>`:`<div class="scroll" style="margin-top:8px"><table class="lines"><thead><tr><th>Thứ tự công đoạn</th><th>Độ khó</th><th class="n">Giờ gá, lập trình cho cả lô</th><th class="n">Phút / chiếc</th>${gia?'<th class="n">Thành tiền</th>':''}<th></th></tr></thead><tbody>
-  ${p.ops.map((x,k)=>`<tr><td><select data-c="opk" data-o="${o.id}" data-p="${p.id}" data-i="${k}" ${disO}>${CDL.map(q=>`<option value="${q[0]}" ${q[0]===x.k?'selected':''}>${q[1]}</option>`).join('')}${CDL.some(q=>q[0]===x.k)?'':`<option selected>${esc(OPN(x.k))}</option>`}</select>${false/* 30/12 chủ: bỏ chọn máy phay BT30/BT40, chỉ chọn công đoạn */&&CDG[x.k]==='p30'?`<select data-c="opg" data-o="${o.id}" data-p="${p.id}" data-i="${k}" ${disO} style="margin-top:4px" aria-label="Loại máy phay">${PHG.map(g=>`<option value="${g}" ${g===MG(x)?'selected':''}>${esc(OPN(g))}</option>`).join('')}</select>`:''}</td><td>${x.k==='tn'?'<span class="mute">–</span>':dkSel(o,p,x,k,disO)}</td>
-   ${x.k==='tn'?tnCell(o,p,x,k,disO,gia)
+  ${p.ops.map((x,k)=>`<tr><td><select data-c="opk" data-o="${o.id}" data-p="${p.id}" data-i="${k}" ${disO}>${CDL.map(q=>`<option value="${q[0]}" ${q[0]===x.k?'selected':''}>${q[1]}</option>`).join('')}${CDL.some(q=>q[0]===x.k)?'':`<option selected>${esc(OPN(x.k))}</option>`}</select>${false/* 30/12 chủ: bỏ chọn máy phay BT30/BT40, chỉ chọn công đoạn */&&CDG[x.k]==='p30'?`<select data-c="opg" data-o="${o.id}" data-p="${p.id}" data-i="${k}" ${disO} style="margin-top:4px" aria-label="Loại máy phay">${PHG.map(g=>`<option value="${g}" ${g===MG(x)?'selected':''}>${esc(OPN(g))}</option>`).join('')}</select>`:''}</td><td>${x.k==='tn'||x.k==='khac'?'<span class="mute">–</span>':dkSel(o,p,x,k,disO)}</td>
+   ${x.k==='khac'?khacCell(o,p,x,k,disO,gia):x.k==='tn'?tnCell(o,p,x,k,disO,gia)
    :`<td class="n"><input data-c="opf" data-o="${o.id}" data-p="${p.id}" data-i="${k}" data-f="s" value="${x.s||''}" inputmode="decimal" style="width:80px" ${disO}></td><td class="n"><input data-c="opf" data-o="${o.id}" data-p="${p.id}" data-i="${k}" data-f="m" value="${x.m||''}" inputmode="decimal" style="width:80px" ${x.k==='cam'?'disabled placeholder="–"':disO}></td>`}
-   ${gia?`<td class="n">${fm(x.k==='tn'?(+x.p||0)*p.qty:((+x.s||0)+(x.k==='cam'?0:p.qty*(+x.m||0)/60))*rate(MG(x)))}</td>`:''}
+   ${gia?`<td class="n">${fm(x.k==='khac'?khacT(x)*p.qty:x.k==='tn'?(+x.p||0)*p.qty:((+x.s||0)+(x.k==='cam'?0:p.qty*(+x.m||0)/60))*rate(MG(x)))}</td>`:''}
    <td>${edO?`<button class="sm" data-a="opup" data-o="${o.id}" data-p="${p.id}" data-i="${k}" aria-label="Lên trên">↑</button><button class="x" data-a="opdel" data-o="${o.id}" data-p="${p.id}" data-i="${k}" aria-label="Xóa">✕</button>`:''}</td></tr>`).join('')}</tbody></table></div>
   ${edO?`<button class="sm" data-a="opadd" data-o="${o.id}" data-p="${p.id}" style="margin-top:6px">+ Công đoạn</button> <button class="sm" data-a="optn" data-o="${o.id}" data-p="${p.id}" style="margin-top:6px">+ Mạ, anot, nhiệt, sơn phủ (thuê ngoài)</button>`:''}${typeof ofHint==='function'?ofHint(o):''}${fwBox(o,p,edO)}`}
   ${gia?`<div class="stat" style="margin-top:10px"><div><small>Giá vốn / chiếc</small><b>${fm(p.qty?r.cost/p.qty:0)}</b></div><div><small>Giá gợi ý (lãi ${o.mg??S.cfg.mg}%${CU(o.cust).int?', trừ nội bộ':''})</small><b>${fm(r.sug)}</b></div>
@@ -463,7 +467,7 @@ function docPanel(o){const ed=isMgr()||['sale','cam'].includes(meRk());
 function rYc(){const L=S.O.filter(o=>['yc','bg','ch'].includes(o.st)).sort((a,b)=>a.created<b.created?1:-1),cand=S.staff.filter(s=>s.on!==false&&['gdsx','cam'].includes(s.rk));
  $('v-yc').innerHTML=`<div class="split"><div class="panel"><h2>Nhập yêu cầu báo giá</h2>
  <div class="grid"><div><label for="nC">Khách *</label><select id="nC">${S.cust.map(c=>`<option value="${c.k}">${esc(c.k+' · '+c.n)}</option>`).join('')}</select></div><div><label for="nCt">Người liên hệ</label><input id="nCt" placeholder="vd Ms. Linh"></div><div><label for="nDue">Khách cần hàng trước</label><input id="nDue" type="date"></div></div>
- <div style="margin-top:8px"><label for="nF">Bản vẽ, ảnh khách gửi (PDF, ảnh, CAD, Excel; chọn được nhiều file)</label><input id="nF" type="file" multiple accept=".pdf,image/*,.dwg,.dxf,.step,.stp,.igs,.xls,.xlsx,.doc,.docx"></div>
+ <div style="margin-top:8px"><label for="nF">Bản vẽ, ảnh khách gửi (PDF, ảnh, CAD, Excel; chọn được nhiều file)</label><input id="nF" type="file" multiple accept=".pdf,image/*,.dwg,.dxf,.step,.stp,.igs,.iges,.x_t,.sldprt,.sldasm,.ipt,.iam,.idw,.stl,.zip,.rar,.xls,.xlsx,.doc,.docx"></div>
  <div style="margin-top:8px"><label for="nNeed">Ghi chú: khách cần gì</label><textarea id="nNeed" placeholder="vd Sửa khuôn KWBA, tạo thêm rãnh; 3 chi tiết SKD11, mỗi chi tiết 10 cái"></textarea></div>
  <button class="pri" data-a="ycnew" style="margin-top:10px">Lưu yêu cầu</button><p class="hint">Cần có file hoặc ghi chú. Lưu xong đơn sang bước Tính giá & báo giá: Sale thêm từng dòng hàng, số lượng, giá rồi gửi GĐ sản xuất duyệt. Mã bản vẽ công ty do quản lý sản xuất tạo sau khi khách chốt.</p></div>
  <div class="panel"><h2>Sau khi lưu</h2><div class="flow">${FLOW.slice(0,4).map(f=>`<div><b>${f[0]}</b><span>${f[2]}</span></div>`).join('')}</div></div></div>
@@ -612,7 +616,7 @@ Chg.of=(d,v)=>{const o=OB(d.o);o[d.f]=['mg','pNB','pKH','gGia','ship'].includes(
 Chg.pf=(d,v)=>{const o=OB(d.o),p=PB(o,d.p),f=d.f;p[f]=['qty','a','b','c','add'].includes(f)?num(v):['price','matAct','tnAct','nccP','cpK','ton'].includes(f)?(v===''?'':num(v)):v;
  if(f==='dwg'){const h=lastH(v)[0],old=S.O.flatMap(x=>x.parts.filter(y=>y!==p&&y.dwg===v))[0];if(old){Object.assign(p,{name:p.name||old.name,mat:old.mat,hrc:old.hrc,shape:old.shape,a:old.a,b:old.b,c:old.c,add:old.add,ops:JSON.parse(JSON.stringify(old.ops))});toast('Đã chép vật liệu và công đoạn từ lần làm trước')}else if(h)toast('Mã này đã báo giá '+fm(h.price)+' ngày '+dvn(h.d));if(typeof tpStock==='function'&&tpStock(v))setTimeout(()=>toast('Kho thành phẩm còn '+tpStock(v)+' chiếc '+v+(tpStock(v)>=p.qty?': đủ, không cần làm':': cần làm bổ sung '+(p.qty-tpStock(v))+' chiếc')),1600)}
  if(!['matAct','tnAct'].includes(f)&&o.ap&&o.st!=='run'){o.ap=null;o.sub=0;if(o.st==='ch')o.st='bg'}if(o.st==='yc')o.st='bg';rerender()};
-Chg.opk=(d,v)=>{const o=OB(d.o),p=PB(o,d.p);p.ops[+d.i]=v==='tn'?{k:'tn',n:'',p:0}:{k:v,s:p.ops[+d.i].s||0,m:p.ops[+d.i].m||0};rerender()};
+Chg.opk=(d,v)=>{const o=OB(d.o),p=PB(o,d.p);p.ops[+d.i]=v==='khac'?{k:'khac',it:[{n:'',q:1,g:0}]}:v==='tn'?{k:'tn',n:'',p:0}:{k:v,s:p.ops[+d.i].s||0,m:p.ops[+d.i].m||0};rerender()};
 Chg.opf=(d,v)=>{const o=OB(d.o),p=PB(o,d.p);p.ops[+d.i][d.f]=d.f==='n'?v:num(v);if(o.ap&&o.st!=='run'){o.ap=null;o.sub=0;if(o.st==='ch')o.st='bg'}rerender()};
 Act.opadd=d=>{PB(OB(d.o),d.p).ops.push({k:'ph_tinh',g:'p30',s:0.5,m:5});ok('Đã thêm công đoạn')};
 Act.opdel=d=>{PB(OB(d.o),d.p).ops.splice(+d.i,1);ok('Đã xóa công đoạn')};
@@ -655,7 +659,7 @@ Act.qcsave=d=>{const o=OB(d.o),p=PB(o,d.p),g=x=>$(x+'-'+p.id).value,q={pid:p.id,
  if(!q.chk){toast('Gõ số kiểm');return}if(q.ok+q.ng!==q.chk){toast('Đạt + hỏng phải bằng số kiểm');return}if(q.ng&&!q.why){toast('Chọn lý do hỏng');return}o.qc.push(q);
  const miss=p.qty-qcOk(o,p);
  if(q.ng&&q.fix==='Khách chấp nhận'){q.ok+=q.ng;toast('Ghi nhận khách chấp nhận')}
- else if(miss>0&&q.fix==='Làm bù'){p.ops.filter(x=>x.k!=='cam').forEach(x=>o.jobs.push(J(p,x,miss,1)));notify(appr(),'QC: '+p.dwg+' hỏng '+q.ng+' ('+q.why+'), đã tạo lệnh làm bù '+miss+' chiếc','o-'+o.id)}
+ else if(miss>0&&q.fix==='Làm bù'){p.ops.filter(x=>x.k!=='cam'&&x.k!=='khac').forEach(x=>o.jobs.push(J(p,x,miss,1)));notify(appr(),'QC: '+p.dwg+' hỏng '+q.ng+' ('+q.why+'), đã tạo lệnh làm bù '+miss+' chiếc','o-'+o.id)}
  else if(miss>0&&q.fix==='Sửa lại'){o.jobs.push(Object.assign(J(p,{k:'ng_ht',s:0.3,m:10},miss,1),{}));notify(appr(),'QC: '+p.dwg+' cần sửa lại '+miss+' chiếc','o-'+o.id)}
  ok('Đã lưu kết quả QC')};
 Act.ship=d=>{const o=OB(d.o),items=[...document.querySelectorAll('.shq')].map(i=>({pid:i.dataset.p,q:num(i.value)})).filter(x=>x.q>0);
@@ -1030,7 +1034,7 @@ function partDocsHtml(o,p,edit){const {own,old}=pDocs(o,p),ed=edit&&(isMgr()||['
  <small style="word-break:break-all">${esc(d.name)}${d.rev?' · Rev '+esc(d.rev):''}</small><small class="mute">${from?'đơn '+esc(from):esc(d.by)+' · '+dvn(d.d)}</small><button class="sm" data-a="dopen" data-o="${oid}" data-d="${d.id}">Mở</button></div>`;
  return `<div style="margin:8px 0;padding:8px;border:1px dashed var(--line)"><b>Bản vẽ & ảnh của mã ${esc(p.dwg||'')}</b> <small class="mute">${own.length} file</small><div>${own.map(d=>it(d,o.id)).join('')||'<small class="mute">Chưa có file.</small>'}</div>
  ${old.length?`<details><summary><small>${old.length} file của mã này từ các đơn trước</small></summary>${old.map(d=>it(d,d.oid,d.from)).join('')}${ed?`<p><button class="sm" data-a="dreuse" data-o="${o.id}" data-p="${p.id}">Dùng lại bản vẽ đơn trước cho đơn này</button></p>`:''}</details>`:''}
- ${ed?`<div class="row" style="margin-top:6px"><input id="dF_${p.id}" type="file" multiple accept=".pdf,.dwg,.dxf,.step,.stp,.igs,.iges,.png,.jpg,.jpeg,.webp"><input id="dR_${p.id}" placeholder="Rev (vd A, B)" style="width:110px"><button class="sm" data-a="dupP" data-o="${o.id}" data-p="${p.id}">Tải lên cho mã này</button></div>`:''}</div>`}
+ ${ed?`<div class="row" style="margin-top:6px"><input id="dF_${p.id}" type="file" multiple accept=".pdf,.dwg,.dxf,.step,.stp,.igs,.iges,.x_t,.sldprt,.sldasm,.ipt,.iam,.idw,.stl,.zip,.rar,.png,.jpg,.jpeg,.webp"><input id="dR_${p.id}" placeholder="Rev (vd A, B)" style="width:110px"><button class="sm" data-a="dupP" data-o="${o.id}" data-p="${p.id}">Tải lên cho mã này</button></div>`:''}</div>`}
 Act.dupP=async d=>{const o=OB(d.o),p=PB(o,d.p),fs=[...$('dF_'+p.id).files],rev=$('dR_'+p.id).value.trim();if(!fs.length){toast('Chọn file trước');return}for(const f of fs){const id=uid('d');try{await fPut(id,f)}catch(e){toast('Không lưu được '+f.name);continue}o.docs.push({id,name:f.name,by:S.me,d:today,pid:p.id,dwg:p.dwg,rev,kind:isImg(f.name)?'anh':'bv'})}save();toast('Đã tải '+fs.length+' file cho mã '+p.dwg);rerender()};
 Act.dreuse=d=>{const o=OB(d.o),p=PB(o,d.p),{old}=pDocs(o,p),last=old.filter(x=>x.from===old[old.length-1].from);last.forEach(x=>{if(!o.docs.some(y=>y.id===x.id&&y.pid===p.id))o.docs.push({id:x.id,name:x.name,by:S.me,d:today,pid:p.id,dwg:p.dwg,rev:x.rev||'',kind:x.kind,reuse:x.from})});save();toast('Đã gắn '+last.length+' file từ đơn '+(last[0]&&last[0].from));rerender()};
 const CV_F=[['po','Số PO','text','vd số PO của khách'],['poD','Ngày PO','date'],['due','Ngày giao theo PO','date'],['kOrder','Người order bên khách','text','vd Ms. Thu Hơn'],['nNhan','Người nhận hàng, SĐT','text',''],['dChi','Địa chỉ giao hàng','text',''],['ttoan','Thanh toán','sel',['Công nợ theo hạn của khách','Thanh toán khi đặt hàng','Thanh toán khi giao hàng (TM/CK)']],['hd','Xuất hóa đơn','sel',['Có VAT','Không xuất hóa đơn']]];
@@ -1843,7 +1847,7 @@ const gcOf=(k,dk)=>((S.cfg.gc||{})[k]||{})[dk];
 function dkSel(o,p,x,k,dis){return `<select data-c="opdk" data-o="${o.id}" data-p="${p.id}" data-i="${k}" ${dis} style="min-width:96px" aria-label="Độ khó"><option value="">–</option>${DKS.map(([v,t])=>`<option value="${v}" ${x.dk===v?'selected':''}>${t}</option>`).join('')}</select>`}
 Chg.opdk=(d,v)=>{const o=OB(d.o),p=PB(o,d.p),x=p.ops[+d.i];x.dk=v;const g=gcOf(x.k,v);if(g){x.s=g.s;x.m=isLot(x.k)?0:g.m;x.gc=1}
  if(o.ap&&o.st!=='run'){o.ap=null;o.sub=0;if(o.st==='ch')o.st='bg'}toast(g?'Đã điền giờ chuẩn: '+(isLot(x.k)?g.s+' giờ cả lô':g.m+' phút/chiếc'):'Chưa có giờ chuẩn cho công đoạn này');rerender()};
-const _opkGc=Chg.opk;Chg.opk=(d,v,t)=>{const x0=PB(OB(d.o),d.p).ops[+d.i],dk=x0&&x0.dk;_opkGc(d,v,t);const x=PB(OB(d.o),d.p).ops[+d.i];if(dk&&v!=='tn'){x.dk=dk;const g=gcOf(v,dk);if(g){x.s=g.s;x.m=isLot(v)?0:g.m}}};
+const _opkGc=Chg.opk;Chg.opk=(d,v,t)=>{const x0=PB(OB(d.o),d.p).ops[+d.i],dk=x0&&x0.dk;_opkGc(d,v,t);const x=PB(OB(d.o),d.p).ops[+d.i];if(dk&&v!=='tn'&&v!=='khac'){x.dk=dk;const g=gcOf(v,dk);if(g){x.s=g.s;x.m=isLot(v)?0:g.m}}};
 /* giờ thật của mã trên Faceworks */
 function fwSum(dwg){const R=fwRowsOf(dwg);if(!R.length)return null;fwCalc();const M={},ord=[];
  R.slice().sort((a,b)=>fwT(a.s)-fwT(b.s)).forEach(r=>{const k=cdKey(r.cd)||'?'+r.cd;if(!M[k]){M[k]={k,n:r.cd,h:0,q:0,g:'',last:''};ord.push(k)}const x=M[k];x.h+=+r.hm||0;x.q+=+r.q||0;x.g=x.g||mcGrp(r.may);x.last=r.e>x.last?r.e:x.last});
@@ -1854,9 +1858,9 @@ function fwBox(o,p,ed){if(p.src==='ngoai'||!p.dwg)return '';const f=fwSum(p.dwg)
  <div class="scroll"><table class="stack"><thead><tr><th>Công đoạn</th><th class="n">Tổng giờ máy</th><th class="n">Số chiếc</th><th class="n">Phút / chiếc</th></tr></thead><tbody>${f.L.map(x=>`<tr><td>${esc(x.n)}${x.k[0]==='?'?' <small class="warn">không có trong danh mục công đoạn</small>':''}</td><td class="n">${(Math.round(x.h*100)/100).toString().replace('.',',')}</td><td class="n">${x.q}</td><td class="n">${isLot(x.k)?'<small class="mute">theo lô</small>':pm(x)}</td></tr>`).join('')}</tbody></table></div>
  ${ed?`<button class="sm pri" data-a="fwfill" data-o="${o.id}" data-p="${p.id}" style="margin-top:6px">Điền giờ thật vào báo giá</button>`:''}
  <p class="hint" style="margin:6px 0 0">Giờ Faceworks đã gồm cả thời gian gá, nên khi điền thì giờ gá = 0, phút/chiếc = tổng giờ ÷ số chiếc. Lập trình bỏ qua vì mã cũ đã có chương trình. Nguội, QC Faceworks ghi gần 0 giờ nên giữ nguyên số đang có.</p></div>`}
-Act.fwfill=d=>{const o=OB(d.o),p=PB(o,d.p),f=fwSum(p.dwg);if(!f)return;const keep=p.ops.filter(x=>x.k==='tn'||isLot(x.k)&&x.k!=='cam');
+Act.fwfill=d=>{const o=OB(d.o),p=PB(o,d.p),f=fwSum(p.dwg);if(!f)return;const keep=p.ops.filter(x=>x.k==='tn'||x.k==='khac'||isLot(x.k)&&x.k!=='cam');
  const nu=f.L.filter(x=>x.k[0]!=='?'&&!isLot(x.k)&&x.q>0).map(x=>{const y={k:x.k,s:0,m:Math.round(x.h*60/x.q*2)/2,fw:1};if(CDG[x.k]==='p30')y.g=['p40','p30','pvn'].includes(x.g)?x.g:'p30';return y});
- const lot=keep.filter(x=>x.k!=='tn'),tn=keep.filter(x=>x.k==='tn');
+ const lot=keep.filter(x=>x.k!=='tn'&&x.k!=='khac'),tn=keep.filter(x=>x.k==='tn'||x.k==='khac');
  lot.forEach(x=>{if(!nu.some(y=>y.k===x.k))nu.push(x)});p.ops=nu.concat(tn);
  if(o.ap&&o.st!=='run'){o.ap=null;o.sub=0;if(o.st==='ch')o.st='bg'}ok('Đã điền giờ thật của '+nu.filter(x=>x.fw).length+' công đoạn từ Faceworks')};
 /* bảng giờ chuẩn trong Phân quyền & cài đặt */
@@ -3267,7 +3271,7 @@ function rMa(){const el=$('v-ma');if(!el)return;if(!can('ma')){el.innerHTML='<di
  <div class="scroll" style="max-height:70vh"><table class="lines stack"><thead><tr><th>TT</th><th>Ngày nhận</th><th>Mã KH</th><th>Mã sản phẩm</th><th>Tên hàng</th><th>ĐVT</th><th>Vật liệu</th><th class="n">SL</th><th>Ngày giao</th><th>Ghi chú</th><th>Bản vẽ</th></tr></thead><tbody>
  ${L.slice(0,800).map((x,i)=>`<tr${x.sub?' style="background:var(--bg)"':''}><td>${i+1}</td><td>${x.nh?dvn(x.nh):''}</td><td>${esc(x.mk)}</td><td class="code">${esc(x.ma)}</td><td>${x.sub?'↳ ':''}${esc(x.n)}</td><td>${esc(x.dvt)}</td><td>${esc(x.mat)}</td><td class="n">${x.q||''}</td><td>${x.due?dvn(x.due):''}</td><td>${x.sub?'':`<input data-c="manote" data-o="${x.o.id}" data-p="${x.p.id}" value="${esc(x.gc)}" style="min-width:120px">`}</td>
  <td>${x.sub?'':`${x.bv.map(b=>`<button class="sm" data-a="dopen" data-d="${b.id}" style="margin:2px">${esc(b.name)}</button>`).join('')}
- ${x.ok?tag('Đã chuyển SX '+dvn(x.ok.d),'good'):`<input type="file" id="maF_${x.p.id}" multiple accept=".pdf,image/*,.dwg,.dxf,.step,.stp,.igs,.iges,.x_t,.sldprt,.sldasm,.zip" style="max-width:170px"><button class="sm" data-a="maup" data-o="${x.o.id}" data-p="${x.p.id}">Tải lên</button>${x.bv.length?` <button class="sm pri" data-a="maok" data-o="${x.o.id}" data-p="${x.p.id}">Có bản vẽ, chuyển sản xuất</button>`:''}`}`}</td></tr>`).join('')||'<tr><td colspan="11" class="mute">Chưa có mã hàng nào.</td></tr>'}</tbody></table></div>
+ ${x.ok?tag('Đã chuyển SX '+dvn(x.ok.d),'good'):`<input type="file" id="maF_${x.p.id}" multiple accept=".pdf,image/*,.dwg,.dxf,.step,.stp,.igs,.iges,.x_t,.sldprt,.sldasm,.slddrw,.ipt,.iam,.idw,.stl,.zip,.rar" style="max-width:170px"><button class="sm" data-a="maup" data-o="${x.o.id}" data-p="${x.p.id}">Tải lên</button>${x.bv.length?` <button class="sm pri" data-a="maok" data-o="${x.o.id}" data-p="${x.p.id}">Có bản vẽ, chuyển sản xuất</button>`:''}`}`}</td></tr>`).join('')||'<tr><td colspan="11" class="mute">Chưa có mã hàng nào.</td></tr>'}</tbody></table></div>
  ${L.length>800?'<p class="hint">Đang hiện 800 dòng đầu, lọc thêm để xem các dòng khác.</p>':''}</div>`}
 Chg.maq=(d,v)=>{MF.q=v;rMa();const e=document.querySelector('[data-c=maq]');if(e){e.focus();e.setSelectionRange(v.length,v.length)}};
 Chg.mafy=(d,v)=>{MF.y=v;rMa()};Chg.mafm=(d,v)=>{MF.m=v;rMa()};Chg.mafk=(d,v)=>{MF.k=v;rMa()};Chg.mafs=(d,v)=>{MF.st=v;rMa()};
@@ -3391,7 +3395,7 @@ function tkqBox(o,inMa){const q=o.tkq;if(!q)return '';const me=tkqMine(o)||meRk(
  h+=`<div><small class="mute">Bản vẽ sơ bộ TTPC:</small> ${D.length?D.map(btn).join(''):'<small class="mute">chưa có</small>'}</div>`;
  if(tkqCanGive()&&['cho','lam'].includes(q.st))h+=`<div style="margin-top:6px"><small><b>Giao người thiết kế</b> (tích một hay nhiều người):</small><div class="row" style="gap:10px;flex-wrap:wrap">${tkqPeople().map(n=>`<label style="font-weight:normal"><input type="checkbox" data-tkqw="${o.id}" value="${esc(n)}" ${(q.who||[]).includes(n)?'checked':''}> ${esc(n)}</label>`).join('')||'<small class="mute">Chưa có ai vai trò Thiết kế (Admin gán trong Quản trị)</small>'}
   <label style="font-weight:normal">Hạn xong <input type="date" id="tkqDue_${o.id}" value="${esc(q.due||'')}"></label><button class="sm pri" data-a="tkqgiao" data-o="${o.id}">${q.st==='cho'?'Giao việc':'Lưu người giao'}</button></div></div>`;
- if(q.st==='lam'&&(me||tkqCanGive()))h+=`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><input type="file" id="tkqF_${o.id}" multiple accept=".pdf,image/*,.dwg,.dxf,.step,.stp,.igs,.x_t,.sldprt,.sldasm,.xls,.xlsx"><button class="sm" data-a="tkqup" data-o="${o.id}">Tải bản vẽ sơ bộ</button><button class="sm pri" data-a="tkqxong" data-o="${o.id}">Xong bản vẽ sơ bộ, báo Sale</button></div>`;
+ if(q.st==='lam'&&(me||tkqCanGive()))h+=`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><input type="file" id="tkqF_${o.id}" multiple accept=".pdf,image/*,.dwg,.dxf,.step,.stp,.igs,.iges,.x_t,.sldprt,.sldasm,.slddrw,.ipt,.iam,.idw,.stl,.zip,.rar,.xls,.xlsx"><button class="sm" data-a="tkqup" data-o="${o.id}">Tải bản vẽ sơ bộ</button><button class="sm pri" data-a="tkqxong" data-o="${o.id}">Xong bản vẽ sơ bộ, báo Sale</button></div>`;
  if(q.st==='xong'&&!inMa&&sale)h+=`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap;align-items:flex-end"><button class="sm pri" data-a="tkqok" data-o="${o.id}">Khách đồng ý bản vẽ</button><input id="tkqN_${o.id}" placeholder="Khách muốn sửa gì" style="min-width:240px"><button class="sm" data-a="tkqsua" data-o="${o.id}">Khách yêu cầu sửa</button></div>`;
  if(q.st!=='ok'&&!inMa)h+=`<p class="hint" style="margin:6px 0 0">Khách chưa đồng ý bản vẽ thì chưa gửi duyệt, chưa in báo giá cho khách được.</p>`;
  if(q.st==='cho'&&!inMa&&sale)h+=`<button class="sm" data-a="tkqoff" data-o="${o.id}" style="margin-top:4px">Bỏ, khách đã có bản vẽ</button>`;
@@ -4232,11 +4236,11 @@ let tmr=null,busy=false,again=false;
 window.__SAVE=()=>{clearTimeout(tmr);tmr=setTimeout(flush,300)};
 /* 28/12/2026 (khung): quyền 3 mức Ẩn / Chỉ xem / Được làm. Ở mục "Chỉ xem": không lưu thay đổi, trả về bản cũ, báo người dùng. Máy chủ cũng chặn (khung_can_edit_tab). */
 const CE=t=>typeof ME.canEdit!=='function'||ME.canEdit(t);
-const RO=()=>{const any=a=>a.some(CE);if(view==='o')return!any(['yc','board']);if(view==='kho')return!any(['kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_gia','kv_bc','kv_gnhap','kv_tien']);
+const RO=()=>{const any=a=>a.some(CE);if(view==='o')return!any(['yc','tg','bgl','board']);if(view==='kho')return!any(['kv_tp','kv_ton','kv_yc','kv_cap','kv_nhap','kv_gia','kv_bc','kv_gnhap','kv_tien']);
  if(view==='kpi')return!any(['kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd']);const SK=window.__CS1SUBK?window.__CS1SUBK():null;if(SK&&(view==='bc'||view==='yc'||view==='dt'))return!CE(SK[view]);if(view==='bc')return!any(['bc','fw','ct']);if(view==='flow')return false;return!CE(view)};
 window.__CS1RO=RO;window.__CS1CE=CE;
 /* 28/12: ở mục "Chỉ xem" khóa luôn nút và ô nhập, chỉ chừa chuyển tab, xem, tìm, lọc, in, Excel */
-{const SA=new Set('huyds go gosub sub bcsub dtsub fwsub ksub kvsub masub tmsub ycsub kttab ktgo ktclose dlgx dopen hdview hdxls kcsv kprint ktxls mhxls mhcopy tkxls paper pre pre2 preask bbprint bgprint qtopen maopen khopen kmview kzopen kopen lgfind nread todoqt ofgo bsel bselall bselclr kvsel gobv subm bvmode close'.split(' '));
+{const SA=new Set('tgo bglf khmau huyds go gosub sub bcsub dtsub fwsub ksub kvsub masub tmsub ycsub kttab ktgo ktclose dlgx dopen hdview hdxls kcsv kprint ktxls mhxls mhcopy tkxls paper pre pre2 preask bbprint bgprint qtopen maopen khopen kmview kzopen kopen lgfind nread todoqt ofgo bsel bselall bselclr kvsel gobv subm bvmode close'.split(' '));
  const SC=new Set('bf bcy bvq cmpm dtkh dtm fwq fwqr hdf hiq kM kmon kvmon kvq khf khq lgf mafk mafm mafs mafy maq mcmon qfq qfs rgmmon tpq ktf ctq sel all'.split(' '));
  const no=e=>{e.stopImmediatePropagation();e.preventDefault();toast('Mục này chị/anh chỉ được xem.')};
  document.addEventListener('click',e=>{if(!RO())return;const t=e.target.closest('[data-a]');if(t&&!SA.has(t.dataset.a)&&!t.closest('#tabs'))no(e)},true);
