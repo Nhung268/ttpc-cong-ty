@@ -2104,7 +2104,7 @@ const _rYcKh=rYc;rYc=function(){
  const sel=$('nC');if(sel){sel.innerHTML=S.cust.map(c=>`<option value="${esc(c.k)}">${esc(c.k+' · '+c.n)}${khTn(c)?' (tiềm năng)':''}</option>`).join('');
   if(canKh())sel.insertAdjacentHTML('afterend','<button class="sm" data-a="khnew" data-from="yc" style="margin-top:4px">+ Khách mới</button>');
   if(window._ycPick){sel.value=window._ycPick;if(window._ycCt&&$('nCt'))$('nCt').value=window._ycCt;window._ycPick=null;window._ycCt=null}}};
-function ycTabs(){return `<div class="row" style="gap:6px;margin-bottom:10px"><button class="${ycSub==='yc'?'pri':''}" data-a="ycsub" data-s="yc">Yêu cầu & báo giá</button><button class="${ycSub==='kh'?'pri':''}" data-a="ycsub" data-s="kh">Khách hàng (${S.cust.length})</button></div>`}
+function ycTabs(){return `<div class="row" style="gap:6px;margin-bottom:10px"><button class="${ycSub==='yc'?'pri':''}" data-a="ycsub" data-s="yc">Yêu cầu khách hàng</button><button class="${ycSub==='kh'?'pri':''}" data-a="ycsub" data-s="kh">Khách hàng (${S.cust.length})</button></div>`}
 Act.ycsub=d=>{ycSub=d.s;rerender()};
 
 /* --- mục nhỏ Khách hàng --- */
