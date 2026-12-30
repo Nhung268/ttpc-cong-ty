@@ -910,7 +910,7 @@ let kYtP='';
 function kYt(){const me=kPP(S.me),sx=['gdsx','qlsx','gd','admin'].includes(meRk()),lk=kLocked();
  const L=KP().ppl.filter(p=>sx||(me&&(p===me||(me.tbp&&kLeadOf(p)===me))));if(!L.some(p=>p.n===kYtP))kYtP=L[0]?L[0].n:'';
  const p=kPP(kYtP);if(!p){$('kBody').innerHTML='<div class="panel"><p>Bạn chưa phụ trách nhận xét ai.</p></div>';return}
- const YT_TRU=ytF(p).tru,YT_CONG=ytF(p).cong,ld=kLeadOf(p),canQl=(me&&ld===me)||['gd','admin'].includes(meRk())||(!ld&&sx),canSx=sx,y=kMo().yt[p.n]=kMo().yt[p.n]||{};
+ const YT_TRU=ytF(p).tru,YT_CONG=ytF(p).cong,ld=kLeadOf(p),y=kMo().yt[p.n]=kMo().yt[p.n]||{},canQl=(me&&ld===me)||['gd','admin'].includes(meRk())||(!ld&&sx)||(meRk()==='gdsx'&&!p.tbp&&!!y.ql)/* 30/12 chủ: phiếu nhân viên: GĐ SX sửa được cột Quản lý trực tiếp sau khi QLTT đã chấm; chốt tháng thì khóa (lk) */,canSx=sx;
  const col=(w,ok)=>{const e=y[w]||{t:{},c:{}};return YT_TRU.map((it,i)=>`<td><select data-c="kyt" data-w="${w}" data-i="${i}" data-k="t" ${ok&&!lk?'':'disabled'} style="min-width:150px"><option value="0" title="${esc(it[5]||'')}">Đạt (0)</option><option value="1" ${e.t[i]==1?'selected':''}>${esc(it[1])} (${it[2]})</option><option value="2" ${e.t[i]==2?'selected':''}>${esc(it[3])} (${it[4]})</option></select></td>`)};
  const hideSx=false,qc=col('ql',canQl),sc=hideSx?YT_TRU.map(()=>''):col('sx',canSx),yy=kYT(p);
  $('kBody').innerHTML=`<div class="panel"><div class="row sp"><h2 style="margin:0">Phiếu ý thức · ${{nv:'Nhân viên',nvqc:'Nhân viên QC',tbp:'Trưởng bộ phận',tbpqc:'Trưởng bộ phận QC'}[(p.tbp?'tbp':'nv')+(p.bp==='QC'?'qc':'')]}</h2><select data-c="kytp" style="max-width:260px">${L.map(x=>`<option ${x.n===kYtP?'selected':''}>${esc(x.n)}</option>`).join('')}</select></div>
