@@ -150,6 +150,7 @@ th input[type=checkbox]{margin:0 6px 0 0!important;vertical-align:middle;min-hei
 <section id="v-ct" hidden></section>
 <section id="v-kpi" hidden></section>
 <section id="v-dm" hidden></section>
+<section id="v-dmkh" hidden></section>
 <section id="v-fw" hidden></section>
 <section id="v-kho" hidden></section>
 <section id="v-flow" hidden></section>
@@ -297,8 +298,8 @@ function route(){const h=location.hash.slice(1);
  if(view==='o'&&!can('o_tq'))view=TABS.map(t=>t[0]).find(canV)||'flow';
  $('tabs').innerHTML=TABS.filter(t=>canV(t[0])).map(t=>`<button data-a="go" data-v="${t[0]}" aria-current="${view===t[0]}">${t[1]}</button>`).join('')+(view==='o'?`<button aria-current="true">${esc(cur.oc||cur.code)}</button>`:'');
  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+view);
- head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn(),dm:()=>rDm(),tg:()=>rTg(),bgl:()=>rBgl()})[view]()}
-function rerender(){head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn(),dm:()=>rDm(),tg:()=>rTg(),bgl:()=>rBgl()})[view]()}
+ head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn(),dm:()=>rDm(),dmkh:()=>rDmkh(),tg:()=>rTg(),bgl:()=>rBgl()})[view]()}
+function rerender(){head();({board:rBoard,o:rO,yc:rYc,toi:rToi,bc:rBc,may:rMay,qc:rQc,gh:rGh,kt:rKt,dt:rDt,ct:rCt,kpi:rKpiN,flow:rFlow,perm:rPerm,fw:rFw,kho:rKho,tm:()=>rTm(),ma:()=>rMa(),qtcn:()=>rQtcn(),dm:()=>rDm(),dmkh:()=>rDmkh(),tg:()=>rTg(),bgl:()=>rBgl()})[view]()}
 function head(){const run=S.O.filter(o=>o.st==='run'&&stage(o)!=='xong');
  $('kpi').innerHTML=isMgr()?[[S.O.filter(o=>['yc','bg','ch'].includes(o.st)).length,'báo giá đang mở'],[run.length,'đơn đang làm'],[run.filter(late).length,'đơn trễ hạn'],[fmT(S.O.reduce((a,o)=>a+debt(o),0)),'khách còn nợ']].map(k=>`<div><b>${k[0]}</b>${k[1]}</div>`).join(''):'';
  const n=S.notif.filter(x=>x.to===S.me&&!x.read).length;$('bell').textContent='Thông báo'+(n?' · '+n:'');$('bell').style.background=n?'#ffd84a':'#fff';$('bell').style.borderColor=n?'#ffd84a':'#fff';
@@ -4299,6 +4300,59 @@ function khacCell(o,p,x,k,dis,gia){const it=x.it||(x.it=[]),A=j=>`data-o="${o.id
   S.O.push(n);save();$('dlg').close();ok('Đã tạo '+n.code+'. Chị bấm "Khách chốt → Chuyển thành đơn hàng" để điền PO và ngày giao.');sub='bg';location.hash='o-'+n.id};
  const _rb=rBoard;rBoard=function(){_rb.apply(this,arguments);if(!isCom())return;const v=$('v-board');if(!v||v.querySelector('[data-a=tdnew]'))return;const b=v.querySelector('[data-a=reord]')||v.querySelector('[data-a=pobd]')||v.querySelector('[data-a=bbmulti]');if(b)b.insertAdjacentHTML('afterend','<button class="pri" data-a="tdnew" style="margin-left:8px">Tạo đơn hàng</button>')};
 }
+
+/* ===== 30/12/2026 (owner): tab riêng "Khách hàng & NCC" của CS1 (khách và NCC tách theo phân hệ, không dùng chung).
+   Khách: danh sách cũ (trước nằm ở Yêu cầu › Khách hàng). NCC: S.ncc lưu cs1_cfg k='ncc'. Quyền tab 'dmkh'. ===== */
+{
+ {const i=TABS.findIndex(t=>t[0]==='dm');TABS.splice(i+1,0,['dmkh','Khách hàng & NCC'])}
+ {const i=AREAS.findIndex(a=>a[0]==='dm');AREAS.splice(i+1,0,['dmkh','Danh mục khách hàng & NCC'])}
+ if(!S.dmkhV1){Object.keys(S.perm||{}).forEach(r=>{const a=S.perm[r];if(Array.isArray(a)&&(a.includes('yc_kh')||a.includes('yc')||a.includes('dm'))&&!a.includes('dmkh'))a.push('dmkh')});S.dmkhV1=1;try{save()}catch(e){}}
+ if(!Array.isArray(S.ncc))S.ncc=[];
+ /* bỏ mục con Khách hàng trong tab Yêu cầu */
+ const _yt=ycTabs;ycTabs=function(){ycSub='yc';return ''};
+ let KS='kh',NF={q:'',nh:'',off:false};
+ const NHOM=['Vật liệu, phôi','Thuê ngoài gia công','Mạ, anot, nhiệt, sơn','Dao cụ, đồ gá','Thiết bị, linh kiện','Vận chuyển','Khác'];
+ const canN=()=>typeof window.__CS1CE==='function'?window.__CS1CE('dmkh')&&can('dmkh'):can('dmkh')&&['admin','gd','gdsx','qlsx','mh','kho','tlgd'].includes(meRk());
+ const nn=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+ const used=()=>{const m=new Map();const add=(x,src)=>{x=String(x||'').trim();if(!x)return;const k=nn(x);if(!m.has(k))m.set(k,{n:x,src})};
+  S.O.forEach(o=>o.parts.forEach(p=>{add(p.ncc,'Thuê ngoài');(p.ops||[]).forEach(x=>add(x.ncc,'Thuê ngoài'))}));
+  try{((S.cfg.tnCat)||[]).forEach(e=>add(e.ncc,'Danh mục thuê ngoài'))}catch(e){}
+  try{Object.values(S.kv||{}).forEach(v=>(Array.isArray(v)?v:[]).forEach(r=>add(r&&r.ncc,'Kho')))}catch(e){}
+  return [...m.values()]};
+ function nccHtml(){const ed=canN(),q=nn(NF.q),L=S.ncc.map((x,i)=>({x,i})).filter(({x})=>(NF.off||!x.nghi)&&(!NF.nh||x.nh===NF.nh)&&(!q||nn([x.k,x.n,x.mst,x.ct,x.sdt,x.hang].join(' ')).includes(q)));
+  const have=new Set(S.ncc.map(x=>nn(x.n))),nu=used().filter(u=>!have.has(nn(u.n)));
+  const I=(i,f,v,w,ph)=>`<input data-c="nccf" data-i="${i}" data-f="${f}" value="${esc(v||'')}" ${ph?`placeholder="${ph}"`:''} style="${w?'width:'+w+'px':'min-width:140px'}" ${ed?'':'disabled'}>`;
+  return `<div class="panel"><div class="row sp"><h2 style="margin:0">Nhà cung cấp CS1 (${S.ncc.filter(x=>!x.nghi).length})</h2><div class="row" style="gap:6px">${ed?`<button class="pri" data-a="nccadd">+ NCC mới</button><button data-a="nccmau">Tải file mẫu Excel</button><label class="btn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:1px solid var(--line);padding:6px 10px">Nhập NCC từ Excel<input type="file" id="nccF" accept=".xlsx" style="display:none"></label>`:''}<button data-a="nccxls">Tải Excel</button></div></div>
+  <p class="hint">Danh sách nhà cung cấp riêng của CS1: vật liệu phôi, thuê ngoài gia công, mạ, nhiệt, dao cụ… ${ed?'Sửa trực tiếp trong bảng, web tự lưu. NCC không dùng nữa thì tích "Ngừng", không xóa để giữ lịch sử.':'Bạn chỉ xem.'}</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0"><input data-c="nccq" placeholder="Tìm tên, mã, MST, người liên hệ" value="${esc(NF.q)}" style="min-width:240px"><select data-c="nccnh"><option value="">Mọi nhóm hàng</option>${NHOM.map(n=>`<option ${NF.nh===n?'selected':''}>${n}</option>`).join('')}</select><label class="row" style="gap:4px;font-weight:400"><input type="checkbox" data-c="nccoff" ${NF.off?'checked':''}> Hiện cả NCC đã ngừng</label></div>
+  ${ed&&nu.length?`<div class="hint" style="background:#fff8e1;padding:8px 10px;border-radius:6px">Có ${nu.length} tên NCC đã dùng trong đơn, kho nhưng chưa có trong danh sách: ${nu.slice(0,8).map(u=>esc(u.n)).join(', ')}${nu.length>8?'…':''} <button class="sm" data-a="nccused">Thêm tất cả vào danh sách</button></div>`:''}
+  <div class="scroll" style="max-height:65vh"><table class="lines"><thead><tr><th>TT</th><th>Mã NCC</th><th>Tên nhà cung cấp</th><th>Nhóm hàng</th><th>Hàng cung cấp</th><th>Mã số thuế</th><th>Địa chỉ</th><th>Người liên hệ</th><th>SĐT</th><th>Email</th><th>Có HĐ VAT</th><th>Ghi chú</th><th>Ngừng</th></tr></thead><tbody>
+  ${L.map(({x,i},t)=>`<tr${x.nghi?' style="opacity:.55"':''}><td class="c">${t+1}</td><td>${I(i,'k',x.k,90)}</td><td>${I(i,'n',x.n,0)}</td><td><select data-c="nccf" data-i="${i}" data-f="nh" style="min-width:170px" ${ed?'':'disabled'}><option value=""></option>${NHOM.map(n=>`<option ${x.nh===n?'selected':''}>${n}</option>`).join('')}</select></td><td>${I(i,'hang',x.hang,0,'vd SKD11, S45C')}</td><td>${I(i,'mst',x.mst,120)}</td><td>${I(i,'dc',x.dc,0)}</td><td>${I(i,'ct',x.ct,120)}</td><td>${I(i,'sdt',x.sdt,110)}</td><td>${I(i,'mail',x.mail,150)}</td><td class="c"><input type="checkbox" data-c="nccb" data-i="${i}" data-f="vat" ${x.vat?'checked':''} ${ed?'':'disabled'}></td><td>${I(i,'gc',x.gc,0)}</td><td class="c"><input type="checkbox" data-c="nccb" data-i="${i}" data-f="nghi" ${x.nghi?'checked':''} ${ed?'':'disabled'}></td></tr>`).join('')||'<tr><td colspan="13" class="mute">Chưa có nhà cung cấp nào.</td></tr>'}</tbody></table></div></div>`}
+ window.rDmkh=function(){const v=$('v-dmkh');if(!v)return;if(!can('dmkh')){v.innerHTML='<div class="panel">Bạn chưa được xem mục này.</div>';return}
+  v.innerHTML=`<div class="row" style="gap:6px;margin-bottom:10px"><button class="${KS==='kh'?'pri':''}" data-a="dmks" data-s="kh">Khách hàng (${S.cust.length})</button><button class="${KS==='ncc'?'pri':''}" data-a="dmks" data-s="ncc">Nhà cung cấp (${S.ncc.filter(x=>!x.nghi).length})</button></div>`+(KS==='kh'?khList():nccHtml())};
+ Act.dmks=d=>{KS=d.s;rDmkh()};
+ const nccCode=()=>{let m=0;S.ncc.forEach(x=>{const r=/^NCC-(\d+)$/.exec(x.k||'');if(r)m=Math.max(m,+r[1])});return 'NCC-'+String(m+1).padStart(3,'0')};
+ Act.nccadd=()=>{if(!canN())return;S.ncc.unshift({k:nccCode(),n:'',nh:'',d:today,by:S.me});NF.q='';NF.nh='';save();rDmkh();const e=document.querySelector('[data-c="nccf"][data-f="n"]');if(e)e.focus()};
+ Act.nccused=()=>{if(!canN())return;const have=new Set(S.ncc.map(x=>nn(x.n)));let n=0;used().forEach(u=>{if(have.has(nn(u.n)))return;have.add(nn(u.n));S.ncc.push({k:nccCode(),n:u.n,nh:/thuê ngoài/i.test(u.src)?'Thuê ngoài gia công':'',gc:'Lấy từ '+u.src,d:today,by:S.me});n++});save();ok('Đã thêm '+n+' NCC');rDmkh()};
+ Chg.nccf=(d,v)=>{if(!canN())return;const x=S.ncc[+d.i];if(!x)return;x[d.f]=String(v||'').trim();save()};
+ Chg.nccb=(d,v,t)=>{if(!canN())return;const x=S.ncc[+d.i];if(!x)return;const el=document.querySelector(`[data-c="nccb"][data-i="${d.i}"][data-f="${d.f}"]`);x[d.f]=el?el.checked:!!v;save();rDmkh()};
+ Chg.nccq=(d,v)=>{NF.q=v;rDmkh();const e=document.querySelector('[data-c=nccq]');if(e){e.focus();e.setSelectionRange(v.length,v.length)}};
+ Chg.nccnh=(d,v)=>{NF.nh=v;rDmkh()};Chg.nccoff=(d,v)=>{const el=document.querySelector('[data-c=nccoff]');NF.off=el?el.checked:!!v;rDmkh()};
+ const COLS=[['k','Mã NCC'],['n','Tên nhà cung cấp'],['nh','Nhóm hàng'],['hang','Hàng cung cấp'],['mst','Mã số thuế'],['dc','Địa chỉ'],['ct','Người liên hệ'],['sdt','SĐT'],['mail','Email'],['vat','Có HĐ VAT (Có/Không)'],['gc','Ghi chú']];
+ const XT='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+ Act.nccmau=()=>khDownload(new Blob([xlsxMake([COLS.map(c=>c[1]),['','VD: Công ty TNHH Thép ABC','Vật liệu, phôi','SKD11, S45C','0101234567','KCN Quang Minh, Hà Nội','Mr Nam','0912345678','nam@abc.vn','Có','Xóa dòng ví dụ']])],{type:XT}),'mau-nha-cung-cap-CS1.xlsx');
+ Act.nccxls=()=>khDownload(new Blob([xlsxMake([COLS.map(c=>c[1]).concat(['Ngừng']),...S.ncc.map(x=>COLS.map(c=>c[0]==='vat'?(x.vat?'Có':'Không'):x[c[0]]||'').concat([x.nghi?'Ngừng':'']))])],{type:XT}),'nha-cung-cap-CS1-'+today+'.xlsx');
+ document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='nccF')return;const f=t.files&&t.files[0];if(!f||!canN())return;
+  try{const rows=xlRows(await unzipXlsx(await f.arrayBuffer()));const hi=rows.findIndex(r=>Object.values(r).some(v=>/tên nhà cung cấp|^tên ncc|^tên$/i.test(String(v).trim())));if(hi<0){toast('File không có cột "Tên nhà cung cấp". Chị dùng file mẫu nhé.');return}
+   const H=rows[hi],col={};COLS.forEach(([k,l])=>{const c=Object.keys(H).find(c=>nn(H[c]).startsWith(nn(l.split(' (')[0])));if(c)col[k]=c});
+   const by=new Map(S.ncc.map(x=>[nn(x.n),x]));let a=0,u=0;
+   rows.slice(hi+1).forEach(r=>{const n=String(r[col.n]||'').trim();if(!n||/^vd:/i.test(n))return;const o={};COLS.forEach(([k])=>{if(col[k]&&k!=='n'){const v=String(r[col[k]]||'').trim();if(v)o[k]=k==='vat'?/^c/i.test(v):v}});
+    const x=by.get(nn(n));if(x){Object.assign(x,o);u++}else{const y=Object.assign({k:o.k||nccCode(),n,d:today,by:S.me},o);S.ncc.push(y);by.set(nn(n),y);a++}});
+   save();ok('Đã thêm '+a+' NCC mới, cập nhật '+u+' NCC');rDmkh()}catch(err){toast('Không đọc được file Excel này')}finally{t.value=''}});
+ /* ô nhập NCC ở chỗ khác gợi ý từ danh sách */
+ const dl=()=>{let d=$('cs1NccDl');if(!d){d=document.createElement('datalist');d.id='cs1NccDl';document.body.appendChild(d)}d.innerHTML=S.ncc.filter(x=>!x.nghi&&x.n).map(x=>`<option value="${esc(x.n)}">`).join('')};
+ new MutationObserver(()=>{const L=document.querySelectorAll('input[data-f="ncc"]:not([list]),input[id*="ncc" i]:not([list]):not([type=file])');if(!L.length)return;dl();L.forEach(i=>{if(i.id!=='nccF')i.setAttribute('list','cs1NccDl')})}).observe(document.body,{childList:true,subtree:true});
+}
 /* ===== 30/12/2026 (owner): ô ngày hiện dd/mm/yyyy (trình duyệt tiếng Anh tự hiện mm/dd/yyyy).
    Mỗi input[type=date] được che bằng 1 ô chữ dd/mm/yyyy + nút lịch; giá trị thật vẫn nằm ở ô date (yyyy-mm-dd), sự kiện change/input giữ nguyên. ===== */
 (function(){
@@ -4333,6 +4387,7 @@ S.O=R.don.map(r=>r.data);
 S.cust=R.cust;S.hist=(R.cfg.hist||[]).filter(h=>!h.old).concat(R.cfg.histOld||[]);
 if(R.cfg.cfg)S.cfg=Object.assign(S.cfg,R.cfg.cfg);
 if(R.cfg.mc)S.mc=R.cfg.mc;
+S.ncc=Array.isArray(R.cfg.ncc)?R.cfg.ncc:[]; /* 30/12: NCC riêng của CS1 */
 S.staff=R.staff;S.me=ME.ho_ten;
 if(!S.staff.some(s=>s.n===S.me))S.staff.push({n:S.me,rk:ME.role,ca:'Ca ngày',on:true,rate:0,ma:ME.ma_hs});
 S.staff.find(s=>s.n===S.me).rk=ME.role;
@@ -4383,7 +4438,7 @@ R.khRows.forEach(r=>snap.K.set(r.k,J(r.data)));
 const HV={hist:()=>S.hist.filter(h=>!h.old),histOld:()=>S.hist.filter(h=>h.old)};
 snap.TM=J(S.tm);snap.KV={};{const g=kvGet();Object.entries(g).forEach(([k,v])=>snap.KV[k]={j:J(v),d:JSON.parse(J(v)),v:KVR[k]?KVR[k].version:null})}
 /* 28/12: so với bản đã gộp mặc định trên máy, để mở trang không tự ghi lại cài đặt */
-snap.C={cfg:J(S.cfg),mc:J(S.mc),hist:J(HV.hist()),histOld:J(HV.histOld())};
+snap.C={ncc:J(S.ncc),cfg:J(S.cfg),mc:J(S.mc),hist:J(HV.hist()),histOld:J(HV.histOld())};
 const maOf=n=>(S.staff.find(s=>s.n===n)||{}).ma;
 let tmr=null,busy=false,again=false;
 window.__SAVE=()=>{clearTimeout(tmr);tmr=setTimeout(flush,300)};
@@ -4393,7 +4448,7 @@ const RO=()=>{const any=a=>a.some(CE);if(view==='o')return!any(['yc','tg','bgl',
  if(view==='kpi')return!any(['kpi','kpi_bd','kpi_dl','kpi_xet','kpi_yt','kpi_cd']);const SK=window.__CS1SUBK?window.__CS1SUBK():null;if(SK&&(view==='bc'||view==='yc'||view==='dt'))return!CE(SK[view]);if(view==='bc')return!any(['bc','fw','ct']);if(view==='flow')return false;return!CE(view)};
 window.__CS1RO=RO;window.__CS1CE=CE;
 /* 28/12: ở mục "Chỉ xem" khóa luôn nút và ô nhập, chỉ chừa chuyển tab, xem, tìm, lọc, in, Excel */
-{const SA=new Set('tgo bglf khmau huyds go gosub sub bcsub dtsub fwsub ksub kvsub masub tmsub ycsub kttab ktgo ktclose dlgx dopen hdview hdxls kcsv kprint ktxls mhxls mhcopy tkxls paper pre pre2 preask bbprint bgprint qtopen maopen khopen kmview kzopen kopen lgfind nread todoqt ofgo bsel bselall bselclr kvsel gobv subm bvmode close'.split(' '));
+{const SA=new Set('dmks nccxls tgo bglf khmau huyds go gosub sub bcsub dtsub fwsub ksub kvsub masub tmsub ycsub kttab ktgo ktclose dlgx dopen hdview hdxls kcsv kprint ktxls mhxls mhcopy tkxls paper pre pre2 preask bbprint bgprint qtopen maopen khopen kmview kzopen kopen lgfind nread todoqt ofgo bsel bselall bselclr kvsel gobv subm bvmode close'.split(' '));
  const SC=new Set('bf bcy bvq cmpm dtkh dtm fwq fwqr hdf hiq kM kmon kvmon kvq khf khq lgf mafk mafm mafs mafy maq mcmon qfq qfs rgmmon tpq ktf ctq sel all'.split(' '));
  const no=e=>{e.stopImmediatePropagation();e.preventDefault();toast('Mục này chị/anh chỉ được xem.')};
  document.addEventListener('click',e=>{if(!RO())return;const t=e.target.closest('[data-a]');if(t&&!SA.has(t.dataset.a)&&!t.closest('#tabs'))no(e)},true);
@@ -4439,8 +4494,8 @@ async function flush(){if(busy){again=true;return}busy=true;
    const{error:e2}=await sb.from('khung_customer').upsert(row,{onConflict:'ma'});
    if(!e2&&!c.ma){c.ma=ma;snap.K.set(c.k,'');__SAVE()}}
   /* cấu hình chung */
-  for(const k of ['cfg','mc','hist','histOld']){const v=HV[k]?HV[k]():S[k],j=J(v);if(snap.C[k]===j)continue;
-   if(k!=='hist'&&ME.role!=='admin'&&!CE('perm')&&!((k==='cfg'||k==='mc')&&CE('dm')))continue;/* 29/12: tab Danh mục & giá (dm) được lưu cfg + danh sách máy *//* cài đặt chung: chỉ Admin hoặc người được làm mục Phân quyền & cài đặt */
+  for(const k of ['cfg','mc','hist','histOld','ncc']){const v=HV[k]?HV[k]():S[k],j=J(v);if(snap.C[k]===j)continue;
+   if(k!=='hist'&&ME.role!=='admin'&&!CE('perm')&&!((k==='cfg'||k==='mc')&&CE('dm'))&&!(k==='ncc'&&CE('dmkh')))continue;/* 29/12: tab Danh mục & giá (dm) được lưu cfg + danh sách máy *//* cài đặt chung: chỉ Admin hoặc người được làm mục Phân quyền & cài đặt */
    const{error}=await sb.from('cs1_cfg').upsert({k,data:v});if(!error)snap.C[k]=j;else toast('Chưa lưu được '+k+': '+error.message)}
   /* Thương mại: chỉ Admin/TGĐ (máy chủ chặn người khác) */
   if(can('tm_all')){const j=J(S.tm);if(snap.TM!==j){const{error}=await sb.from('cs1_tm').upsert({k:'tm',data:S.tm});if(!error)snap.TM=j;else toast('Chưa lưu được Thương mại: '+error.message)}}
