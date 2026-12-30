@@ -4276,6 +4276,51 @@ function khacCell(o,p,x,k,dis,gia){const it=x.it||(x.it=[]),A=j=>`data-o="${o.id
   const td=tr&&tr.lastElementChild;if(td&&!td.querySelector('.bvcu'))td.insertAdjacentHTML('afterbegin',`<div class="bvcu">${tag('Dùng bản vẽ cũ '+x.p.bvCu,'good')}</div>`)})};
 }
 
+/* ===== 30/12/2026 (owner): nút "Tạo đơn hàng" trên Bảng đơn hàng: nhập đơn trực tiếp (khách gửi PO, đã biết giá), không qua Tính giá / Báo giá.
+   Tạo phiếu st 'ch' (đã duyệt theo giá nhập), mở phiếu để Sale bấm Khách chốt như thường (mã hàng web tự sinh lúc chốt). ===== */
+{let TD={k:'',ct:'',po:'',due:'',L:[]};
+ const blank=()=>({kh:'',n:'',mat:'',q:1,g:0,dvt:'Cái'});
+ const draw=()=>{const b=$('dlgBody');if(!b)return;const M=(S.cfg.mat||[]).map(m=>m.k);
+  b.innerHTML=`<h2 style="margin-top:0">Tạo đơn hàng</h2><p class="hint" style="margin-top:0">Dùng khi khách gửi đơn và giá đã biết, không cần tính giá, báo giá. Lưu xong web mở phiếu để chị bấm "Khách chốt → Chuyển thành đơn hàng" (điền PO, ngày giao, mã hàng tự sinh). Khách đặt lại mã cũ thì dùng nút "Khách đặt lại đơn cũ".</p>
+  <div class="grid"><div><label>Khách *</label><select id="tdK"><option value="">Chọn khách…</option>${S.cust.map(c=>`<option value="${c.k}" ${TD.k===c.k?'selected':''}>${esc(c.k+' · '+c.n)}</option>`).join('')}</select></div><div><label>Người liên hệ</label><input id="tdCt" value="${esc(TD.ct)}"></div><div><label>Khách cần hàng trước</label><input id="tdDue" type="date" value="${esc(TD.due)}"></div></div>
+  <div class="scroll" style="margin-top:8px"><table class="lines"><thead><tr><th>TT</th><th>Mã bản vẽ khách</th><th>Tên hàng *</th><th>Vật liệu</th><th>ĐVT</th><th>Số lượng</th><th>Đơn giá (đ) *</th><th>Thành tiền</th><th></th></tr></thead><tbody>
+  ${TD.L.map((r,i)=>`<tr><td class="c">${i+1}</td><td><input class="tdF" data-i="${i}" data-f="kh" value="${esc(r.kh)}" style="width:140px"></td><td><input class="tdF" data-i="${i}" data-f="n" value="${esc(r.n)}" style="min-width:200px"></td><td><input class="tdF" data-i="${i}" data-f="mat" value="${esc(r.mat)}" list="tdMat" style="width:110px"></td><td><input class="tdF" data-i="${i}" data-f="dvt" value="${esc(r.dvt)}" style="width:60px"></td><td><input class="tdF" data-i="${i}" data-f="q" value="${r.q||''}" inputmode="numeric" style="width:70px"></td><td><input class="tdF vnd" data-i="${i}" data-f="g" value="${r.g?fm(r.g):''}" inputmode="numeric" style="width:120px"></td><td class="r" style="white-space:nowrap">${fm((+r.q||0)*(+r.g||0))}</td><td><button class="x" data-a="tddel" data-i="${i}" aria-label="Xóa dòng">✕</button></td></tr>`).join('')}
+  <tr><td colspan="7" class="b">Tổng (chưa VAT)</td><td class="r b">${fm(TD.L.reduce((a,r)=>a+(+r.q||0)*(+r.g||0),0))}</td><td></td></tr></tbody></table></div><datalist id="tdMat">${M.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+  <div class="row" style="gap:8px;margin-top:10px"><button data-a="tdadd">+ Thêm dòng</button><button class="pri" data-a="tdok">Lưu đơn, mở để chốt</button><button data-a="dlgx">Đóng</button></div>`};
+ Act.tdnew=()=>{TD={k:'',ct:'',due:'',L:[blank(),blank(),blank()]};openDlg('<div></div>');draw()};
+ Act.tdadd=()=>{TD.L.push(blank());draw()};Act.tddel=d=>{TD.L.splice(+d.i,1);if(!TD.L.length)TD.L.push(blank());draw()};
+ document.addEventListener('change',e=>{const t=e.target;if(!t||!$('dlgBody')||!$('dlgBody').contains(t))return;
+  if(t.id==='tdK')TD.k=t.value;else if(t.id==='tdCt')TD.ct=t.value;else if(t.id==='tdDue')TD.due=t.value;
+  else if(t.classList.contains('tdF')){const r=TD.L[+t.dataset.i],f=t.dataset.f;if(!r)return;r[f]=f==='g'?num(t.value):f==='q'?(+String(t.value).replace(/\D/g,'')||0):t.value;if(f==='g'||f==='q')draw()}});
+ Act.tdok=()=>{const L=TD.L.filter(r=>r.n.trim()||r.kh.trim());if(!TD.k){toast('Chọn khách');return}if(!L.length){toast('Nhập ít nhất 1 dòng hàng');return}
+  if(L.some(r=>!r.n.trim()||!(+r.q)||!(+r.g))){toast('Mỗi dòng cần tên hàng, số lượng và đơn giá');return}
+  const n={id:uid('o'),code:qNo(TD.k),cust:TD.k,ct:TD.ct||'',mg:S.cfg.mg,due:TD.due||'',need:'Đơn tạo trực tiếp, không qua báo giá',st:'ch',created:today,parts:[],jobs:[],qc:[],ships:[],pays:[],docs:[],qWho:[],note:'',qBy:S.me,by:S.me,ap:{by:S.me,d:today,nhanh:1},sent:today,nhanh:1};
+  L.forEach(r=>n.parts.push({id:uid('p'),dwg:r.kh.trim(),name:r.n.trim(),mat:r.mat.trim(),hrc:'',dvt:r.dvt||'Cái',shape:'tam',a:0,b:0,c:0,add:0,qty:+r.q,price:+r.g,ops:[],tkL:'-',matOv:0}));
+  S.O.push(n);save();$('dlg').close();ok('Đã tạo '+n.code+'. Chị bấm "Khách chốt → Chuyển thành đơn hàng" để điền PO và ngày giao.');sub='bg';location.hash='o-'+n.id};
+ const _rb=rBoard;rBoard=function(){_rb.apply(this,arguments);if(!isCom())return;const v=$('v-board');if(!v||v.querySelector('[data-a=tdnew]'))return;const b=v.querySelector('[data-a=reord]')||v.querySelector('[data-a=pobd]')||v.querySelector('[data-a=bbmulti]');if(b)b.insertAdjacentHTML('afterend','<button class="pri" data-a="tdnew" style="margin-left:8px">Tạo đơn hàng</button>')};
+}
+/* ===== 30/12/2026 (owner): ô ngày hiện dd/mm/yyyy (trình duyệt tiếng Anh tự hiện mm/dd/yyyy).
+   Mỗi input[type=date] được che bằng 1 ô chữ dd/mm/yyyy + nút lịch; giá trị thật vẫn nằm ở ô date (yyyy-mm-dd), sự kiện change/input giữ nguyên. ===== */
+(function(){
+ const fmt=v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4):'';
+ const parse=s=>{s=String(s||'').trim();if(!s)return '';const m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/)||s.match(/^(\d{2})(\d{2})(\d{4})$/);if(!m)return null;let [_,d,mo,y]=m;if(y.length===2)y='20'+y;d=+d;mo=+mo;y=+y;
+  const dt=new Date(y,mo-1,d);if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
+ const st=document.createElement('style');st.textContent='.dvnw{position:relative;display:inline-flex;align-items:stretch;max-width:100%}.dvnw>input.dvnt{width:100%;min-width:118px;padding-right:34px}.dvnw>input[type=date]{position:absolute;right:0;top:0;width:34px;height:100%;opacity:0;padding:0;border:0;min-width:0}.dvnw>.dvnb{position:absolute;right:6px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:15px;line-height:1}';document.head.appendChild(st);
+ function wrap(inp){if(inp.dataset.dvn||!inp.parentNode)return;inp.dataset.dvn='1';const w=document.createElement('span');w.className='dvnw';const cs=inp.getAttribute('style')||'';const W=(cs.match(/width:\s*[^;]+/)||[''])[0];if(W)w.style.cssText=W;
+  const t=document.createElement('input');t.type='text';t.className='dvnt';t.placeholder='dd/mm/yyyy';t.inputMode='numeric';t.value=fmt(inp.value);t.disabled=inp.disabled;if(inp.id)t.setAttribute('aria-label',(document.querySelector('label[for="'+inp.id+'"]')||{}).textContent||'Ngày');
+  const b=document.createElement('span');b.className='dvnb';b.textContent='📅';b.setAttribute('aria-hidden','true');
+  inp.parentNode.insertBefore(w,inp);w.appendChild(t);w.appendChild(inp);w.appendChild(b);
+  inp.addEventListener('click',()=>{try{inp.showPicker()}catch(e){}});
+  const sync=()=>{t.value=fmt(inp.value);t.disabled=inp.disabled};inp.addEventListener('change',sync);inp.addEventListener('input',sync);
+  t.addEventListener('change',()=>{const v=parse(t.value);if(v===null){t.style.borderColor='#c00';t.title='Ngày không đúng, gõ dạng dd/mm/yyyy';return}t.style.borderColor='';t.title='';if(inp.value!==v){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}t.value=fmt(v)});
+  t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();t.blur()}})}
+ const scan=r=>{(r.querySelectorAll?r.querySelectorAll('input[type=date]:not([data-dvn])'):[]).forEach(wrap)};
+ const go=()=>{scan(document);new MutationObserver(ms=>{for(const m of ms)m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('input[type=date]'))wrap(n);else scan(n)})}).observe(document.body,{childList:true,subtree:true});
+  /* giá trị đặt bằng mã (vd nút Bỏ lọc) cũng hiện lại */
+  const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');Object.defineProperty(HTMLInputElement.prototype,'value',{get(){return d.get.call(this)},set(v){d.set.call(this,v);if(this.type==='date'&&this.dataset&&this.dataset.dvn){const t=this.parentNode&&this.parentNode.querySelector('input.dvnt');if(t)t.value=fmt(d.get.call(this))}},configurable:true})};
+ if(document.body)go();else document.addEventListener('DOMContentLoaded',go);
+})();
+
 /* ===== real.js: bản web thật — nối máy chủ (chạy sau mọi phần của bản mẫu, trước route) ===== */
 {
 const R=window.__R,ME=R.ME,sb=KHUNG.sb,J=x=>JSON.stringify(x);
