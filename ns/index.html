@@ -153,6 +153,7 @@ table.xl{font-size:13px}table.xl th{background:#cce3fd;border:1px solid #9bb8dd;
 /* Tiêu đề bảng: căn giữa ngang + dọc, chữ đậm (chuẩn chung các phân hệ, 29/12) */
 table:not(.nlr) thead th,table:not(.nlr):not(:has(thead)) tr:first-child>th{text-align:center!important;vertical-align:middle!important;font-weight:700!important;min-width:4.5em}
 .nlr th,tbody th{font-weight:700}
+input.srchsel{margin:0 0 4px;width:100%;max-width:420px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="../supabase.js"></script><script src="../khung-core.js"></script>
 </head><body>
@@ -2786,6 +2787,18 @@ Chg.nptImp=async(d,v,el)=>{const f=el.files&&el.files[0];if(!f)return;try{const 
  const tot=Object.values(S.npt).reduce((a,L)=>a+L.length,0);
  const box=`<div class="panel"><h2>Nhập danh sách người phụ thuộc từ Excel</h2><p class="hint">Chọn file "Danh sách đăng ký người phụ thuộc" (mỗi sheet một đơn vị, có cột Họ tên người phụ thuộc, Năm sinh, Mã số thuế, Số định danh, Quan hệ, Tên người nộp thuế). Web khớp theo tên người nộp thuế, nhập lại không bị trùng. Dòng ghi "Hủy đăng kí" sẽ thôi tính giảm trừ từ tháng sau. Hiện có <b>${tot}</b> người phụ thuộc.</p><input type="file" accept=".xlsx" data-ch="nptImp" style="width:auto">${nptLog?`<p class="box" style="margin-top:8px">${nptLog}</p>`:''}</div>`;
  const a=h.indexOf('<div class="sub">'),i=a<0?-1:h.indexOf('</div>',a);return i>=0?h.slice(0,i+6)+box+h.slice(i+6):box+h}}
+// 31/12 chị: ô chọn người dài khó tìm → mọi ô chọn có nhiều dòng (≥12) có thêm ô "Gõ tên để tìm" ngay trên, gõ không cần dấu.
+Chg.srchSel=()=>{};
+{const kd=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+ const add=sel=>{if(sel.dataset.srch||sel.id==='me'||sel.multiple||sel.options.length<12)return;sel.dataset.srch=1;
+  const ip=document.createElement('input');ip.type='search';ip.placeholder='Gõ tên hoặc mã để tìm…';ip.dataset.ch='srchSel';ip.className='srchsel';ip.setAttribute('aria-label','Tìm trong danh sách');
+  if(sel.disabled)ip.disabled=true;sel.parentNode.insertBefore(ip,sel);
+  ip.addEventListener('input',()=>{const q=kd(ip.value).trim();let hit=[];[...sel.options].forEach(o=>{const ok=!q||!o.value||kd(o.text+' '+o.value).includes(q);o.hidden=!ok;if(ok&&o.value)hit.push(o)});
+   if(q&&hit.length===1&&sel.value!==hit[0].value){sel.value=hit[0].value;sel.dispatchEvent(new Event('change',{bubbles:true}))}
+   ip.title=q?hit.length+' kết quả':''});
+  ip.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const o=[...sel.options].find(o=>!o.hidden&&o.value);if(o&&sel.value!==o.value){sel.value=o.value;sel.dispatchEvent(new Event('change',{bubbles:true}))}}})};
+ const scan=()=>document.querySelectorAll('main select, #dlg select').forEach(add);
+ let t=0;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(scan,40)}).observe(document.documentElement,{childList:true,subtree:true});setTimeout(scan,300)}
 /* ---- nhập file Excel (đọc ngay trong trình duyệt, không gửi đi đâu) ---- */
 async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
