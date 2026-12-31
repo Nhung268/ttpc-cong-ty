@@ -504,7 +504,8 @@ const addM=(v,m)=>{const d=dt(v);d.setMonth(d.getMonth()+m);return `${d.getFullY
 const addD=(v,n)=>{const d=dt(v);d.setDate(d.getDate()+n);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const months=(a,b)=>{if(!a||!b||b<a)return 0;const x=dt(a),y=dt(b);let m=(y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth();if(y.getDate()<x.getDate())m--;return Math.max(0,m)};
 const money=n=>Math.round(+n||0).toLocaleString('vi-VN');
-const num=v=>+String(v??'').replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.')||0;
+/* 31/12: số thô từ Excel (vd 6000000.5, 6E6) đọc đúng; chuỗi gõ tay kiểu 6.000.000 vẫn bỏ dấu chấm */
+const num=v=>{const t=String(v??'').trim();if(/^-?\d+(\.(\d{1,2}|\d{4,}))?([eE][-+]?\d+)?$/.test(t))return Math.round(+t)||0;if(/^-?\d{1,3}(,\d{3})+$/.test(t))return +t.replace(/,/g,'');return +t.replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.')||0};
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
 function dlg(h){$('dlgBody').innerHTML=h;$('dlg').showModal()}
 
