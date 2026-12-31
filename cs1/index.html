@@ -4235,7 +4235,7 @@ function khacCell(o,p,x,k,dis,gia){const it=x.it||(x.it=[]),A=j=>`data-o="${o.id
  Act.khadd=d=>{const {o,x}=X(d);if(!x)return;(x.it=x.it||[]).push({n:'',q:1,g:0});rerender()};
  Act.khdel=d=>{const {o,x}=X(d);if(!x)return;x.it.splice(+d.j,1);re(o);rerender()};
  Act.khmau=()=>khDownload(new Blob([xlsxMake([['Tên thiết bị, vật tư, chi tiết','Số lượng cho 1 chiếc (1 cụm)','Đơn giá (đ)','Ghi chú'],['VD: Xi lanh SMC CDQ2B20-10D','2','350000','Xóa dòng ví dụ này'],['VD: Cảm biến tiệm cận E2E-X5ME1','1','280000','']])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'mau-cong-doan-khac-CS1.xlsx');
- const nv=s=>{s=String(s==null?'':s).trim();return /^\d+(\.\d+)?$/.test(s)?parseFloat(s):num(s)};
+ const nv=s=>diNum(s);/* 31/12: đọc đúng cả "1.5" (ô số) và "350.000" (ô chữ) */
  document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('khxl'))return;const f=t.files&&t.files[0];if(!f)return;const d=t.dataset,{o,x}=X(d);if(!x)return;
   try{const rows=xlRows(await unzipXlsx(await f.arrayBuffer()));const hi=rows.findIndex(r=>Object.values(r).some(v=>/^tên/i.test(String(v).trim())));if(hi<0){toast('File không có cột "Tên". Chị dùng file mẫu nhé.');return}
    const H=rows[hi],col=re2=>Object.keys(H).find(c=>re2.test(String(H[c]).trim())),cN=col(/^tên/i),cQ=col(/số lượng|^sl/i),cG=col(/đơn giá/i);
