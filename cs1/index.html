@@ -3540,7 +3540,7 @@ Act.phuy=d=>{const o=OB(d.o),p=o&&PB(o,d.p);if(!p||!(isCom()||isMgr()))return;
  b.querySelector('.panel')?.insertAdjacentHTML('beforeend',`<h3 style="margin:14px 0 6px">Khách hủy PO từng mã</h3><div class="row" style="gap:6px;flex-wrap:wrap">${o.parts.map(p=>`<button class="sm ${p.huy?'pri':''}" data-a="phuy" data-o="${o.id}" data-p="${p.id}">${p.huy?'Bỏ hủy':'Hủy PO'} · ${esc(p.dwg||p.name||'')}</button>`).join('')}</div><p class="hint">Mã hủy PO không tính doanh thu, không nhắc giao, không nhắc xuất hóa đơn. Mã đã giao một phần thì không hủy được.</p>`)}}
 
 /* ===== 7 + 8 + 2 trên Bảng đơn hàng: dòng bảng ===== */
-const XEMHET0=['HS001','HS003'];const xemHet=()=>Array.isArray(S.cfg&&S.cfg.xemHet)?S.cfg.xemHet:XEMHET0;const isSaleOnly=()=>{const m=meS();return meRk()!=='admin'&&!xemHet().includes(m.ma||m.n)}; /* 30/12 chủ: chỉ Admin + người trong danh sách 'xem tất cả đơn' (mặc định anh Thanh HS001, anh Hai HS003) xem hết; người khác làm báo giá chỉ xem đơn mình tạo */
+const XEMHET0=['HS001','HS003','HS007'];const xemHet=()=>Array.isArray(S.cfg&&S.cfg.xemHet)?S.cfg.xemHet:XEMHET0;const isSaleOnly=()=>{const m=meS();return meRk()!=='admin'&&!xemHet().includes(m.ma||m.n)}; /* 30/12 chủ: chỉ Admin + người trong danh sách 'xem tất cả đơn' (mặc định anh Thanh HS001, anh Hai HS003) xem hết; người khác làm báo giá chỉ xem đơn mình tạo */
 const myO=o=>!isSaleOnly()||o.qBy===S.me||o.by===S.me;
 {const _m=maRows;maRows=function(){return _m().filter(r=>myO(r.o)).map(r=>{const p=r.p;
  if(p.dueP){r.due=p.dueP;r.late=!!(r.due<today&&r.dq<r.q)}
