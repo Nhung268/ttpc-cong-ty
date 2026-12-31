@@ -2799,6 +2799,37 @@ Chg.srchSel=()=>{};
   ip.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const o=[...sel.options].find(o=>!o.hidden&&o.value);if(o&&sel.value!==o.value){sel.value=o.value;sel.dispatchEvent(new Event('change',{bubbles:true}))}}})};
  const scan=()=>document.querySelectorAll('main select, #dlg select').forEach(add);
  let t=0;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(scan,40)}).observe(document.documentElement,{childList:true,subtree:true});setTimeout(scan,300)}
+// 31/12 chị: Nghỉ dài ngày (thai sản…) cho HCNS tự thêm / sửa / xóa trên web; ghi rõ nghỉ đến hết ngày và ngày đi làm lại.
+// d.den = ngày đi làm lại (giữ như cũ để các phần khác dùng), d.het = nghỉ đến hết ngày. Dòng nhập trên web (web:1) không bị mất khi nhập lại Excel.
+let daiEd=-1;
+const daiCan=()=>['admin','hcns','hcns2'].includes(role());
+const addDay=(d,n)=>{if(!d)return '';const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const daiHtml=()=>{const ed=daiCan();const L=S.dai.map((d,i)=>({d,i})).sort((a,b)=>String(b.d.tu).localeCompare(String(a.d.tu)));const o=daiEd>=0?S.dai[daiEd]||{}:{};
+ const tb=`<div class="scroll"><table class="stack"><thead><tr><th>Họ tên</th><th>Loại</th><th>Lần / con thứ</th><th>Nghỉ từ ngày</th><th>Nghỉ đến hết ngày</th><th>Ngày đi làm lại</th><th>Tình trạng</th><th>Ghi chú</th>${ed?'<th></th>':''}</tr></thead><tbody>${L.map(({d,i})=>`<tr><td>${esc(nm(d.id))}</td><td>${esc(d.loai)}</td><td>${esc(d.lan||((d.gc||'').match(/con thứ \d+/i)||[''])[0])}</td><td>${fd(d.tu)}</td><td>${fd(d.het||addDay(d.den,-1))}</td><td>${fd(d.den)}</td><td>${!d.tu||d.tu>TODAY?'Sắp nghỉ':d.den&&d.den<=TODAY?'Đã đi làm lại':'<b>Đang nghỉ</b>'}</td><td>${esc(d.gc)}</td>${ed?`<td><button class="sm" data-c="daiSua" data-k="${i}">Sửa</button> <button class="sm" data-c="daiXoa" data-k="${i}">Xóa</button></td>`:''}</tr>`).join('')||`<tr><td colspan="9" class="mute">Chưa có ai.</td></tr>`}</tbody></table></div>`;
+ const LOAI=['Thai sản','Ốm đau dài ngày','Nghỉ không lương dài ngày','Khác'];
+ const fm=ed?`<div class="panel"><h2>${daiEd>=0?'Sửa dòng nghỉ dài ngày':'Thêm người nghỉ dài ngày (thai sản, ốm dài…)'}</h2><div class="grid">
+  <div><label for="dz1">Nhân viên</label><select id="dz1"><option value="">— chọn người —</option>${opts(S.st.map(p=>[p.id,p.ten+' · '+(p.bp||'')+' · '+p.id]),o.id||'')}</select></div>
+  <div><label for="dz2">Loại nghỉ</label><select id="dz2">${opts(LOAI,o.loai||'Thai sản')}</select></div>
+  <div><label for="dz3">Lần / con thứ (vd: Con thứ 1)</label><input id="dz3" value="${esc(o.lan||'')}"></div>
+  <div><label for="dz4">Nghỉ từ ngày</label><input type="date" id="dz4" value="${o.tu||''}"></div>
+  <div><label for="dz5">Nghỉ đến hết ngày</label><input type="date" id="dz5" value="${o.het||addDay(o.den,-1)}"></div>
+  <div><label for="dz6">Ngày đi làm lại (tự tính = hôm sau, sửa được)</label><input type="date" id="dz6" value="${o.den||''}"></div>
+  <div style="grid-column:1/-1"><label for="dz7">Ghi chú</label><input id="dz7" value="${esc(o.gc||'')}"></div></div>
+  <div class="row"><button class="pri" data-c="daiLuu">${daiEd>=0?'Lưu thay đổi':'Lưu'}</button>${daiEd>=0?'<button data-c="daiHuy">Hủy sửa</button>':''}</div>
+  <p class="hint">Thai sản thường 6 tháng. Đang nghỉ thì web tự trừ khỏi sĩ số hằng ngày, báo giảm BHXH tháng bắt đầu nghỉ và nhắc khám sức khỏe bù khi đi làm lại.</p></div>`:'';
+ return fm+tb};
+Chg.dz5=()=>{};
+document.addEventListener('change',e=>{if(e.target.id==='dz5'&&$('dz6')&&e.target.value)$('dz6').value=addDay(e.target.value,1)});
+Clk.daiLuu=()=>{const id=$('dz1').value,tu=$('dz4').value,het=$('dz5').value;let den=$('dz6').value;if(!id){toast('Chọn nhân viên');return}if(!tu){toast('Nhập ngày bắt đầu nghỉ');return}
+ if(!den&&het)den=addDay(het,1);if(den&&den<=tu){toast('Ngày đi làm lại phải sau ngày bắt đầu nghỉ');return}
+ const lan=$('dz3').value.trim(),gc=$('dz7').value.trim();const r={id,loai:$('dz2').value,lan,tu,het:het||(den?addDay(den,-1):''),den,gc:gc||lan,web:1};
+ if(daiEd>=0)S.dai[daiEd]=r;else S.dai.push(r);daiEd=-1;save();render();toast('Đã lưu')};
+Clk.daiSua=d=>{daiEd=+d.k;render();setTimeout(()=>{const f=$('dz1');f&&f.scrollIntoView({block:'center'})},50)};
+Clk.daiHuy=()=>{daiEd=-1;render()};
+Clk.daiXoa=d=>{if(!confirm('Xóa dòng nghỉ dài ngày này?'))return;S.dai.splice(+d.k,1);daiEd=-1;save();render()};
+{const _v=VIEW.np;VIEW.np=function(){const h=_v();const a=h.indexOf('<table class="stack"><thead><tr><th>Họ tên</th><th>Loại</th><th>Từ</th><th>Dự kiến quay lại</th>');if(a<0)return h;const z=h.indexOf('</table>',a)+8;return h.slice(0,a)+daiHtml()+h.slice(z)}}
+/* nhập lại Excel: giữ các dòng nghỉ dài ngày đã nhập/sửa trên web */
+{const _imp=importFile;importFile=async function(f){const keep=(S.dai||[]).filter(d=>d.web);await _imp(f);if(keep.length){S.dai=S.dai.filter(d=>!keep.some(k=>k.id===d.id&&(k.tu===d.tu||(k.lan&&k.lan===d.gc))));S.dai.push(...keep);save();render()}}}
 /* ---- nhập file Excel (đọc ngay trong trình duyệt, không gửi đi đâu) ---- */
 async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
