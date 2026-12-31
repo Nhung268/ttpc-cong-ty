@@ -2762,6 +2762,29 @@ Clk.nlOk=d=>{const c=S.nlc[d.k]=S.nlc[d.k]||{};if(d.v==='1'){const n=new Date();
 {const b=PDG0.find(x=>x.id==='qc-6m-B');if(b)['qc-6m-A','qc-6m-C'].forEach(id=>{const f=PDG0.find(x=>x.id===id);if(f)Object.assign(f,{sec:JSON.parse(JSON.stringify(b.sec)),n:b.n,nhap:0,nhap0:0,fix:b.fix})})}
 const QC6=new Set(['qc-6m-A','qc-6m-B','qc-6m-C']);
 {const _h=pdgHtml;pdgHtml=function(f,p){let s=_h(f,p);if(QC6.has(f.id))s=s.replace(/Nhân viên QC – Level [A-C][+-]?/g,'Nhân viên QC').replace(/[Vv]ững yêu cầu Level [A-C][+-]?: t/g,m=>m[0]==='V'?'T':'t');return s}}
+// 31/12: nhập "Danh sách đăng ký người phụ thuộc" (Excel, mỗi sheet 1 đơn vị TTPC/TTVN) vào Thuế TNCN › Người phụ thuộc.
+// Khớp "Tên người nộp thuế" với họ tên nhân viên; "Hủy đăng kí" → đến tháng = tháng hiện tại; không nhập trùng (cùng số định danh hoặc cùng tên).
+let nptLog='';
+const nptN=s=>String(s||'').normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
+const nptDate=v=>{const i=iso(v);return i?i.split('-').reverse().join('/'):String(v||'').trim()};
+Chg.nptImp=async(d,v,el)=>{const f=el.files&&el.files[0];if(!f)return;try{const W=sheets(await unzip(await f.arrayBuffer()));let add=0,dup=0,huy=0;const miss=[];
+ Object.keys(W).forEach(sh=>{const R=W[sh];if(!R||!R.length)return;const hi=R.findIndex(r=>Object.values(r).some(x=>/người phụ thuộc/i.test(x))&&Object.values(r).some(x=>/người nộp thuế/i.test(x)));if(hi<0)return;
+  const H=R[hi],col=re=>Object.keys(H).find(k=>re.test(String(H[k])));const c={ten:col(/^họ tên người phụ thuộc/i),ns:col(/năm sinh/i),mst:col(/mã số thuế/i),so:col(/định danh/i),qh:col(/quan hệ/i),nnt:col(/tên người nộp thuế/i),giay:col(/giấy tờ/i)};
+  const used=new Set(Object.values(c));
+  R.slice(hi+1).forEach(r=>{const ten=String(r[c.ten]||'').trim();if(!ten)return;const nnt=String(r[c.nnt]||'').trim();
+   const ps=S.st.filter(p=>nptN(p.ten)===nptN(nnt));const p=ps.find(x=>!/nghỉ/i.test(x.tt))||ps[0];if(!p){miss.push(nnt+' ('+sh+')');return}
+   const note=Object.keys(r).filter(k=>!used.has(k)&&k!=='A').map(k=>String(r[k]).trim()).filter(x=>x&&!/^\d+$/.test(x)).join('; ');
+   const so=String(r[c.so]||r[c.mst]||'').trim(),isHuy=/hủy/i.test(note);
+   const L=(S.npt[p.id]=S.npt[p.id]||[]);const ex=L.find(n=>(so&&n.so===so)||nptN(n.ten)===nptN(ten));
+   if(ex){dup++;if(isHuy&&!ex.den){ex.den=TODAY.slice(0,7);huy++}return}
+   L.push({ten,qh:String(r[c.qh]||'').trim(),ns:nptDate(r[c.ns]),so,tu:'',den:isHuy?TODAY.slice(0,7):'',giay:[String(r[c.giay]||'').trim(),note,sh].filter(Boolean).join(' · ')});add++;if(isHuy)huy++;nptSync(p.id)})});
+ Object.keys(S.npt).forEach(id=>nptSync(id));
+ nptLog=`Đã thêm <b>${add}</b> người phụ thuộc${dup?`, bỏ qua ${dup} dòng đã có`:''}${huy?`, ${huy} người hủy đăng ký (thôi tính từ tháng sau)`:''}.`+(miss.length?`<br><b class="bad">Không tìm thấy nhân viên:</b> ${miss.map(esc).join(', ')}. Sửa tên trong file cho đúng họ tên trên web rồi nhập lại.`:'');
+ save();render();toast('Đã nhập người phụ thuộc')}catch(e){nptLog='Lỗi đọc file: '+esc(e.message);render()}};
+{const _v=VIEW.thue;VIEW.thue=function(){let h=_v();const ed=['admin','hcns'].includes(role());if(!ed||(S.sub&&S.sub.thue||'ds')==='qd')return h;
+ const tot=Object.values(S.npt).reduce((a,L)=>a+L.length,0);
+ const box=`<div class="panel"><h2>Nhập danh sách người phụ thuộc từ Excel</h2><p class="hint">Chọn file "Danh sách đăng ký người phụ thuộc" (mỗi sheet một đơn vị, có cột Họ tên người phụ thuộc, Năm sinh, Mã số thuế, Số định danh, Quan hệ, Tên người nộp thuế). Web khớp theo tên người nộp thuế, nhập lại không bị trùng. Dòng ghi "Hủy đăng kí" sẽ thôi tính giảm trừ từ tháng sau. Hiện có <b>${tot}</b> người phụ thuộc.</p><input type="file" accept=".xlsx" data-ch="nptImp" style="width:auto">${nptLog?`<p class="box" style="margin-top:8px">${nptLog}</p>`:''}</div>`;
+ const a=h.indexOf('<div class="sub">'),i=a<0?-1:h.indexOf('</div>',a);return i>=0?h.slice(0,i+6)+box+h.slice(i+6):box+h}}
 /* ---- nhập file Excel (đọc ngay trong trình duyệt, không gửi đi đâu) ---- */
 async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
