@@ -4434,6 +4434,9 @@ function khacCell(o,p,x,k,dis,gia){const it=x.it||(x.it=[]),A=j=>`data-o="${o.id
 {const _rp=rPerm;rPerm=function(){_rp.apply(this,arguments);const v=$('v-perm');if(!v||meRk()!=='admin'||$('xhP'))return;const L=xemHet(),st=S.staff.filter(s=>s.on!==false&&s.rk!=='admin'&&['gd','gdsx','sale','tlgd','qlsx','mh','tk'].includes(s.rk)||L.includes(s.ma||s.n));
  v.insertAdjacentHTML('afterbegin',`<div class="panel" id="xhP"><h2>Ai được xem tất cả đơn hàng</h2><p class="mute" style="margin:0 0 8px">Người được tích xem hết mọi yêu cầu, báo giá và đơn hàng của sale sản xuất. Người không tích (ví dụ người thỉnh thoảng làm báo giá, sale mới) chỉ xem đơn do chính mình tạo. Admin luôn xem hết. Tab Mã hàng, Quy trình công nghệ, Kế toán không bị ảnh hưởng.</p><div class="row" style="gap:6px 16px;flex-wrap:wrap">${st.map(s=>{const k=s.ma||s.n;return `<label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;white-space:nowrap"><input type="checkbox" data-c="xhck" value="${esc(k)}" ${L.includes(k)?'checked':''} style="width:16px;height:16px;margin:0"> ${esc(s.n)}</label>`}).join('')}</div></div>`)}}
 Chg.xhck=(d,v,t)=>{const k=t.value;const L=xemHet().slice(),i=L.indexOf(k);if(t.checked&&i<0)L.push(k);if(!t.checked&&i>=0)L.splice(i,1);S.cfg.xemHet=L;save();ok('Đã lưu danh sách xem tất cả đơn')};
+
+/* 02/01/2027 (khung): trang chủ web tổng mở cs1/#kho-dao → vào thẳng Kho › Kho dao cụ (iframe, đăng nhập 1 lần). */
+{const _ro=route;route=function(){if(location.hash==='#kho-dao'){if(typeof kvCan==='function'&&kvCan('kho_dao'))kvSub='dao';try{history.replaceState(null,'',location.pathname+location.search+'#kho')}catch(e){location.hash='kho';return}}return _ro.apply(this,arguments)}}
 /* ===== 30/12/2026 (owner): ô ngày hiện dd/mm/yyyy (trình duyệt tiếng Anh tự hiện mm/dd/yyyy).
    Mỗi input[type=date] được che bằng 1 ô chữ dd/mm/yyyy + nút lịch; giá trị thật vẫn nằm ở ô date (yyyy-mm-dd), sự kiện change/input giữ nguyên. ===== */
 (function(){
