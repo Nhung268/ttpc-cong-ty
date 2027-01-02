@@ -1114,7 +1114,7 @@ function rKho(){const subs=[['dao','Kho dao cụ','kho_dao'],['tp','Kho thành p
  <div class="row">${cd?tag(cd+' phiếu chờ GĐ SX duyệt','warn'):''}${wait?tag(wait+' phiếu chờ kho cấp','warn'):''}${dn?tag(dn+' đề nghị mua chờ duyệt','warn'):''}</div></div></div>
  <div class="sub">${subs.map(x=>`<button data-a="kvsub" data-s="${x[0]}" aria-current="${kvSub===x[0]}">${x[1]}</button>`).join('')}</div><div id="kvBody"></div>`;
  ({dao:kvDao,tp:kvTp,ton:kvTon,yc:kvYc,cap:kvCap,nhap:kvNhap,mua:kvMua,gia:kvGia,bc:kvBc})[kvSub]?.()}
-function kvDao(){$('kvBody').innerHTML=`<div class="panel"><div class="row sp"><h2 style="margin:0">Kho dao cụ, CCDC</h2><a class="sm" href="${KHO_DAO_URL}" target="_blank" rel="noopener" style="padding:6px 12px;border:1px solid var(--co);color:var(--co);text-decoration:none">Mở trong cửa sổ mới</a></div>
+function kvDao(){$('kvBody').innerHTML=`<div class="panel"><div class="row sp"><h2 style="margin:0">Kho dao cụ, CCDC</h2><a class="sm" href="${KHO_DAO_URL}" target="_blank" rel="opener" style="padding:6px 12px;border:1px solid var(--co);color:var(--co);text-decoration:none">Mở trong cửa sổ mới</a></div>
  <p class="hint">Giữ nguyên bản phần mềm kho dao đang dùng, đặt vào đây thành một tab nhỏ. Nếu khung bên dưới trống (trình duyệt chặn nhúng), bấm "Mở trong cửa sổ mới". Bản thật: đăng nhập một lần cho cả web.</p>
  <iframe src="${KHO_DAO_URL}" title="Kho dao cụ" style="width:100%;height:75vh;border:1px solid var(--line);background:#fff" loading="lazy" referrerpolicy="no-referrer"></iframe></div>`}
 function kvTon(){const L=S.kv.lots.filter(l=>l.sl>0),G={};L.forEach(l=>(G[l.mac]=G[l.mac]||[]).push(l));
