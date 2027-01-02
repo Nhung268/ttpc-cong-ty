@@ -35,6 +35,13 @@
    muc={};(await q(sb.rpc('khung_tabs_cua_toi',{p_area:area}))).forEach(x=>{if(x.tab&&x.muc)muc[x.tab]=x.muc});tabs=Object.keys(muc)}
   return Object.assign({},p,{role,sale,tabs,muc,can:t=>tabs===null||tabs.includes(t),canEdit:t=>muc===null||muc[t]==='lam'});
  }
+ // Đăng nhập 1 lần cho Kho dao cụ nhúng trong khung: kho dao hỏi "vé" (ttpc-sso-req), web tổng trả access token của phiên đang đăng nhập.
+ // Chỉ trả cho đúng trang kho dao; kho dao gửi vé về máy chủ kho dao (hàm sso-web-tong) để kiểm với web tổng rồi mới cấp phiên.
+ window.addEventListener('message',async e=>{
+  if(!/^https:\/\/([a-z0-9-]+\.)?kho-dao-ttpc-moi\.pages\.dev$/.test(e.origin)||!e.data||e.data.type!=='ttpc-sso-req'||!e.source)return;
+  let token=null;try{const{data:{session}}=await sb.auth.getSession();token=session?session.access_token:null}catch(_){}
+  e.source.postMessage({type:'ttpc-sso',token},e.origin);
+ });
  async function logout(){await sb.auth.signOut();location.href='../'}
  async function log(viec){try{const ma=await q(sb.rpc('khung_me'));await sb.from('khung_log').insert({ma_hs:ma,viec})}catch(e){}}
  // Nút "Trang chủ" luôn hiện ở góc dưới trên điện thoại và khi chạy như app (không có nút quay lại của trình duyệt)
