@@ -323,8 +323,7 @@ const repsFor=id=>(REPORTS[id]||[]).filter(r=>id==='tv'?roleOf(ME,'tv'):tabsFor(
 function allViews(){
  const v=[['home','Tổng quan','home']];
  AREAS.filter(a=>roleOf(ME,a.id)).forEach(a=>v.push(['a:'+a.id,a.name,a.id,a.g]));
- v.push(['dm','Danh mục dùng chung','dm']);
- if(isAdmin(ME))v.push(['qt','Quản trị','qt']);
+ if(isAdmin(ME)){v.push(['dm','Danh mục dùng chung','dm']);v.push(['qt','Quản trị','qt'])}
  return v;
 }
 function go(v){UI.view=v;saveUI();document.body.classList.remove('sideopen');render();scrollTo(0,0)}
