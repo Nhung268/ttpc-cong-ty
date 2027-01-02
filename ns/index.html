@@ -827,8 +827,8 @@ Clk.seeDon=d=>{const[src,id,day]=d.k.split('|');const v=src==='np'?S.np.find(n=>
 
 /* ---- tăng ca ---- */
 let tcD=TODAY,tcS='CS1',caCN='CS1',cnInit=0;
-const cnSeg=(cur,c,all)=>`<div class="row" role="group" aria-label="Chọn cơ sở" style="gap:6px;margin:6px 0 10px"><b style="margin-right:4px">Cơ sở:</b>${(all?[['','Tất cả']]:[]).concat([['CS1','CS1'],['CS2','CS2']]).map(([v,t])=>`<button class="${cur===v?'pri':''}" data-c="${c}" data-k="${v}" aria-pressed="${cur===v}">${t}</button>`).join('')}</div>`;
-const cnDef=()=>{if(!cnInit){cnInit=1;if(role()==='hcns2'){tcS='CS2';caCN='CS2'}}};
+const cnSeg=(cur,c,all)=>role()==='hcns2'?'<p class="hint" style="margin:6px 0 10px"><b>Cơ sở: CS2</b></p>':`<div class="row" role="group" aria-label="Chọn cơ sở" style="gap:6px;margin:6px 0 10px"><b style="margin-right:4px">Cơ sở:</b>${(all?[['','Tất cả']]:[]).concat([['CS1','CS1'],['CS2','CS2']]).map(([v,t])=>`<button class="${cur===v?'pri':''}" data-c="${c}" data-k="${v}" aria-pressed="${cur===v}">${t}</button>`).join('')}</div>`;
+const cnDef=()=>{if(role()==='hcns2'){tcS='CS2';caCN='CS2'}};
 Clk.cnTc=d=>{tcS=d.k;render()};Clk.cnCa=d=>{caCN=d.k;render()};
 const tcKey=(d,c)=>d+'|'+c;
 const isSun=d=>dt(d).getDay()===0;
