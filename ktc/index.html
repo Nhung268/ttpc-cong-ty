@@ -180,21 +180,21 @@ const canEdit=()=>{const M=window.__R.ME;return M.can('hd_cho')&&(typeof M.canEd
 const meName=()=>window.__R.ME.ho_ten;
 
 /* ---- dữ liệu nguồn ---- */
-const SRC={CS1:typeof CS1KT!=='undefined'?CS1KT:{orders:[],khach:[],ncc:[],inputs:[]},CS2:typeof CS2KT!=='undefined'?CS2KT:{orders:[],khach:[],ncc:[],inputs:[]},TDH:typeof TDHKT!=='undefined'?TDHKT:{orders:[],khach:[],ncc:[],inputs:[]}};
+const SRC={TM:typeof TMBH!=='undefined'?TMBH:{orders:[],khach:[],ncc:[],inputs:[]},CS1:typeof CS1KT!=='undefined'?CS1KT:{orders:[],khach:[],ncc:[],inputs:[]},CS2:typeof CS2KT!=='undefined'?CS2KT:{orders:[],khach:[],ncc:[],inputs:[]},TDH:typeof TDHKT!=='undefined'?TDHKT:{orders:[],khach:[],ncc:[],inputs:[]}};
 /* khách gộp 2 cơ sở: theo MST, không có thì theo tên */
 const KH=(()=>{const L=[];const put=(cs,k)=>{const t=tax(k.mst),n=norm(k.n||k.k);let c=L.find(x=>(t&&tax(x.mst)===t)||(n&&(norm(x.n)===n||norm(x.k)===n)));
   if(!c){c={k:k.k||k.n,n:k.n||k.k,mst:k.mst||'',term:k.term,vat:k.vat,noHD:k.noHD,tn:k.tn,int:k.int,sites:[],n12:0,last:''};L.push(c)}
   if(!c.sites.includes(cs))c.sites.push(cs);if(!c.mst&&k.mst)c.mst=k.mst;if(c.term==null&&k.term!=null)c.term=k.term;c.n12+=+k.nOrders12m||0;if((k.lastOrder||'')>c.last)c.last=k.lastOrder;if(k.tn===0)c.tn=0};
- ['CS1','CS2','TDH'].forEach(cs=>(SRC[cs].khach||[]).forEach(k=>put(cs,k)));return L})();
+ ['CS1','CS2','TDH','TM'].forEach(cs=>(SRC[cs].khach||[]).forEach(k=>put(cs,k)));return L})();
 const khOf=r=>{const t=tax(r.mst),n=norm(r.kh),n2=norm(r.khN);return KH.find(c=>(t&&tax(c.mst)===t)||norm(c.k)===n||norm(c.n)===n||(n2&&norm(c.n)===n2))||{k:r.kh,n:r.khN||r.kh,mst:r.mst||'',term:r.term,sites:[r.cs]}};
 /* một dòng kế toán = một mã hàng của đơn; trạng thái kế toán ghi đè lên dữ liệu gốc */
-function lines(){return ['CS1','CS2','TDH'].flatMap(cs=>(SRC[cs].orders||[]).map(r=>{const s=S.st[r.id]||{},cu=khOf(r);
+function lines(){return ['CS1','CS2','TDH','TM'].flatMap(cs=>(SRC[cs].orders||[]).map(r=>{const s=S.st[r.id]||{},cu=khOf(r);
  const inv=s.inv!==undefined?s.inv:(r.hd==='D'?{d:r.hdNgay||'',no:r.hdSo||'',vat:r.vat,bx:r.bx||'TTPC',nd:r.payDays}:null);
  const noinv=s.noinv!==undefined?!!s.noinv:r.hd==='K';
  const paid=s.paid!==undefined?s.paid:(r.ntt||(r.pay&&r.pay!=='N')?{d:r.ntt||'',m:r.ptt||(r.pay==='CK'?'Chuyển khoản':r.pay==='TM'?'Tiền mặt':r.pay||'')}:null);
  const dq=r.slGiao!=null?+r.slGiao:(r.st==='G'?+r.sl:0);
- return {id:r.id,r,cs,cu,don:r.don,d:r.d,dg:r.giao||'',sale:cs==='CS2'?'CS2':cs==='TDH'?(r.sale||'TĐH'):cs1Sale(r.sale),po:r.po||'',name:s.hdName||r.hdTen||r.ten||'',ma:r.ma||'',dvt:r.dvt||'',qty:+r.sl||0,dq,u:+r.gia||0,amt:Math.round(+r.tien||0),
-  vat:inv?(+inv.vat||0):(r.vat??cu.vat??10),inv,noinv,paid,pays:s.pays||[],nd:inv?inv.nd:(s.ndKt!==undefined?s.ndKt:r.payDays),bx:inv?inv.bx||'TTPC':(r.bx||'TTPC')}})).filter(l=>!(l.cu.int))}
+ return {id:r.id,r,cs,cu,don:r.don,d:r.d,dg:r.giao||'',sale:cs==='CS2'?'CS2':cs==='TDH'?(r.sale||'TĐH'):cs==='TM'?(r.sale||''):cs1Sale(r.sale),po:r.po||'',name:s.hdName||r.hdTen||r.ten||'',ma:r.ma||'',dvt:r.dvt||'',qty:+r.sl||0,dq,u:+r.gia||0,amt:Math.round(+r.tien||0),
+  vat:inv?(+inv.vat||0):(r.vat??cu.vat??10),inv,noinv,paid,pays:s.pays!==undefined?(s.pays||[]):(r.pays||[]),nd:inv?inv.nd:(s.ndKt!==undefined?s.ndKt:r.payDays),bx:inv?inv.bx||'TTPC':(r.bx||'TTPC')}})).filter(l=>!(l.cu.int))}
 /* CS1: 3 sale Mr Hai, Mr Thanh, Mr Phong (chị Nhung 16/12). Bản mẫu CS1 còn tên mẫu nên đổi tên ở đây; web thật lấy theo tài khoản sale. */
 const CS1_SALE={'GĐ sản xuất':'Mr Hai','Nguyễn Văn Hai':'Mr Hai','Nguyễn Văn Thanh':'Mr Thanh','Sale CNC':'Mr Phong','Nguyễn Đình Phong':'Mr Phong'};
 const cs1Sale=n=>CS1_SALE[n]||n||'';
@@ -208,7 +208,7 @@ const dueOf=l=>{if(l.paid)return null;const n=ndOf(l);if(n==null)return null;con
 const overOf=l=>{const d=dueOf(l);return d&&d<today?dd(d,today):0};
 const hanCell=l=>{if(l.paid)return '';const d=dueOf(l);if(!d)return ndOf(l)==null&&(l.inv||l.dq>0)?tag('Chưa nhập số ngày nợ','warn'):'';const o=overOf(l),left=dd(today,d);
  return o?tag(dvn(d)+' · quá '+o+' ngày','bad'):left<=7?tag(dvn(d)+' · còn '+left+' ngày','warn'):dvn(d)};
-function inputs(){return ['CS1','CS2','TDH'].flatMap(cs=>(SRC[cs].inputs||[]).map(x=>{const s=S.inp[x.id]||{};return Object.assign({},x,{cs,recv:s.recv!==undefined?s.recv:x.recv,no:s.no!==undefined?s.no:x.hdSo,hd:s.d!==undefined?s.d:x.hdNgay,paid:s.paid!==undefined?s.paid:x.paid})}))}
+function inputs(){return ['CS1','CS2','TDH','TM'].flatMap(cs=>(SRC[cs].inputs||[]).map(x=>{const s=S.inp[x.id]||{};return Object.assign({},x,{cs,recv:s.recv!==undefined?s.recv:x.recv,no:s.no!==undefined?s.no:x.hdSo,hd:s.d!==undefined?s.d:x.hdNgay,paid:s.paid!==undefined?s.paid:x.paid})}))}
 
 /* ---- giao diện ---- */
 let F={from:'',to:'',tab:'hd_cho',cs:'',sale:'',cust:'',q:'',deliv:false,mon:today.slice(0,7),paid:'',due:'',recv:'',ncc:'',bx:''},SEL=new Set();
@@ -226,7 +226,7 @@ function overBanner(){const L=lines().filter(l=>(!F.cs||l.cs===F.cs)),O=L.filter
   +(ni.length&&can('hd_khong')?box(`⚠ ${ni.length} dòng không lấy HĐ quá hạn thanh toán · ${sum(ni)}`,'hd_khong','bad'):'')
   +(none&&canEdit()?box(`${none} dòng đã xuất HĐ chưa nhập số ngày nợ, nên chưa tính được hạn thanh toán`,'none','warn'):'')}
 Act.go=d=>{SEL.clear();F.paid='';if(d.x==='none'){F.tab='cn_kh';F.due='none'}else{F.tab=d.x;F.due='over'}render()};
-const csBar=()=>`<div class="row" style="gap:6px;margin-bottom:10px"><b style="font-size:13px">Cơ sở</b>${[['','Tất cả'],['CS1','CS1 · Gia công CNC'],['CS2','CS2 · Thái Thụy'],['TDH','Tự động hóa']].map(([k,v])=>`<button class="sm ${F.cs===k?'pri':''}" data-a="cs" data-x="${k}">${v}</button>`).join('')}</div>`;
+const csBar=()=>`<div class="row" style="gap:6px;margin-bottom:10px"><b style="font-size:13px">Cơ sở</b>${[['','Tất cả'],['CS1','CS1 · Gia công CNC'],['CS2','CS2 · Thái Thụy'],['TDH','Tự động hóa'],['TM','Thương mại TTPC']].map(([k,v])=>`<button class="sm ${F.cs===k?'pri':''}" data-a="cs" data-x="${k}">${v}</button>`).join('')}</div>`;
 Act.cs=d=>{F.cs=d.x;SEL.clear();render()};
 function rKt(){const f=F,el=$('v');const q=f.q.toLowerCase(),all=lines();
  const base=all.filter(l=>(!f.cs||l.cs===f.cs)&&(!f.bx||l.bx===f.bx)&&(!f.sale||l.sale===f.sale)&&(!f.cust||l.cu.k===f.cust)&&(!q||[l.name,l.ma,l.po,l.inv&&l.inv.no,l.don,l.cu.n].join(' ').toLowerCase().includes(q))
@@ -259,7 +259,7 @@ function rKt(){const f=F,el=$('v');const q=f.q.toLowerCase(),all=lines();
   cols=['Cơ sở','Ngày xuất HĐ','Số HĐ','Bên xuất','Khách','Sale','Đơn','Tên hàng','Tổng có VAT','Số ngày nợ','Hạn thanh toán','Số ngày từ khi xuất','Ngày khách TT'];
   html=l=>`<tr>${ck(l)}${CS(l)}<td>${dv(l.inv.d)}</td><td>${esc(l.inv.no||'')}</td><td>${esc(l.bx)}</td><td>${esc(l.cu.k)}</td><td>${esc(l.sale)}</td><td>${esc(l.don)}</td><td style="white-space:normal;min-width:170px">${esc(l.name)}</td><td class="n"><b>${fm(l.amt+lVat(l))}</b></td><td class="n">${ndOf(l)??''}</td><td>${hanCell(l)}</td><td class="n">${l.paid||!l.inv.d?'':dd(l.inv.d,today)}</td><td style="min-width:190px">${payCell(l)}</td></tr>`}
  else{isIn=true;const I=inputs().filter(x=>(!f.cs||x.cs===f.cs)&&(!q||[x.ncc,x.name,x.ref,x.no].join(' ').toLowerCase().includes(q))),nccs=[...new Set(I.map(x=>x.ncc))].sort();
-  if(f.tab==='hd_vao'){rows=I.filter(x=>(!f.ncc||x.ncc===f.ncc)&&(f.from||f.to||!f.mon||(x.d||'').slice(0,7)===f.mon)&&(!f.recv||(f.recv==='yes'?x.recv:!x.recv)));
+  if(f.tab==='hd_vao'){rows=I.filter(x=>!x.noHD&&(!f.ncc||x.ncc===f.ncc)&&(f.from||f.to||!f.mon||(x.d||'').slice(0,7)===f.mon)&&(!f.recv||(f.recv==='yes'?x.recv:!x.recv)));
    bar=`<label>NCC<select data-c="f" data-f="ncc"><option value="">Tất cả</option>${nccs.map(n=>`<option ${f.ncc===n?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label>Tháng<input type="month" data-c="f" data-f="mon" value="${f.mon}"></label><label>Đã nhận HĐ<select data-c="f" data-f="recv"><option value="">Tất cả</option><option value="no" ${f.recv==='no'?'selected':''}>Chưa nhận</option><option value="yes" ${f.recv==='yes'?'selected':''}>Đã nhận</option></select></label>`;
    acts=B('recv','Đã nhận HĐ đầu vào',1)+' '+B('unrecv','Bỏ đánh dấu');
    cols=['Cơ sở','Ngày','NCC','Loại','Nội dung','Chứng từ','Tiền hàng','Đã nhận HĐ','Số HĐ đầu vào','Ngày HĐ'];
@@ -505,12 +505,13 @@ render();
  async function flush(){if(busy){again=true;return}busy=true;
   try{const m=take();
    for(const[k,v]of Object.entries(m)){const j=J(v);if(snap[k]===j)continue;
+    if(/^(st|inp):TM-/.test(k)){if(await tmGhi(k,v))snap[k]=j;continue}
     if(R.ver[k]==null){const{data,error}=await sb.from('ktc_kv').insert({k,data:v}).select('version');if(error){toast('Chưa lưu được: '+error.message);continue}R.ver[k]=data[0].version;snap[k]=j;await tdhGhi(k,v);continue}
     const{data,error}=await sb.from('ktc_kv').update({data:v}).eq('k',k).eq('version',R.ver[k]).select('version');
     if(error){toast('Chưa lưu được: '+error.message);continue}
     if(!data.length){alert('Dòng này vừa được người khác sửa trước. Trang sẽ tải lại bản mới nhất, chị làm lại thao tác giúp em.');location.reload();return}
     R.ver[k]=data[0].version;snap[k]=j;await tdhGhi(k,v)}
-   for(const k of Object.keys(snap))if(!(k in m)){const{error}=await sb.from('ktc_kv').delete().eq('k',k);if(!error){delete snap[k];delete R.ver[k]}}
+   for(const k of Object.keys(snap))if(!(k in m)&&!/^(st|inp):TM-/.test(k)){const{error}=await sb.from('ktc_kv').delete().eq('k',k);if(!error){delete snap[k];delete R.ver[k]}}
   }catch(e){toast('Mất kết nối máy chủ, chưa lưu được.')}
   busy=false;if(again){again=false;flush()}}
  /* máy Tự động hóa: báo số/ngày HĐ và tiền đợt 2 về trang TĐH (doanh số thiết kế tính theo tháng xuất HĐ) */
@@ -518,6 +519,22 @@ render();
   const p={p_id:id,p_hd_so:v.inv.no||null,p_hd_ngay:v.inv.d};
   if(v.paid){p.p_thu=Math.max(0,Math.round((m.gia||0)-(m.coc||0)))/* chưa VAT, như bên TĐH */;p.p_thu_ngay=v.paid.d||null}
   const{error}=await sb.rpc('tdh_kt_ghi',p);if(error)toast('Chưa báo được HĐ sang trang Tự động hóa: '+error.message)}
+ /* 02/01/2027: dòng Thương mại TTPC (bán hàng TTVINA) — ghi thẳng cột kế toán của order_lines, không lưu ktc_kv.
+    Quyền do máy chủ bán hàng quyết định (tài khoản web tổng gắn Mã HS với tài khoản kế toán bên bán hàng). */
+ async function tmGhi(k,v){const id=+k.split('TM-')[1],o=(R.tmOrig||{})[id]||{},p={};
+  if(k.startsWith('st:')){
+   if(v.inv!==undefined){if(v.inv){p.invoice_status='Đã xuất';p.invoice_date=v.inv.d||null;p.invoice_no=v.inv.no||null;if(v.inv.vat!=null&&v.inv.vat!=='')p.vat_rate=+v.inv.vat;p.pay_days=v.inv.nd==null||v.inv.nd===''?null:+v.inv.nd}
+    else if(o.invoice_status||o.invoice_date){p.invoice_status=null;p.invoice_date=null;p.invoice_no=null}}
+   if(!v.inv&&v.ndKt!==undefined)p.pay_days=v.ndKt==null||v.ndKt===''?null:+v.ndKt;
+   if(v.noinv!==undefined){p.no_invoice=!!v.noinv;p.invoice_mode=v.noinv?'Không lấy HĐ':(o.invoice_mode==='Không lấy HĐ'?null:o.invoice_mode||null)}
+   if(v.paid!==undefined){if(!v.paid)p.paid_date=null;else if(v.paid.d)p.paid_date=v.paid.d;else if(!o.paid)p.paid_date=today}
+   if(v.pays!==undefined)p.cust_payments=(v.pays||[]).length?v.pays.map(x=>({k:x.k==='Cọc'?'coc':x.k==='Trả hết'?'full':'part',a:+x.amt||0,d:x.d||null})):null}
+  else{if(v.recv!==undefined)p.input_received=!!v.recv;if(v.no!==undefined)p.input_invoice_no=v.no||null;if(v.d!==undefined)p.input_invoice_date=v.d||null;if(v.paid!==undefined)p.supplier_paid_date=v.paid||null}
+  if(!Object.keys(p).length)return true;
+  const{data,error}=await sb.from('order_lines').update(p).eq('id',id).select('id');
+  if(error){toast('Chưa lưu được dòng thương mại: '+error.message);return false}
+  if(!data.length){toast('Tài khoản này chưa được quyền kế toán bên Bán hàng TTVINA (báo Admin gắn Mã HS), dòng thương mại chưa lưu.');return false}
+  Object.assign(o,p);return true}
  window.__KT={flush,snap};
 })();
 
@@ -569,8 +586,25 @@ render();
   window.TDHKT={orders:L3,khach:kh3,ncc:ncc('tdh'),inputs:[]};
   window.CS1KT={orders:L1,khach:kh1,ncc:ncc('cnc'),inputs:[]};
   window.CS2KT={orders:L2,khach:kh2,ncc:ncc('cs2'),inputs:[]};
+  /* ---- Thương mại TTPC (Bán hàng TTVINA, 02/01/2027): dòng hàng Bên xuất = TTPC, đọc thẳng order_lines; kế toán ghi lại vào đó ---- */
+  const tmOrig={};let L4=[],kh4=[],in4=[];
+  try{const [ol,cus,prs]=await Promise.all([qa(()=>sb.from('order_lines').select('id,order_date,customer_id,sale_id,item_name,invoice_name,item_code,unit,qty,price,amount,po_number,delivery_actual,delivered_qty,goods_status,customer_status,invoice_entity,invoice_mode,no_invoice,invoice_status,invoice_date,invoice_no,vat_rate,pay_days,paid,paid_date,cust_payments,payment_method,supplier_name,input_invoice,input_received,input_invoice_no,input_invoice_date,supplier_paid_date,supplier_received,cost_vn,cost_cn_ship,cost_cn_noship').eq('invoice_entity','TTPC'),'id'),
+     qa(()=>sb.from('customers').select('id,code,name,short_code,tax_code,payment_terms'),'id'),qa(()=>sb.from('profiles').select('id,full_name'),'id')]);
+   const CM={};cus.forEach(c=>CM[c.id]=c);const PM={};prs.forEach(x=>PM[x.id]=(x.full_name||'').replace(/\s+/g,' ').trim());
+   const tD=c=>{const m=String(c&&c.payment_terms||'').match(/(\d+)\s*ng/i);return m?+m[1]:null},PK={coc:'Cọc',part:'Trả',full:'Trả hết'};
+   const isInv=l=>(l.invoice_status||'').toLowerCase().startsWith('đã xuất')||(!!l.invoice_date&&!l.invoice_status);
+   ol.filter(l=>l.customer_status!=='Hủy PO'&&!/^t[ồo]n kho$/i.test(((CM[l.customer_id]||{}).code||'').trim())).forEach(l=>{tmOrig[l.id]=l;const c=CM[l.customer_id]||{},inv=isInv(l),ni=!inv&&(l.no_invoice||l.invoice_mode==='Không lấy HĐ'),dq=l.delivered_qty!=null?+l.delivered_qty:(l.delivery_actual||l.goods_status==='Đã giao'?+l.qty:0);
+    L4.push({id:'TM-'+l.id,cs:'TM',don:l.po_number||'',d:l.order_date,giao:l.delivery_actual||null,kh:c.code||'',khN:c.name||c.code||'',mst:c.tax_code||null,sale:PM[l.sale_id]||'',ma:l.item_code||'',ten:l.item_name||'',hdTen:l.invoice_name||l.item_name||null,dvt:l.unit||'',sl:+l.qty||0,slGiao:dq,gia:+l.price||0,tien:Math.round(+l.amount||0),
+     vat:l.vat_rate!=null?+l.vat_rate:8,hd:inv?'D':ni?'K':'C',hdNgay:inv?l.invoice_date:null,hdSo:inv?l.invoice_no:null,bx:'TTPC',pay:l.paid||l.paid_date?'P':'N',ntt:l.paid_date||null,ptt:l.payment_method||null,payDays:l.pay_days,term:tD(c),po:l.po_number||'',st:dq>0?'G':'',
+     pays:(l.cust_payments||[]).map(x=>({k:PK[x.k]||'Trả',amt:+x.a||0,d:x.d||''}))});
+    const sup=(l.supplier_name||'').trim();if(sup&&!/^kho\s*tm$/i.test(sup)){const uc=+l.cost_vn||+l.cost_cn_ship||+l.cost_cn_noship||0,ii=(l.input_invoice||'').trim();
+     in4.push({id:'TM-'+l.id,d:l.order_date,ncc:sup,kind:ii||'Chưa chọn',name:l.item_name||'',ref:[c.code,l.po_number].filter(Boolean).join(' · '),amt:Math.round(uc*(+l.qty||0)),cho:!uc,recv:!!l.input_received,hdSo:l.input_invoice_no||'',hdNgay:l.input_invoice_date||'',paid:l.supplier_paid_date||null,noHD:!/^(có|co|ttpc)/i.test(ii)})}});
+   const byC={};L4.forEach(r=>{(byC[r.kh]=byC[r.kh]||[]).push(r)});
+   kh4=Object.entries(byC).map(([k,rs])=>{const c=Object.values(CM).find(x=>x.code===k)||{},r12=rs.filter(r=>(r.d||'')>=from);return{k,n:c.name||k,mst:c.tax_code||null,term:tD(c),vat:8,noHD:0,tn:0,int:0,nOrders12m:new Set(r12.map(r=>r.d+'|'+r.po)).size,lastOrder:rs.map(r=>r.d).sort().slice(-1)[0]||null}});
+  }catch(e){console.warn('Chưa tải được dòng thương mại',e)}
+  window.TMBH={orders:L4,khach:kh4,ncc:[],inputs:in4};
   window.TMKT=tm&&tm.kh?tm:null; /* khách, NCC bên Thương mại (TTVINA) cho đối chiếu hợp đồng, chỉ đọc */
-  window.__R={ME,S,ver,cs2:c2!==null,tdh};
+  window.__R={ME,S,ver,cs2:c2!==null,tdh,tmOrig};
   /* đầu trang: tên người đăng nhập, đăng xuất, về web tổng */
   const me=document.getElementById('me');me.style.display='none';
   me.previousElementSibling.innerHTML='Đăng nhập: <b style="color:#fff">'+ME.ho_ten.replace(/</g,'&lt;')+'</b>';
@@ -578,7 +612,7 @@ render();
   const rl=document.createElement('button');rl.className='sm';rl.textContent='Tải lại';rl.onclick=()=>location.reload();
   const hm=document.createElement('a');hm.href='../';hm.textContent='Web tổng';hm.style.cssText='color:#fff;margin-left:8px';
   me.parentNode.append(rl,lo,hm);
-  const note=document.getElementById('ktNote');if(note)note.textContent='Dòng hàng lấy thẳng từ trang CS1'+(c2!==null?', trang Sản xuất CS2':' (CS2 thật chưa nối)')+(td!==null?' và các máy Tự động hóa đã nghiệm thu':'')+'. Việc kế toán ghi ở đây lưu lên máy chủ, mọi người dùng chung. Bấm "Tải lại" để xem đơn mới.';
+  const note=document.getElementById('ktNote');if(note)note.textContent='Dòng hàng lấy thẳng từ trang CS1'+(c2!==null?', trang Sản xuất CS2':' (CS2 thật chưa nối)')+(td!==null?' và các máy Tự động hóa đã nghiệm thu':'')+(L4.length?', cùng '+L4.length+' dòng Thương mại TTPC (Bán hàng TTVINA, ghi thẳng vào đơn hàng bên đó)':'')+'. Việc kế toán ghi ở đây lưu lên máy chủ, mọi người dùng chung. Bấm "Tải lại" để xem đơn mới.';
   st.remove();window.__KTMAIN();
  }catch(e){st.innerHTML='Không tải được dữ liệu Kế toán: '+String(e.message||e).replace(/</g,'&lt;')+'<br><button onclick="location.reload()">Thử lại</button>'}
 })();
