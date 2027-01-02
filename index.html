@@ -359,7 +359,7 @@ document.addEventListener('click',e=>{if(UI.rep&&!e.target.closest('#repp,[data-
 function areaV(id){
  const a=AR[id],t=tabsFor(ME,id);
  let h=`<div class="ahd" style="border-left-color:var(${a.c})"><h2>${esc(a.name)}</h2><p class="mute">${esc(a.sub)}</p><p>Vai trò của bạn: <b>${esc(rlabel(ME,id))}</b></p>
- <div class="row">${a.url?`<a class="btn pri" href="${a.url}"${/^https?:/.test(a.url)?' target="_blank" rel="noopener"':''}>Mở ${esc(a.name)}</a>`:'<span class="tag">Đang làm</span>'}${(a.extra||[]).filter(()=>t.includes('kho_dao')).map(x=>`<a class="btn" href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join('')}</div></div>`;
+ <div class="row">${a.url?`<a class="btn pri" href="${a.url}"${/^https?:/.test(a.url)?' target="_blank" rel="noopener"':''}>Mở ${esc(a.name)}</a>`:'<span class="tag">Đang làm</span>'}${(a.extra||[]).filter(()=>t.includes('kho_dao')).map(x=>`<a class="btn" href="${x[1]}" target="_blank" rel="${/kho-dao-ttpc-moi/.test(x[1])?'opener':'noopener'}">${esc(x[0])}</a>`).join('')}</div></div>`;
  if(isAdmin(ME))h+=`<h3>Các mục bạn được xem (${t.length}/${a.tabs.length})</h3><div class="tl">${a.tabs.filter(x=>t.includes(x[0])).map(x=>`<div>${esc(x[1])}</div>`).join('')||'<div class="mute">Chưa được xem mục nào.</div>'}</div>`;
  const rs=repsFor(id);if(rs.length)h+=`<h3>Báo cáo nhanh</h3><div class="tl">${rs.map(r=>`<div><b>${esc(r[0])}</b><div class="sm mute">${esc(r[2])} · chưa nối</div></div>`).join('')}</div>`;
  if(isAdmin(ME))h+=`<div class="note">Giai đoạn chạy thử: ${id==='tv'?'TTVINA mở đúng web bán hàng đang dùng, không đổi gì.':'mảng này đang mở bản thử ở thẻ mới. Khi nối máy chủ, các mục trên sẽ hiện ngay tại đây.'}</div>`;
@@ -385,7 +385,7 @@ function homeV(){
    if(hienTen(me,a.id))return `<div class="area" style="opacity:.55"><div class="hd" style="border-top-color:var(${a.c})"><b>${esc(a.name)}</b><span>${esc(a.sub)}</span></div><div class="bd"><span class="tag">Không có quyền vào</span></div></div>`;
    return `<div class="area"><div class="hd" style="border-top-color:var(${a.c})"><b><a href="#" data-go="a:${a.id}">${esc(a.name)}</a></b><span>${esc(a.sub)}</span></div><div class="bd">
    <div class="sm">Vai trò: <b>${esc(rlabel(me,a.id))}</b></div>${isAdmin(me)?`<div class="sm mute">Thấy ${t.length}/${a.tabs.length} mục: ${esc(a.tabs.filter(x=>t.includes(x[0])).slice(0,6).map(x=>x[1]).join(', '))}${t.length>6?'…':''}</div>`:''}
-   <div class="row">${a.url?`<a class="btn pri" href="${a.url}"${/^https?:/.test(a.url)?' target="_blank" rel="noopener"':''}>Vào ${esc(a.name)}</a>`:'<span class="tag">Đang làm</span>'}${(a.extra||[]).filter(()=>t.includes('kho_dao')).map(x=>`<a class="btn" href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join('')}</div></div></div>`}).join('')}</div>`});
+   <div class="row">${a.url?`<a class="btn pri" href="${a.url}"${/^https?:/.test(a.url)?' target="_blank" rel="noopener"':''}>Vào ${esc(a.name)}</a>`:'<span class="tag">Đang làm</span>'}${(a.extra||[]).filter(()=>t.includes('kho_dao')).map(x=>`<a class="btn" href="${x[1]}" target="_blank" rel="${/kho-dao-ttpc-moi/.test(x[1])?'opener':'noopener'}">${esc(x[0])}</a>`).join('')}</div></div></div>`}).join('')}</div>`});
  if(!mine.length)h+=`<div class="note">Bạn chưa được giao mảng nào. Báo Admin để được cấp quyền.</div>`;
  if(isAdmin(me))h+=`<div class="note">Giai đoạn chạy thử: các mảng CNC, Tự động hóa, CS2, Nhân sự vẫn mở bản thử ở thẻ mới. Kho dao cụ và TTVINA mở đúng web đang dùng, không đổi gì.</div>`;
  return h;
