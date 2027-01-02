@@ -285,10 +285,10 @@ function mapV(){
 const VIEWS=[['home','Trang chủ'],['dm','Danh mục dùng chung'],['qt','Quản trị']];
 function render(){
  const p=P(ME);
- $('#me').innerHTML=`<span><b>${esc(p.ho_ten)}</b> · ${esc(p.vi_tri||'')} · ${esc(p.chi_nhanh||'')}${isAdmin(ME)?' · Admin':''}</span><button id="th" style="min-height:34px;padding:5px 10px">${document.documentElement.dataset.theme==='dark'?'Nền sáng':'Nền tối'}</button><button id="pw2" style="min-height:34px;padding:5px 10px">Đổi mật khẩu</button><button id="out" style="min-height:34px;padding:5px 10px">Đăng xuất</button>`;
+ $('#me').innerHTML=`<span><b>${esc(p.ho_ten)}</b> · ${esc(p.vi_tri||'')} · ${esc(p.chi_nhanh||'')}${isAdmin(ME)?' · Admin':''}</span><button id="th" style="min-height:34px;padding:5px 10px">${document.documentElement.dataset.theme==='dark'?'Nền sáng':'Nền tối'}</button>${isAdmin(ME)?'<button id="pw2" style="min-height:34px;padding:5px 10px">Đổi mật khẩu</button>':''}<button id="out" style="min-height:34px;padding:5px 10px">Đăng xuất</button>`;
  $('#out').onclick=async()=>{await logIt('Đăng xuất');logout()};
  $('#th').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';setTheme(t);try{localStorage.setItem(THEME,t)}catch(e){}render()};
- $('#pw2').onclick=pwDialog;
+ if($('#pw2'))$('#pw2').onclick=pwDialog;
  const vs=allViews();if(!vs.some(v=>v[0]===UI.view))UI.view='home';
  drawSide(vs);
  const isA=UI.view.startsWith('a:');
@@ -557,7 +557,7 @@ function phieuDialog(id){
    <tr><td style="padding:6px 0;color:#555">Địa chỉ web</td><td style="text-align:right"><b>web.ttpc.t2tvina.com</b></td></tr>
    <tr><td style="padding:6px 0;color:#555">Tên đăng nhập</td><td style="text-align:right;font-size:19px"><b>${esc(p.ten_dn||p.ma_hs)}</b></td></tr>
    <tr><td style="padding:6px 0;color:#555">Mật khẩu</td><td style="text-align:right;font-size:19px"><b>${m?esc(m.mk):'(người này đã tự đổi)'}</b></td></tr></table>
-  <p style="font-size:13px;color:#333;margin:10px 0 0">Đăng nhập xong, bấm <b>Đổi mật khẩu</b> ở đầu trang để đặt mật khẩu riêng. Điện thoại: mở link bằng Safari/Chrome, chọn "Thêm vào màn hình chính" để dùng như app.</p></div>
+  <p style="font-size:13px;color:#333;margin:10px 0 0">Dùng đúng tên đăng nhập và mật khẩu này, không tự đổi. Quên mật khẩu thì báo Admin đặt lại. Điện thoại: mở link bằng Safari/Chrome, chọn "Thêm vào màn hình chính" để dùng như app.</p></div>
   <p class="sm mute" style="text-align:center">Chụp màn hình phiếu này gửi riêng cho ${esc(p.ho_ten)} (Zalo cá nhân, không gửi vào nhóm).</p>
   <div class="row" style="justify-content:center"><button id="pc">Đóng</button></div>`;
  d.showModal();$('#pc').onclick=()=>d.close();
